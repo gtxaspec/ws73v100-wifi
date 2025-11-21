@@ -130,8 +130,8 @@ platform: prepare ini
 platform_light: prepare_light ini_light
 	cd $(PLATFORM_SRC_DIR) && \
     BUILD_DEVICE_WITH_ROM_REPO=yes\
-    make -j$(CPU_NUM) && cp -f plat_soc.ko $(OUTPUT_BIN_DIR)/
-	$(call echo_ok,platform_light ko built success in $(OUTPUT_BIN_DIR)/plat_soc.ko!)
+    make -j$(CPU_NUM) && cp -f ws73v100_plat.ko $(OUTPUT_BIN_DIR)/
+	$(call echo_ok,platform_light ko built success in $(OUTPUT_BIN_DIR)/ws73v100_plat.ko!)
 
 platform_clean: prepare
 	cd $(PLATFORM_SRC_DIR) && \
