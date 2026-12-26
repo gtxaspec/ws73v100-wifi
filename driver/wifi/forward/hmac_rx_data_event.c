@@ -41,6 +41,8 @@
 #ifdef _PRE_WLAN_PEAK_PERFORMANCE_DFX
 #include "hmac_rx_pk.h"
 #endif
+#include "hmac_config.h"
+#include "frw_util_notifier.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -52,7 +54,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_RX_DATA_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 /*****************************************************************************
  函 数 名  : hmac_rx_update_user_eapol_key_open
  功能描述  : 更新用户is_rx_eapol_key_open 标识。
@@ -96,8 +98,8 @@ OSAL_STATIC osal_void hmac_rx_process_frame_eapol_keyinfo(mac_ieee80211_frame_st
     unref_param(eapol_keyinfo);
 
     if ((data_type == MAC_DATA_EAPOL) && (mac_get_eapol_type_etc(curr_netbuf) == OAL_EAPOL_TYPE_KEY)) {
-        oam_warning_log2(0, OAM_SF_CONN, "vap_id[%d] {hmac_rx_process_frame_eapol_keyinfo::rx eapol, info is %x }",
-                         hmac_vap->vap_id, oal_net2host_short(eapol_keyinfo));
+        oam_notice_log2(0, OAM_SF_CONN, "vap_id[%d] {hmac_rx_process_frame_eapol_keyinfo::rx eapol, info is %x }",
+            hmac_vap->vap_id, oal_net2host_short(eapol_keyinfo));
         hmac_rx_update_user_eapol_key_open(hmac_vap, curr_netbuf);
     }
 }
@@ -135,12 +137,21 @@ WIFI_HMAC_TCM_TEXT OSAL_STATIC osal_u8 hmac_rx_data_check_cipher(hmac_vap_stru *
         return OSAL_FALSE;
     }
 
+    data_type = hmac_get_data_type_from_80211_etc(netbuf, oal_netbuf_rx_header_len(netbuf));
+    if ((data_type == MAC_DATA_EAPOL) && (mac_get_eapol_type_etc(netbuf) == OAL_EAPOL_TYPE_KEY) &&
+        (hmac_is_rx_ucast_frame_for_current_bss(hmac_vap, (const osal_u8 *)mac_hdr) == OSAL_TRUE)) {
+        hmac_eapol_key_log((const mac_eapol_header_stru *)(oal_netbuf_rx_data(netbuf) + sizeof(mac_llc_snap_stru)),
+            OAL_TRUE);
+    }
     /* DHCP 帧不判断: 个别路由器加密连接DHCP 明文发送 */
-    data_type = hmac_get_data_type_from_8023_etc((osal_u8 *)mac_hdr, MAC_NETBUFF_PAYLOAD_ETH);
     if (data_type <= MAC_DATA_DHCP) {
         return OSAL_TRUE;
     }
-
+    /* 漫游时接收不加密eapol帧 */
+    if ((hmac_vap->vap_state == MAC_VAP_STATE_ROAMING) && (data_type == MAC_DATA_EAPOL)) {
+        oam_warning_log0(0, OAM_SF_ANY, "{hmac_rx_data_check_cipher::rx eapol, is roaming.}");
+        return OSAL_TRUE;
+    }
     if ((hmac_user->key_info.cipher_type != WLAN_80211_CIPHER_SUITE_NO_ENCRYP) &&
         (mac_hdr->frame_control.protected_frame == 0)) {
         oam_warning_log2(0, OAM_SF_RX, "{hmac_rx_data_check_cipher::cipher_type[%d] != protected_frame[%d].}",
@@ -278,7 +289,6 @@ WIFI_HMAC_TCM_TEXT osal_s32 hmac_rx_process_data_msg(hmac_vap_stru *hmac_vap, fr
     dmac_rx_ctl_stru *cb_ctrl = OSAL_NULL;
     dmac_rx_frame_ctrl_enum_uint8 frame_ctrl;
     osal_u16 user_idx;
-    osal_void *fhook = OSAL_NULL;
     hmac_user_stru *hmac_user = OSAL_NULL;
 
     netbuf = *((oal_netbuf_stru **)(msg->data));
@@ -296,7 +306,10 @@ WIFI_HMAC_TCM_TEXT osal_s32 hmac_rx_process_data_msg(hmac_vap_stru *hmac_vap, fr
     /* 接收到D2H数据包HOOK处理 */
     hook_ret = hmac_call_netbuf_hooks(&netbuf, hmac_vap, HMAC_FRAME_DATA_RX_EVENT_D2H);
     if (hook_ret != OAL_CONTINUE) {
-        oal_netbuf_free(netbuf);
+        /* 目前monitor流程中可能返回非OAL_CONTINUE */
+        if (hmac_config_sta_start_network_cfg_is_on() == OSAL_FALSE) {
+            oal_netbuf_free(netbuf);
+        }
         hmac_user_use_cnt_dec(hmac_user);
         return (osal_s32)hook_ret;
     }
@@ -315,10 +328,8 @@ WIFI_HMAC_TCM_TEXT osal_s32 hmac_rx_process_data_msg(hmac_vap_stru *hmac_vap, fr
     }
 
     /* host侧RX方向用户速率信息统计 */
-    fhook = hmac_get_feature_fhook(HMAC_FHOOK_DFX_USER_RATE_RX_INFO_RECORD);
-    if (fhook != OSAL_NULL) {
-        ((dfx_user_rate_rx_info_record_cb)fhook)(cb_ctrl->rx_info.ta_user_idx, cb_ctrl);
-    }
+    frw_util_notifier_notify(WLAN_UTIL_NOTIFIER_EVENT_USER_RATE_RX_INFO, cb_ctrl);
+
     hmac_rx_data_dscr_bw_process(hmac_vap, cb_ctrl);
 
     ret = hmac_rx_process_data(hmac_vap, netbuf);

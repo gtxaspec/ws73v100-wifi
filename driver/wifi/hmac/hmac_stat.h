@@ -28,6 +28,12 @@ typedef struct hmac_device_stat {
     osal_atomic rx_bytes;
     osal_atomic tx_bytes;
 } hmac_device_stat_stru;
+
+typedef struct {
+    osal_u32 tx_throughput_mbps;
+    osal_u32 rx_throughput_mbps;
+} hmac_stat_throughput_stru;
+
 hmac_device_stat_stru *hmac_stat_get_device_stats(void);
 OAL_STATIC OAL_INLINE void hmac_stat_device_tx_netbuf(osal_u32 netbuf_len)
 {
@@ -39,6 +45,6 @@ OAL_STATIC OAL_INLINE void hmac_stat_device_rx_netbuf(uint32_t netbuf_len)
 {
     hmac_device_stat_stru *hmac_device_stats = hmac_stat_get_device_stats();
     osal_adapt_atomic_inc(&hmac_device_stats->rx_packets);
-    osal_adapt_atomic_set(&hmac_device_stats->rx_bytes, (int32_t)netbuf_len);
+    osal_adapt_atomic_add(&hmac_device_stats->rx_bytes, (int32_t)netbuf_len);
 }
 #endif

@@ -22,6 +22,7 @@ osal_s32 ws73_board_power_reset_gpio(osal_void);
 osal_s32 ws73_board_power_reset(td_bool sys_boot);
 osal_s32 ws73_board_service_enter(osal_void);
 osal_s32 ws73_board_service_exit(osal_void);
+td_void plat_reboot_set(td_bool sys_reboot);
 td_void plat_reboot_system(td_void);
 #ifdef __cplusplus
 #if __cplusplus

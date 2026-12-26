@@ -18,6 +18,7 @@
 #include "hmac_arp_offload.h"
 #include "hmac_dhcp_offload.h"
 #include "hmac_rekey_offload.h"
+#include "plat_pm_wlan.h"
 #endif
 #include "msg_wow_rom.h"
 
@@ -78,8 +79,6 @@ typedef struct {
     osal_u8                           resv[2];
     mac_wow_cfg_stu                   wow_cfg;
 } hmac_wow_info_stru;
-
-typedef void (*pm_wow_wkup_cb)(void);
 
 /*****************************************************************************
   10 函数声明

@@ -37,7 +37,7 @@ osal_void frw_timer_timeout_proc_event_etc(uintptr_t arg);
 #else
 osal_void frw_timer_timeout_proc_event_etc(unsigned long arg);
 #endif
-osal_void frw_timer_dump(osal_u32 core_id);
+osal_void frw_timer_exit_clean(osal_u32 core_id);
 /*****************************************************************************
     OTHERS定义
 *****************************************************************************/

@@ -231,6 +231,7 @@ typedef enum {
     WLAN_CFG_PRIV_SMOOTH_PHASE_EN,
     WLAN_CFG_PRIV_RX_STBC,
     WLAN_CFG_PRIV_WOW_ENABLE,
+    WLAN_CFG_PRIV_UDP_HCC_FC_DROP,
     WLAN_CFG_PRIV_ROAM_TRIGGER_RSSI_2G,
     WLAN_CFG_PRIV_ROAM_DELTA_RSSI_2G,
     WLAN_CFG_PRIV_OVER_DS_EN,
@@ -239,6 +240,10 @@ typedef enum {
     WLAN_CFG_PRIV_TCP_ACK_MAX_NUM_START_PROCESS,
     WLAN_CFG_PRIV_FRONT_SWITCH,
     WLAN_CFG_PRIV_TXDATA_QUE_LIMIT,
+    WLAN_CFG_PRIV_CROSS_PROT_ENABLE,
+    WLAN_CFG_PRIV_CPU_FREQ_LEVEL,
+    WLAN_CFG_PRIV_TEMP_PROTECT_LEVEL,
+    WLAN_CFG_PRIV_COMPATIBILITY_ER_SU_TH,
     WLAN_CFG_PRIV_BUTT,
 } wlan_cfg_priv;
 typedef osal_u8 wlan_cfg_priv_id_uint8;
@@ -439,12 +444,22 @@ typedef struct {
     oal_bool_enum_uint8     country_code_ingore_ccpriv_flag;
 } wlan_cust_country_code_ingore_flag_stru;
 
+#ifdef _PRE_WLAN_NO_SUPPORT_INI
+/* 大区结构体 */
+typedef struct {
+    osal_u8 region_idx; // 大区号
+    osal_u16 region_tag; // 大区功率在配置文件中对应的tag
+    osal_s8 region_str[28]; // 大区名 28字节对齐
+    osal_s8 *contry_code;
+} wlan_region_table;
+#else
 /* 大区结构体 */
 typedef struct {
     osal_u8 region_idx; // 大区号
     osal_u16 region_tag; // 大区功率在配置文件中对应的tag
     osal_s8 region_str[28]; // 大区名 28字节对齐
 } wlan_region_table;
+#endif
 
 // 插损定制化项 支持5G的芯片 用宏区分
 typedef struct {
@@ -487,6 +502,10 @@ extern osal_s8 g_external_record_file_path[CUS_PARAMS_LEN_MAX];
 extern osal_u32 g_external_record_file_size;
 
 extern int hwifi_config_init_etc(int);
+#ifdef _PRE_WLAN_NO_SUPPORT_INI
+extern osal_void hwifi_config_refresh_rf_fe_tx_power(osal_void);
+extern osal_void hwifi_config_init_rf_fe_tx_power(osal_void);
+#endif
 extern int hwifi_get_init_value_etc(int, int);
 extern osal_char *hwifi_get_country_code_etc(void);
 extern void hwifi_set_country_code_etc(char*, const unsigned int);
@@ -506,6 +525,8 @@ extern osal_void hwifi_set_self_healing_enable_etc(osal_u32 self_healing_enable)
 extern osal_u32 hwifi_get_self_healing_period_etc(osal_void);
 extern osal_void hwifi_set_self_healing_period_etc(osal_u32 self_healing_period);
 extern osal_u32 hwifi_get_self_healing_cnt_etc(osal_void);
+osal_void hwifi_set_udp_hcc_fc_drop(osal_u8 active);
+osal_u8 hwifi_get_udp_hcc_fc_drop(osal_void);
 extern osal_void hwifi_set_self_healing_cnt_etc(osal_u32 self_healing_cnt);
 osal_s8 hwifi_get_region(const osal_s8 *country_code);
 osal_void hwifi_set_nvram_tag_by_region_index(osal_s8 region_idx);
@@ -532,6 +553,8 @@ extern osal_u32 hwifi_get_wow_event(osal_void);
 extern osal_void hwifi_set_wow_event(osal_u32 wow_event);
 extern osal_u32 hwifi_get_smooth_phase_en(osal_void);
 extern osal_void hwifi_set_smooth_phase_en(osal_bool smooth_phase_en);
+extern osal_u8 hwifi_get_compatibility_er_su_th(osal_void);
+extern osal_void hwifi_set_compatibility_er_su_th(osal_bool smooth_phase_en);
 extern osal_u32 hwifi_get_rx_stbc(osal_void);
 extern osal_void hwifi_set_rx_stbc(osal_u32 stbc_enable);
 extern osal_void hwifi_set_wow_enable(osal_u8 wow_enable);
@@ -541,11 +564,12 @@ extern osal_u8 hwifi_get_sniffer_file_len_max(osal_void);
 extern wlan_cust_rf_fe_params *hwifi_get_rf_fe_custom_ini(osal_void);
 extern osal_void hwifi_get_external_record_file_name(osal_void);
 osal_void hwifi_get_configed_ifname(osal_void);
-extern osal_void hwifi_custom_adapt_device_ini_perf_param(osal_u8 *data, osal_u32 *data_len);
 extern osal_u16 hwifi_get_low_current_boot_mode_cali_data_mask(osal_u16 cali_data_mask, osal_u8 first_cali_done_flag);
 #ifdef _PRE_WLAN_FEATURE_BTCOEX
 extern osal_u32 hwifi_get_ext_coex_en(osal_void);
 #endif
+extern osal_u8 hwifi_get_cpu_freq_level(osal_void);
+extern osal_void hwifi_set_cpu_freq_level(osal_u8);
 // #endif /* #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE */
 #endif // #if defined(_PRE_PRODUCT_ID_HOST)
 

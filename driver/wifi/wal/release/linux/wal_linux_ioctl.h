@@ -141,7 +141,7 @@ osal_void hwifi_config_init_ini_main(oal_net_device_stru *cfg_net_dev);
 extern osal_u32 wal_custom_cali_etc(osal_void);
 #endif /* #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE */
 
-osal_void hwifi_config_init_ini_country(oal_net_device_stru *cfg_net_dev);
+osal_u32  wal_setcountry(oal_net_device_stru *net_dev, osal_s8 *para);
 osal_u32 hwifi_force_refresh_rf_params(oal_net_device_stru *net_dev);
 
 #ifdef __cplusplus

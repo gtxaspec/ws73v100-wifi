@@ -336,14 +336,7 @@ osal_u32 alg_edca_para_opt(const hmac_vap_stru *hmac_vap, const hal_to_dmac_devi
     alg_edca_opt_stru *edca_opt = OSAL_NULL;
     alg_intf_det_stru *intf_det = OSAL_NULL;
     osal_u32 retval;
-#endif
 
-    /* 非sta模式对EDCA不做处理 */
-    if (hmac_vap->vap_mode != WLAN_VAP_MODE_BSS_STA) {
-        return OAL_SUCC;
-    }
-
-#ifdef _PRE_WLAN_FEATURE_INTF_DET
     retval = hmac_alg_get_device_priv_stru(hal_device, HAL_ALG_DEVICE_STRU_ID_EDCA_OPT, (osal_void **)&edca_opt);
     if (retval != OAL_SUCC) {
         return retval;
@@ -836,20 +829,18 @@ osal_void alg_edca_txop_opt(const hmac_vap_stru *hmac_vap, alg_edca_opt_stru *ed
 
     /* 存在干扰时,增加打开txop的概率 */
     alg_update_txop(hmac_vap, intf_det, &tx_time_duty_cyc_th, &txop_set);
-    if (hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_STA) {
-        hmac_user = (hmac_user_stru *)mac_res_get_hmac_user_etc(hmac_vap->assoc_vap_id);
-        if (hmac_user == OSAL_NULL) {
-            return;
-        }
-        /* 11abg tcp下行打开txop，保证性能 */
-        if ((hmac_user->avail_protocol_mode <= WLAN_MIXED_TWO_11G_MODE) &&
-            (intf_det->coch_intf_stat.rx_direct_duty_cyc > ALG_TXOP_OPT_TCP_DOWN_RX_THR_STA) &&
-            (intf_det->coch_intf_stat.rx_direct_duty_cyc_last > ALG_TXOP_OPT_TCP_DOWN_RX_THR_STA) &&
-            (intf_det->coch_intf_stat.tx_time_duty_cyc_last > ALG_TXOP_OPT_TCP_DOWN_TX_THR_STA) &&
-            (intf_det->coch_intf_stat.tx_time_duty_cyc > ALG_TXOP_OPT_TCP_DOWN_TX_THR_STA)) {
-            is_11bg_tcp_down = OSAL_TRUE;
-            txop_set = 2000; /* 2000:11abg txop设置为2ms */
-        }
+    hmac_user = (hmac_user_stru *)mac_res_get_hmac_user_etc(hmac_vap->assoc_vap_id);
+    if (hmac_user == OSAL_NULL) {
+        return;
+    }
+    /* 11abg tcp下行打开txop，保证性能 */
+    if ((hmac_user->avail_protocol_mode <= WLAN_MIXED_TWO_11G_MODE) &&
+        (intf_det->coch_intf_stat.rx_direct_duty_cyc > ALG_TXOP_OPT_TCP_DOWN_RX_THR_STA) &&
+        (intf_det->coch_intf_stat.rx_direct_duty_cyc_last > ALG_TXOP_OPT_TCP_DOWN_RX_THR_STA) &&
+        (intf_det->coch_intf_stat.tx_time_duty_cyc_last > ALG_TXOP_OPT_TCP_DOWN_TX_THR_STA) &&
+        (intf_det->coch_intf_stat.tx_time_duty_cyc > ALG_TXOP_OPT_TCP_DOWN_TX_THR_STA)) {
+        is_11bg_tcp_down = OSAL_TRUE;
+        txop_set = 2000; /* 2000:11abg txop设置为2ms */
     }
     /* TXOP优化开启 */
     if (((intf_det->coch_intf_stat.tx_time_duty_cyc_last > tx_time_duty_cyc_th) &&
@@ -919,8 +910,7 @@ osal_u32 alg_edca_opt_tx_process(hmac_user_stru *hmac_user, mac_tx_ctl_stru *cb,
         return OAL_ERR_CODE_PTR_NULL;
     }
 
-    if ((hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_STA) &&
-        (cb->ac >= WLAN_WME_AC_BE) && (cb->ac <= WLAN_WME_AC_VO)) {
+    if ((cb->ac >= WLAN_WME_AC_BE) && (cb->ac <= WLAN_WME_AC_VO)) {
         alg_edca_inc_triffic_num(cb->ac);
     }
     return OAL_SUCC;

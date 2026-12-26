@@ -35,7 +35,8 @@ typedef struct {
     osal_u8 disable_11r : 1;
     osal_u8 resv1 : 6;
     osal_u8 tim_bitmap_len;
-    osal_u8 resv2[2]; /* 预留2字节对齐 */
+    osal_u8 used_hal_vap_id;
+    osal_u8 resv2;
 
     oal_bool_enum_uint8 custom_switch_11ax;
     osal_u8 resv4[3]; /* 预留3字节对齐 */

@@ -77,6 +77,7 @@ OAL_STATIC osal_s32 hmac_config_frame_pn_enable(hmac_vap_stru *hmac_vap, frw_msg
 }
 #endif
 
+#ifndef WIFI_LITE_EXTREME
 /* 设置分片门限 */
 OAL_STATIC osal_s32 hmac_config_frag_threshold(hmac_vap_stru *hmac_vap, frw_msg *msg)
 {
@@ -246,6 +247,7 @@ OAL_STATIC WIFI_HMAC_TCM_TEXT WIFI_TCM_TEXT osal_u32 hmac_frag_start(hmac_vap_st
     }
     return ret;
 }
+#endif
 
 /* 解分片超时处理 */
 OAL_STATIC osal_u32 hmac_defrag_timeout_fn_etc(osal_void *arg)
@@ -509,13 +511,17 @@ osal_u32 hmac_frag_init(osal_void)
 #ifdef _PRE_WLAN_FFD
     frw_msg_hook_register(WLAN_MSG_W2H_CFG_FRAG_PN_ENABLE, hmac_config_frame_pn_enable);
 #endif
+#ifndef WIFI_LITE_EXTREME
     frw_msg_hook_register(WLAN_MSG_W2H_CFG_FRAG_THRESHOLD_REG, hmac_config_frag_threshold);
     frw_msg_hook_register(WLAN_MSG_W2H_CFG_SHOW_FRAG_THRESHOLD_REG, hmac_config_show_frag_threshold);
+#endif
     /* notify注册 */
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_ADD_USER, hmac_frag_add_user);
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_DEL_USER, hmac_frag_del_user);
+#ifndef WIFI_LITE_EXTREME
     /* 对外接口注册 */
     hmac_feature_hook_register(HMAC_FHOOK_FRAG_START, hmac_frag_start);
+#endif
     hmac_feature_hook_register(HMAC_FHOOK_FRAG_DERAG_START, hmac_defrag_start);
     hmac_feature_hook_register(HMAC_FHOOK_FRAG_DERAG_CLEAR, hmac_user_clear_defrag_res);
 
@@ -527,13 +533,17 @@ osal_void hmac_frag_deinit(osal_void)
 #ifdef _PRE_WLAN_FFD
     frw_msg_hook_unregister(WLAN_MSG_W2H_CFG_FRAG_PN_ENABLE);
 #endif
+#ifndef WIFI_LITE_EXTREME
     frw_msg_hook_unregister(WLAN_MSG_W2H_CFG_FRAG_THRESHOLD_REG);
     frw_msg_hook_unregister(WLAN_MSG_W2H_CFG_SHOW_FRAG_THRESHOLD_REG);
+#endif
 
     frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_ADD_USER, hmac_frag_add_user);
     frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_DEL_USER, hmac_frag_del_user);
 
+#ifndef WIFI_LITE_EXTREME
     hmac_feature_hook_unregister(HMAC_FHOOK_FRAG_START);
+#endif
     hmac_feature_hook_unregister(HMAC_FHOOK_FRAG_DERAG_START);
     hmac_feature_hook_unregister(HMAC_FHOOK_FRAG_DERAG_CLEAR);
 }

@@ -22,8 +22,7 @@ extern "C" {
   2 宏定义
 *****************************************************************************/
 #define ONLINE_CALI_CUS_FB_LVL_NUM                 (2)     /* 功率校准区分高低两个档位 */
-#define ONLINE_CALI_INIT_ENTRY_DELAY_TIMER_PERIOD  (20000) /* INIT状态进入延迟 */
-#define ONLINE_CALI_AL_TX_INIT_ENTRY_DELAY_TIMER_PERIOD  (2000) /* 常发时INIT状态进入延迟 */
+#define ONLINE_CALI_INIT_ENTRY_DELAY_TIMER_PERIOD  (200) /* INIT状态进入延迟 */
 /*****************************************************************************
   3 枚举定义
 *****************************************************************************/

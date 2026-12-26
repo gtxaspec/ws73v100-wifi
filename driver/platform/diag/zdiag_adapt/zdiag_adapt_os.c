@@ -22,6 +22,7 @@
 #include "zdiag_adapt_hcc_comm.h"
 #include "diag_adapt_layer.h"
 #include "oal_debug.h"
+#include "zdiag_filter.h"
 #if defined(CONFIG_HCC_SUPPORT_UART)
 #include "hcc_adapt_uart.h"
 #endif
@@ -53,7 +54,6 @@ diag_addr_item g_addr_items[] = {
     {PCORE_HSO_ADDR, DIAG_ADDR_ATTRIBUTE_VALID|DIAG_ADDR_ATTRIBUTE_HCC, DIAG_CHANNEL_ID_1},
 };
 
-#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 volatile td_bool g_diag_hcc_conn_state = TD_FALSE;
 
 td_bool diag_hcc_conn_state_get(td_void)
@@ -78,8 +78,6 @@ void zdiag_log_mode_set(td_u8 dlog_mode)
 {
     g_dlog_mode = dlog_mode;
 }
-
-#endif
 
 diag_hso_conn_stat g_diag_hso_conn_state = DIAG_HSO_CONN_NONE;
 
@@ -111,19 +109,19 @@ td_u32 diag_adapt_get_cur_second(td_void)
 td_u32 diag_adapt_get_msg_time(td_void)
 {
     td_u64 msec_cnt;
-    td_u32 usec_cnt;
+    td_u64 usec_cnt;
 
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 20, 0))
     struct timespec64 tv;
     ktime_get_real_ts64(&tv);
-    usec_cnt = tv.tv_nsec / OS_TIME_MULTIPLE; // 1000 is time unit transform multiple
+    usec_cnt = (td_u64)(tv.tv_nsec / OS_TIME_MULTIPLE); // 1000 is time unit transform multiple
 #else
     struct timeval tv;
     do_gettimeofday(&tv);
-    usec_cnt = tv.tv_usec;
+    usec_cnt = (td_u64)tv.tv_usec;
 #endif
 
-    msec_cnt = (tv.tv_sec * OS_TIME_MULTIPLE * OS_TIME_MULTIPLE) + usec_cnt;
+    msec_cnt = (td_u64)(tv.tv_sec * OS_TIME_MULTIPLE * OS_TIME_MULTIPLE) + usec_cnt;
     return (td_u32)msec_cnt;
 }
 
@@ -308,6 +306,9 @@ static ext_errno zdiag_channel_exit(td_void)
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 ext_errno zdiag_adapt_log_mode_init(td_void)
 {
+#ifdef CONFIG_NO_SUPPORT_INI
+    return EXT_ERR_SUCCESS;
+#else
     /* Get ini custom config datas, and Check */
     osal_s32 ini_value;
     ext_errno ret;
@@ -322,6 +323,7 @@ ext_errno zdiag_adapt_log_mode_init(td_void)
     }
     g_dlog_mode = (td_u8)ini_value;
     return EXT_ERR_SUCCESS;
+#endif
 }
 #endif
 
@@ -434,7 +436,7 @@ static inline osal_void diag_hcc_service_init_hdr(hcc_transfer_param *param, osa
 static td_u32 diag_hcc_sync_cmd_send(osal_u8 *data, zdiag_hcc_oam_data_stru *sync, hcc_transfer_param *param,
                                      td_pvoid cmd_param, osal_u32 data_size)
 {
-    td_u32 ret;
+    errno_t ret;
 #ifdef CONFIG_HCC_SUPPORT_UART
     hcc_handler *hcc = hcc_get_handler(HCC_CHANNEL_AP);
 #endif
@@ -515,17 +517,16 @@ ext_errno diag_hcc_sync_cmd_to_dev(td_u16 cmd_id, td_pvoid cmd_param, td_u16 cmd
     return diag_hcc_sync_cmd_send(data, &sync, &param, cmd_param, data_size);
 }
 
-#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 #define EXT_DIAG_MODULE_SYS 5    /* Number of types that can be configured for the SYS MSG */
-
+#define ZDIAG_MSG_REQ_DATA_LEN 64
 #define ZDIAG_FILTER_MAX_LEVEL 8
 #include "soc_diag_cmd.h"
 #include "soc_diag_cmd_id.h"
 
-ext_errno diag_sync_cfg_cmd_to_dev(td_void)
+ext_errno diag_sync_cfg_cmd_to_dev(td_u32 level)
 {
     diag_option option = DIAG_OPTION_INIT_VAL;
-    td_u8 msp_diag_data[64];
+    td_u8 msp_diag_data[ZDIAG_MSG_REQ_DATA_LEN];
     td_u8 diag_module_sys[EXT_DIAG_MODULE_SYS] = {
         DIAG_MOD_ID_WIFI_HOST, DIAG_MOD_ID_WIFI_DEVICE, DIAG_MOD_ID_OAM_HOST, SOC_ID_BSP, SOC_ID_SYS};
     td_u16 data_len;
@@ -550,7 +551,7 @@ ext_errno diag_sync_cfg_cmd_to_dev(td_void)
     diag_hcc_sync_cmd_to_dev(DIAG_CMD_MSG_CFG_SET_SYS, (td_pvoid)msp_diag_data, data_len, &option);
     msg_cfg_req = (diag_cmd_msg_cfg_req_stru *)msp_diag_data;
 
-    for (data_len = 0, i = 0; i < ZDIAG_FILTER_MAX_LEVEL; ++i) {
+    for (data_len = 0, i = 0; i < uapi_min(level, ZDIAG_FILTER_MAX_LEVEL); ++i) {
         if ((data_len + sizeof(diag_cmd_msg_cfg_req_stru)) > sizeof(msp_diag_data)) {
             oal_print_err("buffer length not support!\n");
             return EXT_ERR_FAILURE;
@@ -566,4 +567,43 @@ ext_errno diag_sync_cfg_cmd_to_dev(td_void)
 
     return EXT_ERR_SUCCESS;
 }
+
+ext_errno diag_sync_con_cmd_to_dev(td_bool connect)
+{
+    diag_option option = DIAG_OPTION_INIT_VAL;
+    td_u8 msp_diag_data[ZDIAG_MSG_REQ_DATA_LEN] = {0};
+    diag_cmd_msg_cfg_req_stru *msg_cfg_req = (diag_cmd_msg_cfg_req_stru *)msp_diag_data; // outer msg: msp_diag_head
+    td_u16 con = (connect == TD_FALSE) ? DIAG_CMD_HOST_DISCONNECT : DIAG_CMD_HOST_CONNECT;
+
+    return diag_hcc_sync_cmd_to_dev(con, msg_cfg_req, 0, &option);
+}
+
+td_void zdiag_log_restore_for_dfr(td_void)
+{
+    zdiag_filter_ctrl *ctrl = zdiag_get_filter_ctrl();
+    td_u32 cur_level = 0;
+    td_u8 last_level = ctrl->level;
+    td_u32 pos = 0;
+ 
+    if (g_dlog_mode == DIAG_LOG_TO_NULL) {
+        return;
+    }
+
+    if (g_dlog_mode == DIAG_LOG_TO_HSO) {
+        if (g_diag_hso_conn_state != TD_TRUE) {
+            return;
+        }
+        while (last_level > 1) {
+            last_level >>= 1;
+            pos++;
+        }
+        cur_level = pos;
+    }
+
+#ifdef CONFIG_DIAG_SUPPORT_LOCAL_LOG
+    if (g_dlog_mode == DIAG_LOG_TO_FILE) {
+        cur_level = (td_u32)zdiag_get_local_log_level();
+    }
 #endif
+    diag_sync_cfg_cmd_to_dev(cur_level);
+}

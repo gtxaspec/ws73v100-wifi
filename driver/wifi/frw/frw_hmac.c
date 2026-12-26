@@ -196,6 +196,19 @@ osal_void frw_host_register_rcv_hook(frw_host_rcv_callback rcv_cb)
     g_frw_host_rcv_cb = rcv_cb;
 }
 
+OAL_STATIC osal_s32 frw_check_rcv_data_valid(oal_netbuf_stru *netbuf, osal_u16 frame_len)
+{
+    td_u8 *end = skb_end_pointer(netbuf);
+    td_u8 *tail = skb_tail_pointer(netbuf);
+    if ((end < tail) || ((end - tail) < frame_len)) {
+        osal_printk("err netbuf %p:len:%d ptr[head:%p,data:%p,tail:%p,end:%p]\n",
+            netbuf, frame_len, netbuf->head, netbuf->data, tail, end);
+        return OAL_FAIL;
+    }
+
+    return OAL_SUCC;
+}
+
 OAL_STATIC WIFI_HMAC_TCM_TEXT osal_u32 frw_hmac_rcv_mgnt_data(oal_netbuf_stru *netbuf)
 {
     osal_s32 ret;
@@ -208,12 +221,10 @@ OAL_STATIC WIFI_HMAC_TCM_TEXT osal_u32 frw_hmac_rcv_mgnt_data(oal_netbuf_stru *n
     struct frw_hcc_extend_hdr *hdr = (struct frw_hcc_extend_hdr *)OAL_NETBUF_DATA(netbuf);
 
     if ((hdr->msg_type != HCC_MSG_TYPE_MGMT_FRAME) && (hdr->msg_type != HCC_MSG_TYPE_DATA_FRAME)) {
-        oal_netbuf_free(netbuf);
-        return OAL_FAIL;
+        goto err;
     }
     hmac_vap = (hmac_vap_stru *)hmac_get_valid_vap(hdr->vap_id);
     if (hmac_vap == OSAL_NULL) {
-        oam_error_log1(0, OAM_SF_TX, "{frw_hmac_rcv_mgnt_data::vap[%d] is null.}", hdr->vap_id);
         oal_netbuf_free(netbuf);
         return OAL_ERR_CODE_PTR_NULL;
     }
@@ -221,9 +232,7 @@ OAL_STATIC WIFI_HMAC_TCM_TEXT osal_u32 frw_hmac_rcv_mgnt_data(oal_netbuf_stru *n
     oal_netbuf_pull(netbuf, frw_get_head_len());
     ret = memcpy_s(oal_netbuf_cb(netbuf), sizeof(netbuf->cb), oal_netbuf_data(netbuf), OAL_MAX_CB_LEN);
     if (ret != EOK) {
-        oam_error_log1(0, OAM_SF_TX, "{frw_hmac_rcv_mgnt_data::memcpy fail[%d].}", ret);
-        oal_netbuf_free(netbuf);
-        return OAL_FAIL;
+        goto err;
     }
     rx_ctrl = (mac_rx_ctl_stru *)oal_netbuf_cb(netbuf);
     mac_header_len = rx_ctrl->mac_header_len;
@@ -234,20 +243,26 @@ OAL_STATIC WIFI_HMAC_TCM_TEXT osal_u32 frw_hmac_rcv_mgnt_data(oal_netbuf_stru *n
     netbuf_len = oal_netbuf_get_len(netbuf) - OAL_MAX_MAC_HDR_LEN + mac_header_len;
     ret = memmove_s(data + OAL_MAX_MAC_HDR_LEN - mac_header_len, netbuf_len, data, mac_header_len);
     if (ret != EOK) {
-        oam_error_log1(0, OAM_SF_TX, "{frw_hmac_rcv_mgnt_data::memmove fail[%d].}", ret);
-        oal_netbuf_free(netbuf);
-        return OAL_FAIL;
+        goto err;
     }
 #endif
     oal_netbuf_pull(netbuf, OAL_MAX_MAC_HDR_LEN - mac_header_len);
 
     skb_reset_tail_pointer(netbuf);
+
+    if (frw_check_rcv_data_valid(netbuf, rx_ctrl->frame_len) != OAL_SUCC) {
+        goto err;
+    }
+
     OAL_NETBUF_LEN(netbuf) = 0;
     oal_netbuf_put(netbuf, rx_ctrl->frame_len);
 
     msg.data = (osal_u8 *)&netbuf;
     msg.data_len = (osal_u16)sizeof(osal_u8 *); /* 指针长度 */
     return (osal_u32)hmac_frw_netbuf_exec_callback(hmac_vap, hdr->msg_type, hdr->msg.msg_id, &msg);
+err:
+    oal_netbuf_free(netbuf);
+    return OAL_FAIL;
 }
 
 osal_u32 frw_rx_msg(osal_u16 msg_id, osal_u8 vap_id, osal_u32 seq, osal_s32 dev_cb_ret, frw_msg *msg)
@@ -314,6 +329,20 @@ OAL_STATIC osal_void frw_msg_hook_stat_clear(osal_u16 msg_id)
 #endif
 }
 
+OAL_STATIC osal_void frw_msg_vap_check_fail_handle(osal_u16 msg_id, frw_msg *msg)
+{
+    oal_netbuf_stru *netbuf = OSAL_NULL;
+
+    if (msg_id != WLAN_MSG_H2H_RX && msg_id != WLAN_MSG_H2H_CRX_RX) {
+        return;
+    }
+
+    netbuf = *(oal_netbuf_stru **)(msg->data);
+    if (netbuf != OSAL_NULL) {
+        oal_netbuf_free(netbuf);
+    }
+}
+
 osal_s32 frw_msg_exec_callback(osal_u16 msg_id, osal_u8 vap_id, frw_msg *msg)
 {
     osal_s32 ret;
@@ -327,6 +356,7 @@ osal_s32 frw_msg_exec_callback(osal_u16 msg_id, osal_u8 vap_id, frw_msg *msg)
 
     hmac_vap = hmac_get_valid_vap(vap_id);
     if (hmac_vap == OSAL_NULL) {
+        frw_msg_vap_check_fail_handle(msg_id, msg);
         wifi_printf("func[%s] line[%d] msg_id[%d] hmac_vap is null \r\n", __func__, __LINE__, msg_id);
         return OAL_FAIL;
     }
@@ -340,6 +370,20 @@ osal_s32 frw_msg_exec_callback(osal_u16 msg_id, osal_u8 vap_id, frw_msg *msg)
     }
 #endif
     return ret;
+}
+
+osal_s32 frw_msg_hook_register_array(const msg_hook_array_stru msg_hook_array[], osal_u32 msg_hook_array_len)
+{
+    osal_u32 i;
+    osal_s32 ret;
+
+    for (i = 0; i < msg_hook_array_len; i++) {
+        ret = frw_msg_hook_register(msg_hook_array[i].msg_id, msg_hook_array[i].msg_cb);
+        if (ret != OAL_SUCC) {
+            oam_error_log1(0, OAM_SF_TX, "msg_register_failed[%d]", msg_hook_array[i].msg_id);
+        }
+    }
+    return OAL_SUCC;
 }
 
 osal_s32 frw_msg_hook_register(osal_u16 msg_id, frw_msg_callback msg_cb)
@@ -566,7 +610,6 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_u32 align_netbuf_head(oal_netbuf_stru *netbuf
         headroom_add = oal_netbuf_headroom(netbuf);
         if (addr_offset > headroom_add) {
             if (oal_netbuf_expand_head(netbuf, (td_s32)(addr_offset - headroom_add), 0, GFP_ATOMIC) != OAL_SUCC) {
-                oam_error_log0(0, OAM_SF_ANY, "{align_netbuf_head aglin:: alloc head room failed.}");
                 return OAL_ERR_CODE_ALLOC_MEM_FAIL;
             }
         }

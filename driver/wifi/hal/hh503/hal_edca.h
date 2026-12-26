@@ -17,23 +17,22 @@ extern "C" {
 #endif
 #endif
 
-
 typedef struct {
-    osal_u32 _Ct2OCxwOISOm4CzORlImwOCoROCxw_: 1;
-    osal_u32 _6NgwWhLW_wSdwWF6Gw6hLw6o__: 1;
-    osal_u32 _6NgwRdBLwSdwWF6GwjG6KiNNw_WCLG_LwWh_: 1;
-    osal_u32 _6NgwWhLW_wSdwWF6GwjG6KiNNw_WCLG_LwWh_: 1;
-    osal_u32 _Ct2OISOm4CzORyOsSCCOsmx_: 1;
-    osal_u32 _6NgwG6wqiwSdwWF6GwFBCw6QGhhWowG66WCCwWh_: 1;
-    osal_u32 _6NgwG6wqBwSdwWF6GwFBCw6QGhhWowG66WCCwWh_: 1;
-    osal_u32 _Ct2OzCOymOISOm4CzO4lsOCAzoomxOzCCmssOmo_: 1;
-    osal_u32 _6NgwG6wjKwSdwWF6GwFBCw6QGhhWowG66WCCwWh_: 1;
-    osal_u32 _Ct2OISOm4CzOtSoCOmo_: 1;
-    osal_u32 _Ct2OISOm4CzOwmsRzwROloOISOGmwlv4Omo_: 1;
-    osal_u32 _Ct2OISOm4CzOzxxOzCOsqlRCAOmo_: 1 ;
-    osal_u32 _6NgwSdwWF6GwLBSW_wiNNCWL_: 8;
-    osal_u32 _6NgwSdwWF6Gw_uLwCWo_: 2;
-    osal_u32 _Ct2OISOm4CzORyOtzlxOmoRmwOmo_: 1;
+    osal_u32 xCt2OCxwOISOm4CzORlImwOCoROCxw_ : 1;
+    osal_u32 x6NgwWhLW_wSdwWF6Gw6hLw6o__ : 1;
+    osal_u32 x6NgwRdBLwSdwWF6GwjG6KiNNw_WCLG_LwWh_ : 1;
+    osal_u32 x6NgwWhLW_wSdwWF6GwjG6KiNNw_WCLG_LwWh_ : 1;
+    osal_u32 xCt2OISOm4CzORyOsSCCOsmx_ : 1;
+    osal_u32 x6NgwG6wqiwSdwWF6GwFBCw6QGhhWowG66WCCwWh_ : 1;
+    osal_u32 x6NgwG6wqBwSdwWF6GwFBCw6QGhhWowG66WCCwWh_ : 1;
+    osal_u32 xCt2OzCOymOISOm4CzO4lsOCAzoomxOzCCmssOmo_ : 1;
+    osal_u32 x6NgwG6wjKwSdwWF6GwFBCw6QGhhWowG66WCCwWh_ : 1;
+    osal_u32 xCt2OISOm4CzOtSoCOmo_ : 1;
+    osal_u32 xCt2OISOm4CzOwmsRzwROloOISOGmwlv4Omo_ : 1;
+    osal_u32 xCt2OISOm4CzOzxxOzCOsqlRCAOmo_ : 1 ;
+    osal_u32 x6NgwSdwWF6GwLBSW_wiNNCWL_ : 8;
+    osal_u32 x6NgwSdwWF6Gw_uLwCWo_ : 2;
+    osal_u32 xCt2OISOm4CzORyOtzlxOmoRmwOmo_ : 1;
     osal_u32 reserved : 9;
 } hh503_mu_edca_func_en;
 
@@ -43,4 +42,4 @@ typedef struct {
 #endif
 #endif
 
-#endif 
+#endif

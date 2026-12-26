@@ -7,7 +7,6 @@
 #ifndef __PLATFORM_SECURITY_ONEIMAGE_H__
 #define __PLATFORM_SECURITY_ONEIMAGE_H__
 
-#ifdef WSCFG_ONEIMAGE
 #define memcpy_s                    platform_oneimage_rename(memcpy_s)
 #define memset_s                    platform_oneimage_rename(memset_s)
 #define snprintf_s                  platform_oneimage_rename(snprintf_s)
@@ -25,6 +24,5 @@
 #define memmove_s                   platform_oneimage_rename(memmove_s)
 #define vsprintf_s                  platform_oneimage_rename(vsprintf_s)
 #define vsscanf_s                   platform_oneimage_rename(vsscanf_s)
-#endif
 
 #endif /* #ifndef __PLATFORM_SECURITY_ONEIMAGE_H__ */

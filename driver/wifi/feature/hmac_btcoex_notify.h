@@ -16,6 +16,8 @@
 extern "C" {
 #endif
 #endif
+
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
 /*****************************************************************************
   8 ROM预留回调函数类型定义
 *****************************************************************************/
@@ -30,6 +32,7 @@ osal_void hmac_config_btcoex_assoc_state_proc(hmac_vap_stru *hmac_vap, const ble
     hmac_user_btcoex_delba_stru *btcoex_delba, const bt_status_stru *bt_status,
     const hal_btcoex_btble_status_stru *btcoex_btble_status);
 osal_bool hmac_config_btcoex_disassoc_state_syn(osal_void *notify_data);
+#endif
 
 typedef osal_void (*hmac_btcoex_set_wifi_status_irq_notify_cb)(hal_to_dmac_device_stru *hal_device,
     osal_u8 m2s_mode_mask);

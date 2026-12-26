@@ -20,7 +20,7 @@ td_u8 g_zero_pkt_aggr_send = TD_FALSE;
 static td_u32 g_tx_num = 0;
 static td_u32 g_usb_min_trans_size = USB_MIN_PACKAGE_LEN;
 #ifdef CONFIG_HCC_SUPPORT_PATCH_OPT
-static td_u32 g_usb_bulk_out_timeout_ms = HI_DOWNLOAD_FW_TIMEOUT;
+static td_u32 g_usb_bulk_out_timeout_ms = USB_DOWNLOAD_FW_TIMEOUT;
 #endif
 
 static td_void usb_claim_host(usb_host_reg_lock *reg_lock);
@@ -41,7 +41,7 @@ static td_s32 oal_usb_control_msg(hcc_bus *pst_bus, td_u8 request, td_u8 request
 #endif
 
     dev = usb_get_intfdata(usb->interface_wlan);
-    dmadata = osal_kmalloc(size, OSAL_GFP_KERNEL);
+    dmadata = osal_kmalloc(MEM_CACHE_ALIGN(size), OSAL_GFP_KERNEL);
     if (dmadata == TD_NULL) {
         oal_usb_log(BUS_LOG_ERR, "mem alloc fail");
         return EXT_ERR_FAILURE;
@@ -108,8 +108,8 @@ static td_void oal_usb_blocking_completion(struct urb *urb)
 static td_s32 oal_usb_start_wait_urb(struct urb *urb, td_s32 timeout, td_s32 *actual_length,
     struct usb_urb_context *ctx)
 {
-    unsigned long expire;
     td_s32 retval;
+    td_s32 wait_ret;
 
     init_completion(&ctx->done);
     urb->context = ctx;
@@ -120,20 +120,15 @@ static td_s32 oal_usb_start_wait_urb(struct urb *urb, td_s32 timeout, td_s32 *ac
         goto out;
     }
 
-    expire = timeout ? msecs_to_jiffies(timeout) : MAX_SCHEDULE_TIMEOUT;
-#if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
-    if (!wait_for_completion_timeout(&ctx->done, expire)) {
-#elif defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-    if (!wait_for_completion_interruptible_timeout(&ctx->done, expire)) {
-#endif
+    wait_ret = hcc_wait_completion_timeout(&ctx->done, timeout);
+    if (wait_ret == 0) {
         usb_kill_urb(urb);
-        retval = (ctx->status == -ENOENT ? -ETIMEDOUT : ctx->status);
+        retval = (ctx->status == -ENOENT ? -ETIMEDOUT :ctx->status);
     } else {
         retval = ctx->status;
-    }
-
-    if (retval == ERROR_USB_SUSPEND_STATUS) {
-        usb_kill_urb(urb);
+        if (retval == ERROR_USB_SUSPEND_STATUS) {
+            usb_kill_urb(urb);
+        }
     }
 
 out:
@@ -153,12 +148,14 @@ static struct urb *oal_usb_msg_get_buf(td_void **dmadata, td_s32 len)
         oal_usb_log(BUS_LOG_ERR, "usb_alloc_urb");
         return TD_NULL;
     }
-    *dmadata = osal_kmalloc(len, OSAL_GFP_KERNEL);
+
+    *dmadata = osal_kmalloc(MEM_CACHE_ALIGN(len), OSAL_GFP_KERNEL);
     if (*dmadata == TD_NULL) {
         usb_free_urb(urb);
         oal_usb_log(BUS_LOG_ERR, "msg alloc");
         return TD_NULL;
     }
+
     return urb;
 }
 
@@ -293,6 +290,13 @@ static td_void oal_usb_tx_urb_bulk_submit(struct urb *urb)
     }
 
     urb_list_add_tail(&g_urb_tx_work_queue, urb_buf);
+#ifdef CONFIG_HCC_CPU_OPTIMIZE
+    if (g_urb_tx_work_queue.qlen == URB_TX_MAX_NUM) {
+        struct hcc_usb *usb_tmp = usb_get_handle();
+        hcc_sched_transfer((hcc_handler *)usb_tmp->pst_bus->hcc);
+        return;
+    }
+#endif
     if (g_urb_tx_work_queue.qlen > URB_TX_HIGH_FIFO) {
         usb_sched_tx_thread();
     }
@@ -658,6 +662,7 @@ static td_u32 hcc_usb_tx_control_data(hcc_bus *pst_bus, hcc_trans_queue *queue)
             return ret;
         }
         last_queue_id = queue->queue_id;
+        pst_bus->force_update_queue_id = 0;
         ret = hcc_usb_send_descr_control_data(pst_bus, HCC_DESCR_ASSEM_RESET, TD_NULL, 0, queue);
     }
     return ret;
@@ -819,6 +824,12 @@ static td_s32 hcc_usb_wakeup_request(hcc_bus *pst_bus)
 
 static td_s32 hcc_usb_power_action(hcc_bus *pst_bus, hcc_bus_power_action_type action)
 {
+    if (action == HCC_BUS_POWER_DOWN) {
+        usb_log_enable_set(TD_FALSE);
+        usb_task_exit();
+        usb_log_enable_set(TD_TRUE);
+    }
+
     return EXT_ERR_SUCCESS;
 }
 
@@ -870,13 +881,14 @@ static td_s32 oal_usb_patch_bulk_in_msg(struct usb_dev_info *dev, td_u8 *buf, td
 #endif
 
     size = osal_min((size_t)len, (size_t)MAX_FIRMWARE_FILE_RX_BUF_LEN);
-    dmadata = osal_kmalloc(len, OSAL_GFP_KERNEL);
+    dmadata = osal_kmalloc(MEM_CACHE_ALIGN(len), OSAL_GFP_KERNEL);
     if (dmadata == TD_NULL) {
         oal_usb_log(BUS_LOG_ERR, "alloc fail");
         return EXT_ERR_FAILURE;
     }
     usb_claim_host(&usb_tmp->reg_rw_lock);
     if (memcpy_s(dmadata, len, buf, len) != EOK) {
+        usb_release_host(&usb_tmp->reg_rw_lock);
         osal_kfree(dmadata);
         return EXT_ERR_FAILURE;
     }
@@ -1091,11 +1103,11 @@ static rw_reg_setup_bytes *g_setup_info = TD_NULL;
 
 td_u32 usb_reg_info_init(td_void)
 {
-    g_setup_info = osal_kmalloc(sizeof(rw_reg_setup_bytes), OSAL_GFP_KERNEL);
+    g_setup_info = osal_kmalloc(MEM_CACHE_ALIGN(sizeof(rw_reg_setup_bytes)), OSAL_GFP_KERNEL);
     if (g_setup_info == TD_NULL) {
         return EXT_ERR_FAILURE;
     }
-    g_reg_data = osal_kmalloc(sizeof(td_u32), OSAL_GFP_KERNEL);
+    g_reg_data = osal_kmalloc(MEM_CACHE_ALIGN(sizeof(td_u32)), OSAL_GFP_KERNEL);
     if (g_reg_data == TD_NULL) {
         osal_kfree(g_setup_info);
         return EXT_ERR_FAILURE;
@@ -1417,7 +1429,7 @@ static bus_dev_ops g_usb_opt_ops = {
 	64  =  20 +  20 +  20  + 4(多余)
 	64  =  20 +  20 +  20  + 4(多余)
 	64  =  20 +  20 +  20(多余)  + 4(多余)
-    
+
     RX 申请1次 64KB    RX保持 3个20
 	64  =  20 +  20 +  20  + 4(多余)
     */
@@ -1558,7 +1570,7 @@ hcc_bus *usb_bus_init(struct hcc_usb *usb)
     pst_bus->bus_ops  = &g_usb_opt_ops;
     pst_bus->cap_max_trans_size = 0x7fffffff;
     pst_bus->data = (td_void*)usb;
-    pst_bus->state = 0;
+    pst_bus->state = HCC_DISABLE;
 
     pst_bus->max_trans_size = USB_HOST2DEV_PKTS_MAX_LEN;
     pst_bus->addr_align = HCC_ADAPT_BUS_ADDR_ALIGN_MIN;

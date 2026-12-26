@@ -36,6 +36,34 @@ extern "C" {
 #define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 #ifdef _PRE_WLAN_FEATURE_DFR
+static osal_void wal_process_p2p_excp_etc(hmac_vap_stru *hmac_vap);
+hmac_vap_stru *g_go_gc_hmac_vap = OSAL_NULL;
+hmac_vap_stru *g_p2p_change_hmac_vap = OSAL_NULL;
+
+static osal_void wal_dfr_set_status(wal_dfr_status_enum dfr_status)
+{
+    wifi_printf("dfr change status[%d] to [%d]\r\n", g_dfr_recovery_info.dfr_status, dfr_status);
+    g_dfr_recovery_info.dfr_status = dfr_status;
+}
+
+wal_dfr_status_enum wal_dfr_get_status(osal_void)
+{
+    return g_dfr_recovery_info.dfr_status;
+}
+
+/* 记录被DFR流程中P2P恢复前被拦截的change动作 */
+osal_void wal_dfr_save_p2p_change_record(hmac_vap_stru *hmac_vap)
+{
+    if ((hmac_vap == OSAL_NULL) || (wal_dfr_get_status() > WAL_DFR_P2P_RECOVERY)) {
+        return;
+    }
+    if (is_legacy_vap(hmac_vap)) {
+        return;
+    }
+    g_p2p_change_hmac_vap = hmac_vap;
+    osal_printk("wal_dfr_save_p2p_change_record vap\r\n");
+}
+
 static osal_void wal_dfr_recovery_ap_etc(oal_net_device_stru *netdev)
 {
     osal_s32 ret;
@@ -123,8 +151,11 @@ static osal_u32 wal_dfr_recovery_all_vap(void)
         if (netdev->ieee80211_ptr->iftype == NL80211_IFTYPE_AP) {
             // 恢复业务AP
             wal_dfr_recovery_ap(netdev);
-        } else if (netdev->ieee80211_ptr->iftype == NL80211_IFTYPE_STATION ||
-            netdev->ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_DEVICE) {
+        } else if (netdev->ieee80211_ptr->iftype == NL80211_IFTYPE_STATION
+#ifdef _PRE_WLAN_FEATURE_P2P
+            || netdev->ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_DEVICE
+#endif
+        ) {
             // 拉起netdev
             wal_netdev_open_etc(netdev, OAL_FALSE);
             // 置为up状态 (go/gc 恢复为dev后默认为DOWN,要调用此函数up起来)
@@ -139,25 +170,38 @@ static osal_u32 wal_dfr_recovery_all_vap(void)
     }
     return ret_event;
 }
+/* DFR收尾操作 */
+static osal_void wal_dfr_end(void)
+{
+    g_dfr_recovery_info.bit_device_reset_process_flag = OSAL_FALSE;
+    g_dfr_recovery_info.bit_ready_to_recovery_flag = OSAL_FALSE;
+    g_p2p_change_hmac_vap = OSAL_NULL;
+    g_go_gc_hmac_vap = OSAL_NULL;
+    g_dfr_recovery_info.netdev_num = 0;
+    // 通知平台wlan自愈完毕
+    wlan_set_dfr_recovery_flag(OSAL_FALSE);
+    wal_dfr_set_status(WAL_DFR_RECOVERY_INIT);
+    wifi_printf("[%s][%d]dfr recovery cnt[%d]\r\n", __FUNCTION__, __LINE__, g_dfr_recovery_info.dfr_num);
+    oam_warning_log1(0, OAM_SF_ANY, "wal_dfr_recovery_env dfr recovery cnt[%d]!}", g_dfr_recovery_info.dfr_num);
+}
 
 /* 开始恢复vap */
 static osal_u32 wal_dfr_recovery_env(void)
 {
-    int32_t ret;
+    int32_t ret = OAL_SUCC;
+    /* 这里处理GO/GC */
+    if (g_go_gc_hmac_vap != OSAL_NULL) {
+        wal_process_p2p_excp_etc(g_go_gc_hmac_vap);
+    }
+    wal_dfr_set_status(WAL_DFR_STA_AP_RECOVERY);
     /* 恢复vap */
     ret = wal_dfr_recovery_all_vap();
+    wal_dfr_set_status(WAL_DFR_FINISH_RECOVERY);
     if (ret != OAL_SUCC) {
-        wlan_set_dfr_recovery_flag(OSAL_FALSE);
-        return ret;
+        oam_warning_log1(0, OAM_SF_ANY, "wal_dfr_recovery_env recovery vap fail ret[%d]", ret);
     }
-    g_dfr_recovery_info.bit_device_reset_process_flag = OSAL_FALSE;
-    g_dfr_recovery_info.bit_ready_to_recovery_flag = OSAL_FALSE;
-    g_dfr_recovery_info.netdev_num = 0;
-    // 通知平台wlan自愈完毕
-    wlan_set_dfr_recovery_flag(OSAL_FALSE);
-    wifi_printf("[%s][%d]dfr recovery cnt[%d]\r\n", __FUNCTION__, __LINE__, g_dfr_recovery_info.dfr_num);
-    oam_warning_log1(0, OAM_SF_ANY, "wal_dfr_recovery_env dfr recovery cnt[%d]!}", g_dfr_recovery_info.dfr_num);
-    return OAL_SUCC;
+    wal_dfr_end();
+    return ret;
 }
 
 /*
@@ -186,7 +230,7 @@ static osal_s32 wal_dfr_destroy_vap(hmac_vap_stru *hmac_vap, oal_net_device_stru
  * 函 数 名  : hmac_dfr_kick_all_user
  * 功能描述  : 剔除vap下面的所有用户, 广播地址（配置vap除外）
  */
-static osal_void wal_dfr_kick_all_user(hmac_vap_stru *hmac_vap)
+static osal_void wal_dfr_kick_all_user(hmac_vap_stru *hmac_vap, osal_u16 reason)
 {
     osal_s32 ret;
     mac_cfg_kick_user_param_stru kick_user_param = {0};
@@ -194,7 +238,7 @@ static osal_void wal_dfr_kick_all_user(hmac_vap_stru *hmac_vap)
     oal_set_mac_addr(kick_user_param.mac_addr, BROADCAST_MACADDR);
 
     /* 填写去关联reason code */
-    kick_user_param.reason_code = MAC_UNSPEC_REASON;
+    kick_user_param.reason_code = reason;
     if (hmac_vap->net_device == OSAL_NULL) {
         wifi_printf("{wal_dfr_kick_all_user::pst_net_device is null!}");
         return;
@@ -226,7 +270,7 @@ static osal_u32 wal_process_excp_vap(hmac_vap_stru *hmac_vap)
         return OAL_SUCC;
     }
     /* 关联状态下上报关联失败，删除用户 */
-    wal_dfr_kick_all_user(hmac_vap);
+    wal_dfr_kick_all_user(hmac_vap, MAC_UNSPEC_REASON);
     osal_msleep(WAL_DFR_WAIT_KICK_USER_MS);
     if (is_ap(hmac_vap)) {
         return OAL_SUCC;
@@ -240,12 +284,29 @@ static osal_u32 wal_process_excp_vap(hmac_vap_stru *hmac_vap)
     return OAL_SUCC;
 }
 
+/* 主动触发P2P CHANGE, 将GO/GC转为DEV */
+static osal_void wal_dfr_p2p_change(oal_net_device_stru *net_dev)
+{
+    hmac_cfg_del_vap_param_stru del_vap_param = {0};
+    hmac_cfg_add_vap_param_stru add_vap_param = {0};
+
+    add_vap_param.add_vap.vap_mode = WLAN_VAP_MODE_BSS_STA;
+    add_vap_param.add_vap.p2p_mode = WLAN_P2P_DEV_MODE;
+
+    wal_cfg80211_change_virtual_intf(net_dev, &del_vap_param, &add_vap_param, NL80211_IFTYPE_STATION);
+}
+
 static osal_void wal_process_p2p_excp_etc(hmac_vap_stru *hmac_vap)
 {
     osal_u8 vap_idx, time;
     oal_net_device_stru *net_dev = OSAL_NULL;
     hmac_vap_stru *hmac_vap_tmp = OSAL_NULL;
     oal_net_device_stru *net_dev_tmp = OSAL_NULL;
+    /* 只恢复GO/GC */
+    if (is_legacy_vap(hmac_vap)) {
+        wifi_printf("wal_process_p2p_excp_etc recovery p2p mode err vap mode[%d]\r\n", hmac_vap->vap_mode);
+        return;
+    }
     if (is_p2p_dev(hmac_vap)) {
         return;
     }
@@ -253,9 +314,25 @@ static osal_void wal_process_p2p_excp_etc(hmac_vap_stru *hmac_vap)
     if (net_dev == OSAL_NULL) {
         return;
     }
-    /* go触发down操作，会立刻触发wpa supplicant p2p group的删除，将其变成p2p device,gc会等待10s */
+    wal_dfr_set_status(WAL_DFR_P2P_RECOVERY);
     wifi_printf("[%s][%d] start p2p recovery p2p mode[%d]\r\n", __FUNCTION__, __LINE__, hmac_vap->p2p_mode);
-    oal_net_close_dev(net_dev);
+    /*  go/gc做p2p down时,会触发change流程
+        DFR时,如果在P2P恢复前,由外部下发了ifconfig p2p down,虽然驱动会拦截动作,但kernel/WPA仍然认为已做过change;
+        从而导致P2P恢复时做close/deauth操作不会触发上层下发change
+        故在此处检测,如果P2P恢复前拦截过上层change,则在此处主动change恢复
+    */
+    if (g_p2p_change_hmac_vap == g_go_gc_hmac_vap) {
+        wifi_printf("[%s][%d] change record detected active change\r\n", __FUNCTION__, __LINE__);
+        wal_dfr_p2p_change(net_dev);
+        return;
+    }
+    if (is_p2p_go(hmac_vap)) {
+        /* go触发down操作,会立刻触发wpa supplicant P2P_GROUP_REMOVAL_UNAVAILABLE错误, 触发change流程转为p2p dev */
+        oal_net_close_dev(net_dev);
+    } else {
+        /* gc上报错误码3,触发wpa_supplicant P2P_GROUP_REMOVAL_GO_ENDING_SESSION错误,立刻调change流程转为p2p dev */
+        wal_dfr_kick_all_user(hmac_vap, MAC_DEAUTH_LV_SS);
+    }
     /* 等待go/gc变为dev(命令由supplicant下发,最大等20s) */
     for (time = 0; time < WAL_P2P_CHANGE_TIME_MAX; time++) {
         for (vap_idx = 0; vap_idx < WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_idx++) {
@@ -275,6 +352,9 @@ static osal_void wal_process_p2p_excp_etc(hmac_vap_stru *hmac_vap)
         wifi_printf("[%s][%d]waiting..p2p mode[%d]change to P2P dev\r\n", __FUNCTION__, __LINE__, hmac_vap->p2p_mode);
         osal_msleep_uninterruptible(WAL_P2P_CHANGE_WAIT_MS);
     }
+    /* 超时强行change */
+    wifi_printf("[%s][%d]wait change time out; force change\r\n", __FUNCTION__, __LINE__);
+    wal_dfr_p2p_change(net_dev);
 }
 
 osal_void wal_dfr_excp_init(osal_void)
@@ -294,10 +374,11 @@ osal_u32 wal_dfr_excp_rx(osal_u8 device_id)
 {
     osal_u8 vap_idx;
     hmac_vap_stru *hmac_vap = OSAL_NULL;
-    hmac_vap_stru *go_gc_hmac_vap = OSAL_NULL;
     oal_net_device_stru *netdev = OSAL_NULL;
     osal_s32 ret;
 
+    g_go_gc_hmac_vap = OSAL_NULL;
+    wal_dfr_set_status(WAL_DFR_START_RECOVERY);
     wal_dfr_excp_init();
 
     for (vap_idx = 0; vap_idx < WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_idx++) {
@@ -324,7 +405,7 @@ osal_u32 wal_dfr_excp_rx(osal_u8 device_id)
 #endif
         // 共端口方案,GO\GC要先转变成netdev, 此处单独记录go/gc的hmac vap放到后面处理
         if (is_p2p_go(hmac_vap) || is_p2p_cl(hmac_vap)) {
-            go_gc_hmac_vap = hmac_vap;
+            g_go_gc_hmac_vap = hmac_vap;
             continue;
         }
         // 标识netdev关闭
@@ -332,17 +413,12 @@ osal_u32 wal_dfr_excp_rx(osal_u8 device_id)
         // 删除vap
         ret = wal_dfr_destroy_vap(hmac_vap, netdev);
         if (ret != OAL_SUCC) {
-            wifi_printf("[%s][%d]destory vap fail\r\n", __FUNCTION__, __LINE__);
             g_dfr_recovery_info.netdev_num--;
             continue;
         }
     }
     /* 置标志位,标识异常处理结束,开始恢复 */
     g_dfr_recovery_info.bit_ready_to_recovery_flag = OSAL_TRUE;
-    /* 这里处理GO/GC */
-    if (go_gc_hmac_vap != OSAL_NULL) {
-        wal_process_p2p_excp_etc(go_gc_hmac_vap);
-    }
 
     return OAL_SUCC;
 }
@@ -396,7 +472,7 @@ static osal_void dfr_rsv_service_clean(osal_void)
 
     net_dev = oal_dev_get_by_name("Featureid0");
     if (net_dev == OSAL_NULL) {
-        oam_warning_log0(0, 0, "dfr_rsv_start::net_dev null");
+        oam_warning_log0(0, 0, "dfr_rsv_service_clean::net_dev null");
         return;
     }
     /* 调用oal_dev_get_by_name后，必须调用oal_dev_put使net_dev的引用计数减一 */
@@ -412,16 +488,51 @@ static osal_u32 dfr_rsv_service_recover(osal_void)
     return wal_dfr_recovery_env();
 }
 
-static osal_void dfr_rsv_start(osal_void)
+/* 休眠唤醒前kick user */
+static osal_void str_service_pre(osal_void)
 {
-    dfr_rsv_service_clean();
-    dfr_rsv_service_recover();
+    osal_u8 vap_idx;
+    hmac_vap_stru *hmac_vap = OSAL_NULL;
+    oal_net_device_stru *netdev = OSAL_NULL;
+    hmac_user_stru *hmac_user = OSAL_NULL;
+    osal_u8 i;
+
+    for (vap_idx = 0; vap_idx < WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_idx++) {
+        hmac_vap = (hmac_vap_stru *)hmac_get_vap(vap_idx);
+        if (hmac_vap == OSAL_NULL) {
+            continue;
+        }
+        netdev = hmac_vap->net_device;
+        if (netdev == OSAL_NULL) {
+            continue;
+        }
+        if (netdev->ieee80211_ptr == OSAL_NULL) {
+            continue;
+        }
+        if (!is_legacy_vap(hmac_vap)) {
+            continue;
+        }
+        if (is_ap(hmac_vap)) {
+            continue;
+        }
+        hmac_user = mac_res_get_hmac_user_etc(hmac_vap->assoc_vap_id);
+        if (hmac_user == OSAL_NULL) {
+            continue;
+        }
+        wifi_printf_always("str_service_pre kick user vap mode[%d]\r\n", hmac_vap->vap_mode);
+        for (i = 0; i < STR_PRE_KICK_NUM; i++) {
+            wal_force_scan_complete_for_disconnect_scene(netdev);
+            hmac_mgmt_send_disassoc_frame_etc(hmac_vap, hmac_user->user_mac_addr,
+                MAC_UNSPEC_REASON, (osal_u8)hmac_user->cap_info.pmf_active);
+            osal_msleep(STR_PRE_KICK_INTERVAL);
+        }
+    }
 }
 
 osal_u32 wal_dfx_init(void)
 {
     wal_dfr_init_param();
-    plat_wifi_exception_rst_register_etc(dfr_rsv_start);
+    pm_wifi_suspend_prepare_cb_host_register(str_service_pre);
     pm_wifi_suspend_cb_host_register(dfr_rsv_service_clean);
     pm_wifi_resume_cb_host_register(dfr_rsv_service_recover);
     return OAL_SUCC;
@@ -431,6 +542,7 @@ osal_void wal_dfx_exit(osal_void)
 {
     pm_wifi_suspend_cb_host_register(NULL);
     pm_wifi_resume_cb_host_register(NULL);
+    pm_wifi_suspend_prepare_cb_host_register(NULL);
 }
 #endif
 

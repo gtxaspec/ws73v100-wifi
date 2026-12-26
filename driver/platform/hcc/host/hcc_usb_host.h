@@ -65,8 +65,8 @@
 
 #define RW_REG_DIR_READ 0
 #define RW_REG_DIR_WRITE 1
-#define RW_REG_RETRY_TIMES 10
-#define RW_REG_TIMEOUT_MS 500
+#define RW_REG_RETRY_TIMES 3
+#define RW_REG_TIMEOUT_MS 2000
 #define RW_REG_STAGE_SETUP 0x01
 #define RW_REG_STAGE_DATA 0x02
 #define RW_REG_ADDR_LEN 4
@@ -95,18 +95,24 @@
 #define USB_TASK_STACK_SIZE  8192
 #define USB_THREDD_PRI 99
 #define USB_THREDD_DATA_PRI 99
-#define HI_DOWNLOAD_FW_TIMEOUT 30000
+#define USB_DOWNLOAD_FW_TIMEOUT 30000
 
 #define USB_ENUM_DEVICE_TIMEOUT 100000
 #define USB_RM_DEVICE_TIMEOUT   1000
 #define USB_RM_DEVICE_TIMES     100
-#define USB_TASK_DEINIT_TIMES   1000
+#define USB_TASK_DEINIT_WAIT_TIME_MS 2000
 
 #define H2D_DESC_BUF_SZIE 0x40
 #define USB_MIN_PACKAGE_LEN 0x40
 #define USB_HOST2DEV_PKTS_MAX_LEN 1680
 
 #define USB_MODULE_NAME "[USB]"
+
+#ifdef CONFIG_HCC_USB_SUPPORT_COHERENT
+#define MEM_CACHE_ALIGN(len) ALIGN((len), L1_CACHE_BYTES)
+#else
+#define MEM_CACHE_ALIGN(len) (len)
+#endif
 
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 typedef struct usb_host_reg_lock_t {
@@ -119,7 +125,7 @@ typedef struct usb_host_reg_lock_t {
 #ifdef CONTROLLER_CUSTOMIZATION
 #define oal_usb_log(loglevel, fmt, arg...) \
         do { \
-            if (loglevel <= BUS_LOG_INFO) { \
+            if ((loglevel <= BUS_LOG_INFO) && (usb_log_enable_get() != TD_FALSE)) { \
                 printk(KERN_EMERG "%s%s" fmt"[%s:%d]\r\n", USB_MODULE_NAME, g_loglevel[loglevel], ##arg, __FUNCTION__, \
                 __LINE__); \
             } \
@@ -127,7 +133,7 @@ typedef struct usb_host_reg_lock_t {
 #else
 #define oal_usb_log(loglevel, fmt, arg...) \
         do { \
-            if (loglevel <= BUS_LOG_INFO) { \
+            if ((loglevel <= BUS_LOG_INFO) && (usb_log_enable_get() != TD_FALSE)) { \
                 printk("%s%s" fmt"[%s:%d]\r\n", USB_MODULE_NAME, g_loglevel[loglevel], ##arg, __FUNCTION__, __LINE__); \
             } \
         } while (0)
@@ -141,7 +147,7 @@ typedef struct _usb_host_reg_lock_t {
 
 #define oal_usb_log(loglevel, fmt, arg...) \
         do { \
-            if (loglevel <= BUS_LOG_INFO) { \
+            if ((loglevel <= BUS_LOG_INFO) && (usb_log_enable_get() != TD_FALSE)) { \
                 printf("%s%s" fmt"[%s:%d]\r\n", USB_MODULE_NAME, g_loglevel[loglevel], ##arg, __FUNCTION__, __LINE__); \
             } \
         } while (0)
@@ -319,6 +325,9 @@ struct hcc_usb {
     td_u8 connect;
     td_u8 is_wlan_rx_thread_running;
     td_u8 is_rx_msg_thread_running;
+
+    struct completion rx_data_thread_comp;
+
     td_u16 hcc_queue_id;
     hcc_usb_device_speed usb_mode;
     hcc_unc_struc descript_unc;
@@ -430,6 +439,21 @@ static inline struct osal_list_head *_urb_list_dequeue(urb_queue *urb_queue)
     return node;
 }
 
+static inline int hcc_wait_completion_timeout(struct completion *completion, int timeout)
+{
+    int ret = 0;
+    unsigned long expire = timeout ? msecs_to_jiffies(timeout) : MAX_SCHEDULE_TIMEOUT;
+#if (defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)) || \
+    (defined(_PRE_OS_VERSION_ECOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_ECOS == _PRE_OS_VERSION))
+    ret = wait_for_completion_timeout(completion, expire);
+#elif defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    ret = wait_for_completion_interruptible_timeout(completion, expire);
+#else
+#error "no os specified!!!"
+#endif
+    return ret;
+}
+
 static inline urb_buf_stru *urb_list_dequeue(urb_queue *urb_queue)
 {
     unsigned long flags;
@@ -453,6 +477,9 @@ static inline td_void urb_list_add_head(urb_queue *urb_queue, urb_buf_stru *urb_
     osal_spin_unlock_irqrestore(&urb_queue->data_queue_lock, &flags);
 }
 
+td_bool usb_log_enable_get(td_void);
+td_void usb_log_enable_set(td_bool enable);
+
 td_s32 hcc_usb_wait_disconnect(void);
 td_s32 hcc_usb_reinit(hcc_bus *pst_bus);
 td_s32 hcc_usb_reload(hcc_bus *pst_bus);
@@ -472,6 +499,7 @@ td_s32 usb_tx_urb_list_init(td_void);
 td_void usb_tx_urb_list_deinit(td_void);
 hcc_bus *usb_bus_init(struct hcc_usb *usb);
 td_void usb_tx_urb_list_reset(td_void);
+td_void usb_reset_status(td_void);
 td_s32 usb_rx_urb_list_init(td_void);
 td_void usb_rx_urb_list_deinit(td_void);
 td_void usb_rx_urb_list_reset(td_void);
@@ -480,6 +508,8 @@ td_void usb_rx_urb_list_clean(td_void);
 osal_void usb_trx_urb_list_malloc_memory_opt(urb_buf_stru *urb_trx_queue_node[], osal_u32 i);
 osal_void usb_trx_urb_list_free_memory_opt(urb_buf_stru *urb_trx_queue_node[], osal_u32 i);
 #endif
+
+td_void usb_task_exit(td_void);
 
 td_u32 hcc_usb_bulk_out_timeout_get(td_void);
 td_void hcc_usb_bulk_out_timeout_set(td_u32 timeout_ms);

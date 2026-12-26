@@ -73,12 +73,16 @@ static osal_u32 hmac_psm_queue_send(hmac_vap_stru *hmac_vap, hmac_user_stru *hma
 
     unref_param(vap_id);
     unref_param(hmac_device);
+    /* 对节能队列进行操作，加锁保护 */
+    osal_spin_lock(&structure->lock_ps);
     net_buf = hmac_psm_dequeue_first_mpdu(structure); /* 从节能队列中取出一个mpdu,并将队列中mpdu数目减1 */
     if (net_buf == OSAL_NULL) {
+        osal_spin_unlock(&structure->lock_ps);
         oam_error_log1(0, OAM_SF_PWR, "vap_id[%d] {hmac_psm_queue_send::net_buf null.}", vap_id);
         return OAL_ERR_CODE_PTR_NULL;
     }
-
+    /* 节能队列解锁 */
+    osal_spin_unlock(&structure->lock_ps);
     /* 判断节能队列中是否还有缓存帧，如果有，设置帧头里的MORE DATA位为1，如果队列
        已空，并且此次发送的是单播缓存帧，则关闭tim_bitmap的相应位 */
     ps_mpdu_num = osal_adapt_atomic_read(&structure->mpdu_num);

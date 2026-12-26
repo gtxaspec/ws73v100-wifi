@@ -4,11 +4,13 @@
  * Create: 2021-07-19
  */
 
-#include "wal_linux_netdev.h"
-
+#include <net/addrconf.h>
+#include <linux/notifier.h>
+#include <linux/inetdevice.h>
 #include "oal_net.h"
 #include "oam_struct.h"
 #include "mac_resource_ext.h"
+#include "hal_chip.h"
 #include "hmac_config.h"
 #include "mac_vap_ext.h"
 #include "wal_ext_if.h"
@@ -45,13 +47,13 @@
 #endif
 #include "wlan_msg.h"
 #include "hmac_dfr.h"
-#ifdef _PRE_WLAN_FEATURE_WOW_OFFLOAD
-#include <linux/notifier.h>
-#include <linux/inetdevice.h>
-#include <net/addrconf.h>
-#endif
 #include "hmac_roam_alg.h"
 #include "frw_util_notifier.h"
+#ifdef _PRE_WLAN_FEATURE_DFR
+#include "wal_linux_dfx.h"
+#endif
+#include "hmac_thruput_test.h"
+#include "wal_linux_netdev.h"
 
 #undef THIS_FILE_ID
 #define THIS_FILE_ID OAM_FILE_ID_WAL_LINUX_NETDEV_C
@@ -74,7 +76,6 @@ oal_completion g_insmod_ready; /* insmod wifi ko完成标志，未完成时不�
 OAL_STATIC osal_u8 g_uc_cfg_once_flag = OAL_FALSE;
 #endif /* #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE */
 wal_ap_config_stru g_st_ap_config_info = {0};    /* AP配置信息,需要在vap 创建后下发的 */
-#ifdef _PRE_WLAN_FEATURE_WOW_OFFLOAD
 
 osal_s32 wal_ccpriv_inetaddr_notifier_call_etc(struct notifier_block *this, osal_ulong event, osal_void *ptr);
 
@@ -88,7 +89,6 @@ OAL_STATIC struct notifier_block wal_ccpriv_notifier_ipv6 = {
     .notifier_call = wal_ccpriv_inet6addr_notifier_call_etc
 };
 
-#endif
 STATIC osal_s32 wal_deinit_wlan_vap_etc(oal_net_device_stru *net_dev);
 OAL_STATIC osal_s32 wal_config_mac_filter(oal_net_device_stru *net_dev, osal_s8 *command);
 
@@ -129,9 +129,14 @@ osal_void wal_set_wlan_name_default(osal_u8 netdev_index)
 /* 从ini配置项读取到的net dev name 写入全局变量中 */
 osal_void wal_set_wlan_name_config(osal_u8 netdev_index, osal_s8 *name, osal_u8 len)
 {
+    osal_u32 name_size;
+
     if (netdev_index >= NETDEV_MAC_INDEX_BUTT) {
         return;
     }
+
+    name_size = sizeof(g_wlan_name[netdev_index]);
+    (void)memset_s(g_wlan_name[netdev_index], name_size, 0, name_size);
 
     if (memcpy_s(g_wlan_name[netdev_index], sizeof(g_wlan_name[netdev_index]), name, len) != EOK) {
         oam_warning_log2(0, 0, "{wal_set_wlan_name_config::memcpy fail, index %d, len %d!}", netdev_index, len);
@@ -143,6 +148,7 @@ osal_void wal_set_wlan_name_config(osal_u8 netdev_index, osal_s8 *name, osal_u8 
     /* 如果不是默认值wlan1,说明用户做了配置,则不修改为ap0 */
     if ((netdev_index == NETDEV_AP_MAC_INDEX) &&
         (osal_strcmp("wlan1", (const osal_s8 *)g_wlan_name[netdev_index]) == 0)) {
+        (void)memset_s(g_wlan_name[netdev_index], name_size, 0, name_size);
         (void)memcpy_s(g_wlan_name[netdev_index], sizeof(g_wlan_name[netdev_index]), "ap0", osal_strlen("ap0"));
     }
 #endif
@@ -311,42 +317,6 @@ osal_s32  wal_host_dev_exit(oal_net_device_stru *net_dev)
 #endif
 
 #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
-/*****************************************************************************
- 函 数 名  : hwifi_config_init_ini_wlan
- 功能描述  : wlan0 vap定制化
-             保留 目前空
- 输出参数  : 无
- 返 回 值  : OAL_SUCC 或 失败错误码
-
- 修改历史      :
-  1.日    期   : 2015年10月22日
-    修改内容   : 新生成函数
-
-*****************************************************************************/
-OAL_STATIC osal_s32 hwifi_config_init_ini_wlan(oal_net_device_stru *net_dev)
-{
-    return OAL_SUCC;
-}
-
-#ifdef _PRE_WLAN_FEATURE_P2P
-/*****************************************************************************
- 函 数 名  : hwifi_config_init_ini_p2p
- 功能描述  : p2p0 vap定制化
-             保留 目前空
- 输出参数  : 无
- 返 回 值  : OAL_SUCC 或 失败错误码
-
- 修改历史      :
-  1.日    期   : 2015年10月22日
-    修改内容   : 新生成函数
-
-*****************************************************************************/
-OAL_STATIC osal_s32 hwifi_config_init_ini_p2p(oal_net_device_stru *net_dev)
-{
-    return OAL_SUCC;
-}
-#endif
-
 osal_s32 hwifi_config_init_get_ini_info(oal_net_device_stru *net_dev, oal_wireless_dev_stru **wdev,
     hmac_device_stru **hmac_device, oal_net_device_stru **cfg_net_dev)
 {
@@ -392,65 +362,6 @@ osal_s32 hwifi_config_init_get_ini_info(oal_net_device_stru *net_dev, oal_wirele
 }
 
 /*****************************************************************************
- 函 数 名  : hwifi_config_init_ini_etc
- 功能描述  : sta ap 调用入口
- 输出参数  : 无
- 返 回 值  : OAL_SUCC 或 失败错误码
-
- 修改历史      :
-  1.日    期   : 2015年10月22日
-    修改内容   : 新生成函数
-
-*****************************************************************************/
-osal_s32 hwifi_config_init_ini_etc(oal_net_device_stru *net_dev)
-{
-    oal_net_device_stru        *cfg_net_dev;
-    oal_wireless_dev_stru      *wdev;
-    hmac_device_stru           *hmac_device;
-    osal_s8                    ac_wlan_netdev_name[MAC_NET_DEVICE_NAME_LENGTH];
-    osal_s8                    ac_p2p_netdev_name[MAC_NET_DEVICE_NAME_LENGTH];
-    osal_s32                   ret;
-    osal_s32 ret_len;
-
-    ret = hwifi_config_init_get_ini_info(net_dev, &wdev, &hmac_device, &cfg_net_dev);
-    if (ret != OAL_SUCC) {
-        return ret;
-    }
-
-    ret_len = snprintf_s(ac_wlan_netdev_name, MAC_NET_DEVICE_NAME_LENGTH, MAC_NET_DEVICE_NAME_LENGTH,
-        wal_get_wlan_name_config(NETDEV_STA_MAC_INDEX));
-    if (ret_len < 0) {
-        oam_warning_log0(0, OAM_SF_ANY, "{hwifi_config_init_ini_etc::set wlan name fail}");
-    }
-    ret_len = snprintf_s(ac_p2p_netdev_name, MAC_NET_DEVICE_NAME_LENGTH, MAC_NET_DEVICE_NAME_LENGTH,
-        wal_get_wlan_name_config(NETDEV_P2P_MAC_INDEX));
-    if (ret_len < 0) {
-        oam_warning_log0(0, OAM_SF_ANY, "{hwifi_config_init_ini_etc::set p2p name fail}");
-    }
-#ifdef _PRE_WLAN_FEATURE_P2P
-    if ((wdev->iftype == NL80211_IFTYPE_STATION) || (wdev->iftype == NL80211_IFTYPE_P2P_DEVICE) ||
-        (wdev->iftype == NL80211_IFTYPE_AP)) {
-#else
-    if ((wdev->iftype == NL80211_IFTYPE_STATION) || (wdev->iftype == NL80211_IFTYPE_AP)) {
-#endif
-        if (!g_uc_cfg_once_flag) {
-            hwifi_config_init_ini_main(cfg_net_dev);
-            g_uc_cfg_once_flag = OAL_TRUE;
-        }
-        if ((osal_strcmp((const osal_s8 *)ac_wlan_netdev_name, (const osal_s8 *)net_dev->name)) == 0) {
-            hwifi_config_init_ini_wlan(net_dev);
-#ifdef _PRE_WLAN_FEATURE_P2P
-        } else if ((osal_strcmp((const osal_s8 *)ac_p2p_netdev_name, (const osal_s8 *)net_dev->name)) == 0) {
-            hwifi_config_init_ini_p2p(net_dev);
-#endif
-        } else {
-            oam_warning_log0(0, OAM_SF_ANY, "{hwifi_config_init_ini_etc::net_dev is not wlan0 or p2p0!}");
-            return OAL_SUCC;
-        }
-    }
-    return OAL_SUCC;
-}
-/*****************************************************************************
  函 数 名  : hwifi_config_init_force_etc
  功能描述  : 初始化定制化信息
  输入参数  : 无
@@ -477,7 +388,6 @@ osal_void wal_set_ap_power_flag(osal_u8 flag)
 
 OAL_STATIC osal_s32 wal_netdev_open_pre_opt(oal_net_device_stru *net_dev, osal_u8 entry_flag)
 {
-    osal_s32 ret;
 #if !defined(_PRE_PRODUCT_ID_HOST)
     hmac_vap_stru     *hmac_vap = OSAL_NULL;
     hmac_device_stru *hmac_device = OSAL_NULL;
@@ -496,17 +406,18 @@ OAL_STATIC osal_s32 wal_netdev_open_pre_opt(oal_net_device_stru *net_dev, osal_u
         return OAL_SUCC;
     }
 
-    if (((net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_STATION) ||
-         (net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_DEVICE))) { /* 信道跟随--取消name判断 */
-        ret = wal_init_wlan_vap_etc(net_dev);
-        if (ret != OAL_SUCC) {
+    if ((net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_STATION)
+#ifdef _PRE_WLAN_FEATURE_P2P
+        || (net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_DEVICE)
+#endif
+    ) { /* 信道跟随--取消name判断 */
+        if (wal_init_wlan_vap_etc(net_dev) != OAL_SUCC) {
             return -OAL_EFAIL;
         }
     } else if (net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_AP) {
         oam_warning_log0(0, OAM_SF_ANY, "{wal_netdev_open_etc::ap mode,no need to start vap.!}");
         oal_net_tx_wake_all_queues(net_dev); /* 启动发送队列 */
-        ret = wal_init_wlan_vap_etc(net_dev);
-        if (ret != OAL_SUCC) {
+        if (wal_init_wlan_vap_etc(net_dev) != OAL_SUCC) {
             return -OAL_EFAIL;
         }
         return OAL_SUCC;
@@ -573,7 +484,7 @@ OAL_STATIC osal_s32 wal_netdev_send_open_msg(oal_net_device_stru *net_dev)
 /*****************************************************************************
  功能描述  : 打开wlan及相关的错误处理
 *****************************************************************************/
-static inline osal_s32  wlan_open_proc(oal_net_device_stru *net_dev)
+static osal_s32 wlan_open_proc(oal_net_device_stru *net_dev)
 {
     osal_s32 l_ret;
 
@@ -598,33 +509,23 @@ static inline osal_s32  wlan_open_proc(oal_net_device_stru *net_dev)
     return OAL_SUCC;
 }
 
-/* 起ap时,校验 1) 是否用p2p0启动 2) 是否已存在p2p */
-OAL_STATIC osal_s32 wal_netdev_open_ap_pre_check(oal_net_device_stru *net_dev)
+/* 1) 起ap时,校验是否用p2p0启动 2) 判断是否超规格up接口 */
+OAL_STATIC osal_s32 wal_netdev_open_pre_check(oal_net_device_stru *net_dev)
 {
-    hmac_vap_stru *hmac_vap_tmp = OAL_PTR_NULL;
-    osal_u8 vap_idx;
-    hmac_device_stru *hmac_device = OAL_PTR_NULL;
+    osal_u8 up_vap_num;
+    hal_to_dmac_device_stru *hal_device = hal_chip_get_hal_device();
 
-    if ((osal_strcmp((const osal_s8 *)net_dev->name, wal_get_wlan_name_config(NETDEV_P2P_MAC_INDEX))) == 0) {
-        wifi_printf("{wal_netdev_open_ap_pre_check::not support p2p0 as softap!}\r\n");
-        oam_warning_log0(0, OAM_SF_ANY, "{wal_netdev_open_ap_pre_check::not support p2p0 as softap!}");
+    if ((net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_AP) &&
+        (osal_strcmp((const osal_s8 *)net_dev->name, wal_get_wlan_name_config(NETDEV_P2P_MAC_INDEX))) == 0) {
+        oam_warning_log0(0, OAM_SF_ANY, "{wal_netdev_open_pre_check::not support p2p0 as softap!}");
         return -OAL_EFAUL;
     }
 
-    hmac_device = hmac_res_get_mac_dev_etc(0);
-    for (vap_idx = 0; vap_idx < hmac_device->vap_num; vap_idx++) {
-        hmac_vap_tmp = (hmac_vap_stru *)mac_res_get_hmac_vap(hmac_device->vap_id[vap_idx]);
-        if (hmac_vap_tmp == OAL_PTR_NULL) {
-            continue;
-        }
-        /* vap的net_dev未处于UP状态，不应该影响其他vap的启动 */
-        if (!(OAL_NETDEVICE_FLAGS(hmac_vap_tmp->net_device) & OAL_IFF_UP)) {
-            continue;
-        }
-        if (hmac_vap_tmp->p2p_mode == WLAN_P2P_DEV_MODE ||
-            hmac_vap_tmp->p2p_mode == WLAN_P2P_GO_MODE || hmac_vap_tmp->p2p_mode == WLAN_P2P_CL_MODE) {
-            return -OAL_EFAUL;
-        }
+    up_vap_num = hal_device_calc_up_vap_num(hal_device);
+    if (up_vap_num + 1 >= WLAN_SERVICE_VAP_MAX_NUM_PER_DEVICE) {
+        /* 包含这次的打开的不能超过2个 */
+        oam_warning_log1(0, OAM_SF_ANY, "{wal_netdev_open_pre_check::too many up vap, up_vap_num%hhu}", up_vap_num);
+        return -OAL_EFAUL;
     }
 
     return OAL_SUCC;
@@ -645,9 +546,6 @@ OAL_STATIC osal_s32 wal_netdev_open_ap_pre_check(oal_net_device_stru *net_dev)
 OAL_STATIC osal_s32  _wal_netdev_open(oal_net_device_stru *net_dev, osal_u8 entry_flag)
 {
     osal_s32               l_ret;
-    hmac_vap_stru *hmac_vap_tmp = OAL_PTR_NULL;
-    osal_u8 vap_idx;
-    hmac_device_stru *hmac_device = OAL_PTR_NULL;
 
     if (OAL_UNLIKELY(net_dev == OAL_PTR_NULL)) {
         oam_error_log0(0, OAM_SF_ANY, "{wal_netdev_open_etc::net_dev is null ptr!}");
@@ -657,29 +555,8 @@ OAL_STATIC osal_s32  _wal_netdev_open(oal_net_device_stru *net_dev, osal_u8 entr
     wifi_printf("wal_netdev_open_etc,dev_name is:%s\n", net_dev->name);
     oam_warning_log1(0, OAM_SF_ANY, "{wal_netdev_open_etc::iftype:%d.!}", net_dev->ieee80211_ptr->iftype);
 
-    /* 起ap时,校验 1) 是否用p2p0启动 2) 是否已存在p2p */
-    if ((net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_AP) && (wal_netdev_open_ap_pre_check(net_dev) != OAL_SUCC)) {
+    if (wal_netdev_open_pre_check(net_dev) != OAL_SUCC) {
         return -OAL_EFAUL;
-    }
-
-    hmac_device = hmac_res_get_mac_dev_etc(0);
-    /* 如果当前启动的是p2p,则判断是否存在ap */
-    if ((osal_strcmp((const osal_s8 *)net_dev->name, wal_get_wlan_name_config(NETDEV_P2P_MAC_INDEX))) == 0) {
-        for (vap_idx = 0; vap_idx < hmac_device->vap_num; vap_idx++) {
-            hmac_vap_tmp = (hmac_vap_stru *)mac_res_get_hmac_vap(hmac_device->vap_id[vap_idx]);
-            if (hmac_vap_tmp == OAL_PTR_NULL) {
-                continue;
-            }
-
-            /* vap的net_dev未处于UP状态，不应该影响其他vap的启动 */
-            if (!(OAL_NETDEVICE_FLAGS(hmac_vap_tmp->net_device) & OAL_IFF_UP)) {
-                continue;
-            }
-
-            if (hmac_vap_tmp->vap_mode == WLAN_VAP_MODE_BSS_AP) {
-                return -OAL_EFAUL;
-            }
-        }
     }
 
 #if defined(_PRE_MULTI_CORE_MODE_OFFLOAD_DMAC) && defined(_PRE_MULTI_CORE_MODE) && \
@@ -703,13 +580,6 @@ OAL_STATIC osal_s32  _wal_netdev_open(oal_net_device_stru *net_dev, osal_u8 entr
         return l_ret;
     }
 
-#ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
-#if defined(_PRE_MULTI_CORE_MODE_OFFLOAD_DMAC) && defined(_PRE_MULTI_CORE_MODE) && \
-    (_PRE_MULTI_CORE_MODE_OFFLOAD_DMAC != _PRE_MULTI_CORE_MODE)
-    hwifi_config_init_ini_etc(net_dev);
-#endif
-#endif /* #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE */
-
     l_ret = wal_netdev_send_open_msg(net_dev) != OAL_SUCC;
     if (l_ret != OAL_SUCC) {
         return l_ret;
@@ -723,6 +593,13 @@ OAL_STATIC osal_s32  _wal_netdev_open(oal_net_device_stru *net_dev, osal_u8 entr
 STATIC osal_s32  wal_netdev_open_ext(oal_net_device_stru *net_dev)
 {
     wal_record_wifi_external_log(WLAN_WIFI_NETDEV_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    /* 如果是DFR流程中, 仅在AP/STA恢复时允许内核open */
+    if ((plat_is_device_in_recovery() == OSAL_TRUE) && (wal_dfr_get_status() != WAL_DFR_STA_AP_RECOVERY)) {
+        oam_warning_log1(0, OAM_SF_ANY, "wal_netdev_open_ext::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EFAUL;
+    }
+#endif
     return  wal_netdev_open_etc(net_dev, OAL_TRUE);
 }
 
@@ -769,6 +646,12 @@ osal_s32  wal_netdev_open_etc(oal_net_device_stru *net_dev, osal_u8 entry_flag)
         cfgvendor_radio_stat->ull_wifi_on_time_stamp = OAL_TIME_JIFFY;
     }
 #endif
+    /* 置he能力位, > 4.19开始有 */
+#ifdef _PRE_WLAN_FEATURE_11AX
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4,19,0))
+    wal_cfg_init_sta_he_cap(net_dev);
+#endif
+#endif /* end of _PRE_WLAN_FEATURE_11AX */
     return ret;
 }
 
@@ -823,8 +706,11 @@ STATIC osal_s32 hwifi_wal_netdev_stop_vap_down(oal_net_device_stru *net_dev)
     }
 
     /* 删除VAP */
-    if ((net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_STATION) ||
-        (net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_DEVICE)) {
+    if ((net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_STATION)
+#ifdef _PRE_WLAN_FEATURE_P2P
+        || (net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_DEVICE)
+#endif
+    ) {
         ret = wal_deinit_wlan_vap_etc(net_dev);
         if (ret != OAL_SUCC) {
             return ret;
@@ -1005,6 +891,18 @@ osal_s32 wal_netdev_stop_ap_etc(oal_net_device_stru *net_dev)
 }
 #endif
 
+osal_s32 wal_netdev_stop_ext(oal_net_device_stru *net_dev)
+{
+    wal_record_wifi_external_log(WLAN_WIFI_NETDEV_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "wal_netdev_stop_ext::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EFAUL;
+    }
+#endif
+    return wal_netdev_stop_etc(net_dev);
+}
+
 osal_s32  wal_netdev_stop_etc(oal_net_device_stru *net_dev)
 {
     osal_s32 ret;
@@ -1121,6 +1019,23 @@ osal_u32 wlan_get_mac(osal_u8 *mac_addr, osal_u8 len, oal_net_device_stru *net_d
     return OAL_SUCC;
 }
 
+static osal_void wlan_set_addr_shadow(oal_net_device_stru *net_dev)
+{
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 17, 0))
+    if (net_dev == OSAL_NULL) {
+        wifi_printf("wlan_set_addr_shadow: netdev null\r\n");
+        return;
+    }
+
+    if (memcpy_s(net_dev->dev_addr_shadow, WLAN_MAC_ADDR_LEN, net_dev->dev_addr, WLAN_MAC_ADDR_LEN) != EOK) {
+        wifi_printf("wlan_set_addr_shadow: copy shadow addr fail\r\n");
+        return;
+    }
+#else
+    unref_param(net_dev);
+#endif
+}
+
 osal_void wlan_get_addr_from_plat(osal_void)
 {
     osal_u32 ret;
@@ -1144,26 +1059,33 @@ osal_void wlan_get_addr_from_plat(osal_void)
         wifi_printf("wlan_get_addr_from_plat: get ap mac failed:%d\r\n", ret);
         return;
     }
+#ifdef _PRE_WLAN_FEATURE_P2P
     ret = get_dev_addr(g_wlan_mac[NETDEV_P2P_MAC_INDEX], WLAN_MAC_ADDR_LEN, NL80211_IFTYPE_P2P_DEVICE);
     if (ret != OAL_SUCC) {
         wifi_printf("wlan_get_addr_from_plat: get p2p mac failed:%d\r\n", ret);
         return;
     }
+#endif
     net_dev = hmac_device->st_p2p_info.primary_net_device;
     if ((net_dev != OSAL_NULL) && (wlan_get_mac(net_dev->dev_addr, WLAN_MAC_ADDR_LEN, net_dev) != OAL_SUCC)) {
         wifi_printf("wlan_get_addr_from_plat: set [%s] mac failed\r\n", net_dev->name);
         return;
     }
+    wlan_set_addr_shadow(net_dev);
+#ifdef _PRE_WLAN_FEATURE_P2P
     net_dev = hmac_device->st_p2p_info.p2p_net_device;
     if ((net_dev != OSAL_NULL) && (wlan_get_mac(net_dev->dev_addr, WLAN_MAC_ADDR_LEN, net_dev) != OAL_SUCC)) {
         wifi_printf("wlan_get_addr_from_plat: set [%s] mac failed\r\n", net_dev->name);
         return;
     }
+    wlan_set_addr_shadow(net_dev);
+#endif
     net_dev = hmac_device->st_p2p_info.second_net_device;
     if ((net_dev != OSAL_NULL) && (wlan_get_mac(net_dev->dev_addr, WLAN_MAC_ADDR_LEN, net_dev) != OAL_SUCC)) {
         wifi_printf("wlan_get_addr_from_plat: set [%s] mac failed\r\n", net_dev->name);
         return;
     }
+    wlan_set_addr_shadow(net_dev);
 }
 
 /*****************************************************************************
@@ -1249,7 +1171,9 @@ STATIC osal_s32 wal_net_device_ioctl(oal_net_device_stru *net_dev, oal_ifreq_str
 
     /* wpa_supplicant 通过ioctl 下发命令 */
     if (WAL_SIOCDEVPRIVATE + 1 == ul_cmd) {
+#ifndef _PRE_WLAN_ANDROID_CROP
         l_ret = uapi_android_priv_cmd_etc(net_dev, ifr, ul_cmd);
+#endif
 #ifdef _PRE_WLAN_WS86_FPGA
         l_ret = 0;
 #endif
@@ -1258,7 +1182,6 @@ STATIC osal_s32 wal_net_device_ioctl(oal_net_device_stru *net_dev, oal_ifreq_str
     /* 51ioctl入口重构隔离 */
     /* 51 通过ioctl下发命令 */
     } else if (WAL_SIOCDEVPRIVATE == ul_cmd) {
-
         if (!capable(CAP_NET_ADMIN)) {
             return -EPERM;
         }
@@ -1271,6 +1194,15 @@ STATIC osal_s32 wal_net_device_ioctl(oal_net_device_stru *net_dev, oal_ifreq_str
         return OAL_SUCC;
     }
 }
+
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+STATIC osal_s32 wal_net_device_private_ioctl(oal_net_device_stru *net_dev, oal_ifreq_stru *ifr,
+    void __user *data, osal_s32 cmd)
+{
+    unref_param(data);
+    return wal_net_device_ioctl(net_dev, ifr, cmd);
+}
+#endif
 
 #if defined(_PRE_PRODUCT_ID_HOST)
 /*****************************************************************************
@@ -1430,7 +1362,11 @@ osal_s32 wal_init_wlan_vap_ext(oal_net_device_stru *net_dev, oal_wireless_dev_st
     wlan_p2p_mode_enum_uint8 p2p_mode = WLAN_LEGACY_VAP_MODE;
 #endif
     /* 仅用于WIFI和AP打开时创建VAP */
-    if (wdev->iftype == NL80211_IFTYPE_STATION || wdev->iftype == NL80211_IFTYPE_P2P_DEVICE) {
+    if (wdev->iftype == NL80211_IFTYPE_STATION
+#ifdef _PRE_WLAN_FEATURE_P2P
+        || wdev->iftype == NL80211_IFTYPE_P2P_DEVICE
+#endif
+    ) {
         vap_mode = WLAN_VAP_MODE_BSS_STA;
 #ifdef _PRE_WLAN_FEATURE_P2P
         if (osal_strcmp((wal_get_wlan_name_config(NETDEV_P2P_MAC_INDEX)), (const osal_s8 *)net_dev->name) == 0) {
@@ -1750,7 +1686,6 @@ OAL_STATIC osal_u32 wal_init_wlan_netdev_ext(char *dev_name, enum nl80211_iftype
     /* 此函数第一个入参代表私有长度，此处不涉及为0 */
     net_dev = oal_net_alloc_netdev(0, dev_name, oal_ether_setup);
 #endif
-
     if (OAL_UNLIKELY(net_dev == OSAL_NULL)) {
         oam_error_log0(0, OAM_SF_ANY, "{wal_init_wlan_create_netdev::oal_net_alloc_netdev return null!}");
         return OAL_ERR_CODE_PTR_NULL;
@@ -1766,7 +1701,6 @@ OAL_STATIC osal_u32 wal_init_wlan_netdev_ext(char *dev_name, enum nl80211_iftype
 
     wiphy_priv = (mac_wiphy_priv_stru *)(oal_wiphy_priv(wiphy));
 
-#ifdef _PRE_WLAN_FEATURE_P2P
     /* 信道跟随--add wlan name 判断 */
     if (type == NL80211_IFTYPE_STATION) {
         /* 如果创建wlan0， 则保存wlan0 为主net_device,p2p0 和p2p-p2p0 MAC 地址从主netdevice 获取 */
@@ -1774,10 +1708,11 @@ OAL_STATIC osal_u32 wal_init_wlan_netdev_ext(char *dev_name, enum nl80211_iftype
     } else if (type == NL80211_IFTYPE_AP) {
         /* 信道跟随--add hwlan name 判断 */
         wiphy_priv->hmac_device->st_p2p_info.second_net_device = net_dev;
+#ifdef _PRE_WLAN_FEATURE_P2P
     } else if (type == NL80211_IFTYPE_P2P_DEVICE) {
         wiphy_priv->hmac_device->st_p2p_info.p2p_net_device = net_dev;
-    }
 #endif
+    }
     OAL_NETDEVICE_FLAGS(net_dev) &= ~OAL_IFF_RUNNING;   /* 将net device的flag设为down */
     wal_set_mac_addr(net_dev);
 
@@ -1836,8 +1771,10 @@ osal_s32 wal_init_wlan_netdev_etc(oal_wiphy_stru *wiphy, enum nl80211_iftype typ
         ret = sprintf_s(dev_name, MAC_NET_DEVICE_NAME_LENGTH, wal_get_wlan_name_config(NETDEV_STA_MAC_INDEX));
     } else if (type == NL80211_IFTYPE_AP) {
         ret = sprintf_s(dev_name, MAC_NET_DEVICE_NAME_LENGTH, wal_get_wlan_name_config(NETDEV_AP_MAC_INDEX));
+#ifdef _PRE_WLAN_FEATURE_P2P
     } else if (type == NL80211_IFTYPE_P2P_DEVICE) {
         ret = sprintf_s(dev_name, MAC_NET_DEVICE_NAME_LENGTH, wal_get_wlan_name_config(NETDEV_P2P_MAC_INDEX));
+#endif
     } else {
         oam_warning_log1(0, OAM_SF_ANY, "{wal_init_wlan_netdev_etc::type %d error}", type);
         return OAL_SUCC;
@@ -1870,8 +1807,9 @@ osal_s32  wal_setup_ap_etc(oal_net_device_stru *net_dev)
     osal_s32 l_ret;
     hmac_vap_stru *hmac_vap = OAL_PTR_NULL;
 
-    /* 起ap时,校验 1) 是否用p2p0启动 2) 是否已存在p2p */
-    if (wal_netdev_open_ap_pre_check(net_dev) != OAL_SUCC) {
+    /* 起ap时,校验是否用p2p0启动 */
+    if (osal_strcmp((const osal_s8 *)net_dev->name, wal_get_wlan_name_config(NETDEV_P2P_MAC_INDEX)) == 0) {
+        oam_warning_log0(0, OAM_SF_ANY, "{wal_setup_ap_etc::not support p2p0 as softap!}");
         return -OAL_EFAUL;
     }
 
@@ -2059,13 +1997,13 @@ STATIC osal_u16  wal_netdev_select_queue_etc(oal_net_device_stru *dev, oal_netbu
 STATIC osal_u16  wal_netdev_select_queue_etc(oal_net_device_stru *dev, oal_netbuf_stru *buf, void *accel_priv)
 #elif (LINUX_VERSION_CODE < KERNEL_VERSION(4,19,0))
 STATIC osal_u16  wal_netdev_select_queue_etc(oal_net_device_stru *dev, oal_netbuf_stru *buf, void *accel_priv,
-                                        select_queue_fallback_t fallback)
+    select_queue_fallback_t fallback)
 #elif (LINUX_VERSION_CODE < KERNEL_VERSION(5,2,0))
 STATIC osal_u16  wal_netdev_select_queue_etc(oal_net_device_stru *dev, oal_netbuf_stru *buf,
-                                        oal_net_device_stru *sb_dev, select_queue_fallback_t fallback)
+    oal_net_device_stru *sb_dev, select_queue_fallback_t fallback)
 #else
 STATIC osal_u16 wal_netdev_select_queue_etc(oal_net_device_stru*dev, oal_netbuf_stru *buf,
-                                        oal_net_device_stru *sb_dev)
+    oal_net_device_stru *sb_dev)
 #endif /* (LINUX_VERSION_CODE < KERNEL_VERSION(5,10,0)) */
 {
     return oal_netbuf_select_queue_etc(buf);
@@ -2080,12 +2018,14 @@ STATIC osal_u16 wal_netdev_select_queue_etc(oal_net_device_stru*dev, oal_netbuf_
 oal_net_device_ops_stru g_st_wal_net_dev_ops_etc = {
     .ndo_get_stats          = wal_netdev_get_stats,
     .ndo_open               = wal_netdev_open_ext,
-    .ndo_stop               = wal_netdev_stop_etc,
+    .ndo_stop               = wal_netdev_stop_ext,
     .ndo_start_xmit         = wal_bridge_vap_xmit_etc,
 #if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE < KERNEL_VERSION(3, 2, 0))
     .ndo_set_multicast_list = OAL_PTR_NULL,
 #endif
-
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+    .ndo_siocdevprivate     = wal_net_device_private_ioctl,
+#endif
     .ndo_do_ioctl           = wal_net_device_ioctl,
     .ndo_change_mtu         = oal_net_device_change_mtu,
     .ndo_init               = oal_net_device_init,
@@ -2096,6 +2036,27 @@ oal_net_device_ops_stru g_st_wal_net_dev_ops_etc = {
 
     .ndo_set_mac_address    = wal_netdev_set_mac_addr
 };
+
+#ifdef _PRE_WLAN_FEATURE_FORWARD_LAYER
+osal_void wal_direct_xmit_netbuf(oal_netbuf_stru *buf, oal_net_device_stru *dev)
+{
+    frw_msg msg = {0};
+    hmac_vap_stru *hmac_vap = (hmac_vap_stru *)dev->ml_priv;
+    if (hmac_vap == OSAL_NULL) {
+        return;
+    }
+
+    oal_skb_set_queue_mapping(buf, oal_netbuf_select_queue_etc(buf));
+    if (osal_in_interrupt() || hmac_is_thruput_enable(THRUPUT_RESUME_FRW_TX_DATA) == 0) {
+        frw_host_post_data(FRW_NETBUF_W2H_DATA_FRAME, wal_util_get_vap_id(dev), buf);
+    } else {
+        msg.data = (td_u8 *)&buf;
+        msg.data_len = (td_u16)sizeof(oal_netbuf_stru **);
+        hmac_bridge_vap_xmit_etc(hmac_vap, &msg);
+    }
+    return;
+}
+#endif
 
 /*****************************************************************************
  函 数 名  : wal_bridge_vap_xmit_etc
@@ -2128,11 +2089,9 @@ osal_s32 wal_bridge_vap_xmit_etc(oal_netbuf_stru *buf, oal_net_device_stru *dev)
 #endif
 {
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4,9,0)) && \
-        defined(_PRE_WLAN_MP13_TCP_SMALL_QUEUE_BUGFIX)
+        defined(_PRE_WLAN_MP13_TCP_SMALL_QUEUE_BUGFIX) && defined(KERNEL_4_9_ADAP)
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(4,14,0))
-#ifdef KERNEL_4_9_ADAP
     sk_pacing_shift_update(buf->sk, g_sk_pacing_shift);
-#endif
 #endif
 #endif
     if (OAL_UNLIKELY(dev == OAL_PTR_NULL)) {
@@ -2144,7 +2103,7 @@ osal_s32 wal_bridge_vap_xmit_etc(oal_netbuf_stru *buf, oal_net_device_stru *dev)
         return OAL_NETDEV_TX_OK;
 #endif
     }
-#if defined(_PRE_WLAN_FEATURE_DFR)
+#ifdef _PRE_WLAN_FEATURE_DFR
     if (plat_is_device_in_recovery() == OSAL_TRUE) {
         oal_netbuf_free(buf);
 #ifdef CONTROLLER_CUSTOMIZATION
@@ -2157,7 +2116,7 @@ osal_s32 wal_bridge_vap_xmit_etc(oal_netbuf_stru *buf, oal_net_device_stru *dev)
 #ifdef _PRE_WLAN_FEATURE_GSO
     if (skb_linearize(buf)) {
         oam_warning_log0(0, OAM_SF_RX, "{wal_bridge_vap_xmit::[GSO] failed at skb_linearize");
-        dev_kfree_skb_any(buf);
+        oal_netbuf_free(buf);
 #ifdef CONTROLLER_CUSTOMIZATION
         return (netdev_tx_t)OAL_NETDEV_TX_OK;
 #else
@@ -2185,7 +2144,11 @@ osal_s32 wal_bridge_vap_xmit_etc(oal_netbuf_stru *buf, oal_net_device_stru *dev)
     }
 #endif
 
+#ifdef _PRE_WLAN_FEATURE_FORWARD_LAYER
+    wal_direct_xmit_netbuf(buf, dev);
+#else
     frw_host_post_data(FRW_NETBUF_W2H_DATA_FRAME, wal_util_get_vap_id(dev), buf);
+#endif
 #ifdef CONTROLLER_CUSTOMIZATION
         return (netdev_tx_t)OAL_NETDEV_TX_OK;
 #else
@@ -2193,7 +2156,6 @@ osal_s32 wal_bridge_vap_xmit_etc(oal_netbuf_stru *buf, oal_net_device_stru *dev)
 #endif
 }
 
-#ifdef _PRE_WLAN_FEATURE_WOW_OFFLOAD
 /*****************************************************************************
  功能描述  : 注册网络接口的通知链
  输入参数  : osal_void
@@ -2529,8 +2491,6 @@ osal_s32 wal_ccpriv_inet6addr_notifier_call_etc(struct notifier_block *this, osa
 
     return NOTIFY_DONE;
 }
-
-#endif /* #ifdef _PRE_WLAN_FEATURE_WOW_OFFLOAD */
 
 oal_module_symbol(wal_bridge_vap_xmit_etc);
 

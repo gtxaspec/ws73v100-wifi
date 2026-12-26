@@ -28,6 +28,9 @@
 #include "hmac_feature_interface.h"
 #include "hmac_11v.h"
 #include "common_log_dbg_rom.h"
+#ifdef _PRE_WLAN_FEATURE_DFR
+#include "hmac_dfr.h"
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -1065,12 +1068,12 @@ osal_u32 hmac_vap_del_user_etc(hmac_vap_stru *hmac_vap, hmac_user_stru *hmac_use
         if (hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_STA) {
             hmac_vap_set_assoc_id_etc(hmac_vap, MAC_INVALID_USER_ID);
         }
-        /* 当前GO与SoftAp不能共存，当Ap类VAP的最后一个下挂用户下线时，直接关闭keepalive定时器，避免空转 */
+        /* 当前GO与SoftAp可以共存，当Ap类VAP的最后一个下挂用户下线时，关闭当前vap的keepalive能力，不关闭定时器 */
         if (hmac_vap->user_nums == 0 && hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_AP &&
             hmac_device->keepalive_timer.is_registerd == OSAL_TRUE) {
             oam_warning_log0(0, OAM_SF_KEEPALIVE,
                 "{hmac_vap_del_user_etc::GO/SoftAp's all users are offline,destroy keepalive timer}");
-            frw_destroy_timer_entry(&(hmac_device->keepalive_timer));
+            hmac_vap->cap_flag.keepalive = OSAL_FALSE;
         }
         return OAL_SUCC;
     }
@@ -1158,7 +1161,7 @@ WIFI_HMAC_TCM_TEXT WIFI_TCM_TEXT osal_u32 hmac_vap_find_user_by_macaddr_etc(hmac
 /*****************************************************************************
  功能描述 : 根据user MAC地址查找user对象
 *****************************************************************************/
-static osal_u32 hmac_device_find_user_by_macaddr_etc(osal_u8 device_id, osal_u8 *sta_mac_addr, osal_u16 *user_idx)
+osal_u32 hmac_device_find_user_by_macaddr_etc(osal_u8 *sta_mac_addr, osal_u16 *user_idx)
 {
     hmac_device_stru *hmac_device;
     hmac_vap_stru *hmac_vap;
@@ -1166,7 +1169,7 @@ static osal_u32 hmac_device_find_user_by_macaddr_etc(osal_u8 device_id, osal_u8 
     osal_u32 ret;
 
     /* 获取device */
-    hmac_device = hmac_res_get_mac_dev_etc(device_id);
+    hmac_device = hmac_res_get_mac_dev_etc(0);
     if (hmac_device == OAL_PTR_NULL) {
         oam_error_log0(0, OAM_SF_ANY, "hmac_device_find_user_by_macaddr_etc:get_dev return null ");
         return OAL_ERR_CODE_PTR_NULL;
@@ -1190,32 +1193,6 @@ static osal_u32 hmac_device_find_user_by_macaddr_etc(osal_u8 device_id, osal_u8 
         }
 
         ret = hmac_vap_find_user_by_macaddr_etc(hmac_vap, sta_mac_addr, user_idx);
-        if (ret == OAL_SUCC) {
-            return OAL_SUCC;
-        }
-    }
-
-    return OAL_FAIL;
-}
-
-/*****************************************************************************
- 功能描述 : 根据user MAC地址查找user对象
-*****************************************************************************/
-osal_u32 hmac_chip_find_user_by_macaddr(osal_u8 chip_id, osal_u8 *sta_mac_addr, osal_u16 *user_idx)
-{
-    mac_chip_stru *mac_chip;
-    osal_u8 device_idx;
-    osal_u32 ret;
-
-    /* 获取device */
-    mac_chip = mac_res_get_mac_chip(chip_id);
-    if (mac_chip == OAL_PTR_NULL) {
-        oam_error_log0(0, OAM_SF_ANY, "{hmac_chip_find_user_by_macaddr:get_chip return nul!}");
-        return OAL_ERR_CODE_PTR_NULL;
-    }
-
-    for (device_idx = 0; device_idx < mac_chip->device_nums; device_idx++) {
-        ret = hmac_device_find_user_by_macaddr_etc(mac_chip->device_id[device_idx], sta_mac_addr, user_idx);
         if (ret == OAL_SUCC) {
             return OAL_SUCC;
         }
@@ -2932,7 +2909,7 @@ osal_u32 hmac_vap_add_wep_key(hmac_vap_stru *hmac_vap, osal_u8 key_idx, osal_u8 
     wep_key->cipher = cipher_type;
     wep_key->key_len = (osal_u32)key_len;
 
-    (osal_void)memcpy_s(wep_key->key, WLAN_WPA_KEY_LEN, key, WLAN_WPA_KEY_LEN);
+    (osal_void)memcpy_s(wep_key->key, WLAN_WPA_KEY_LEN, key, key_len);
 
     /* 挪出去 初始化组播用户的发送信息 */
     multi_user->user_tx_info.security.cipher_key_type = key_idx + HAL_KEY_TYPE_PTK;
@@ -3401,6 +3378,27 @@ osal_u32 mac_device_find_up_p2p_go_etc(hmac_device_stru *hmac_device, hmac_vap_s
 
     return OAL_FAIL;
 }
+
+/*****************************************************************************
+ 功能描述 : 判断p2p设备是否关连
+*****************************************************************************/
+osal_u32 mac_device_is_p2p_connected_etc(hmac_device_stru *hmac_device)
+{
+    osal_u8 vap_idx;
+    hmac_vap_stru *hmac_vap;
+
+    for (vap_idx = 0; vap_idx < hmac_device->vap_num; vap_idx++) {
+        hmac_vap = mac_res_get_hmac_vap(hmac_device->vap_id[vap_idx]);
+        if (OAL_UNLIKELY(hmac_vap == OAL_PTR_NULL)) {
+            oam_warning_log1(0, OAM_SF_P2P, "vap is null! vap id is %d", hmac_device->vap_id[vap_idx]);
+            return OAL_ERR_CODE_PTR_NULL;
+        }
+        if ((is_p2p_go(hmac_vap) || is_p2p_cl(hmac_vap)) && (hmac_vap->user_nums > 0)) {
+            return OAL_SUCC;
+        }
+    }
+    return OAL_FAIL;
+}
 #endif
 
 /*****************************************************************************
@@ -3443,27 +3441,6 @@ osal_u32 hmac_device_find_2up_vap_etc(hmac_device_stru *hmac_device, hmac_vap_st
     *hmac_up_vap2 = hmac_vap_up_arr[1];
 
     return OAL_SUCC;
-}
-
-/*****************************************************************************
- 功能描述 : 判断p2p设备是否关连
-*****************************************************************************/
-osal_u32 mac_device_is_p2p_connected_etc(hmac_device_stru *hmac_device)
-{
-    osal_u8 vap_idx;
-    hmac_vap_stru *hmac_vap;
-
-    for (vap_idx = 0; vap_idx < hmac_device->vap_num; vap_idx++) {
-        hmac_vap = mac_res_get_hmac_vap(hmac_device->vap_id[vap_idx]);
-        if (OAL_UNLIKELY(hmac_vap == OAL_PTR_NULL)) {
-            oam_warning_log1(0, OAM_SF_P2P, "vap is null! vap id is %d", hmac_device->vap_id[vap_idx]);
-            return OAL_ERR_CODE_PTR_NULL;
-        }
-        if ((is_p2p_go(hmac_vap) || is_p2p_cl(hmac_vap)) && (hmac_vap->user_nums > 0)) {
-            return OAL_SUCC;
-        }
-    }
-    return OAL_FAIL;
 }
 
 #ifdef _PRE_WLAN_FEATURE_SMPS

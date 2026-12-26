@@ -24,6 +24,20 @@ extern "C" {
 #endif
 #endif
 
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0))
+typedef struct {
+        /* empty dummy */
+} mm_segment_t;
+static inline mm_segment_t force_uaccess_begin(void)
+{
+    return (mm_segment_t) { };
+}
+
+static inline void force_uaccess_end(mm_segment_t oldfs)
+{
+}
+#endif
+
 typedef struct file     oal_file;
 typedef mm_segment_t    oal_mm_segment_t;
 
@@ -49,6 +63,19 @@ OAL_STATIC OAL_INLINE oal_void oal_set_fs(oal_mm_segment_t fs)
     set_fs(fs);
 #else
     force_uaccess_end(fs);
+#endif
+#endif
+}
+
+OAL_STATIC OAL_INLINE oal_void oal_set_ds(oal_void)
+{
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0))
+    oal_set_fs(get_ds());
+#elif defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0))
+    oal_set_fs(KERNEL_DS);
+#else
+#ifdef CONFIG_SET_FS
+    oal_set_fs(KERNEL_DS);
 #endif
 #endif
 }

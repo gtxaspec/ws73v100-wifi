@@ -14,6 +14,8 @@ extern "C" {
 #endif
 #define CALI_COEF_FLATNESS_20M_REG_NUM 11
 #define CALI_COEF_FLATNESS_40M_REG_NUM 8
+#define CALI_CHANNEL_NUM1_IDX 0
+#define CALI_CHANNEL_NUM5_IDX 4
 #define CALI_CHANNEL_NUM9_IDX 8
 #define CALI_CHANNEL_NUM13_IDX 12
 typedef struct {

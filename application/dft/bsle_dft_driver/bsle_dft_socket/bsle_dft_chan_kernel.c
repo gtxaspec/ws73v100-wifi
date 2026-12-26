@@ -25,7 +25,14 @@ struct netlink_kernel_cfg cfg_hci = {
     .cb_mutex = NULL,
     .bind = NULL,
     .unbind = NULL,
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION)
+#if (LINUX_VERSION_CODE <= KERNEL_VERSION(6, 3, 13))
     .compare = NULL
+#elif (LINUX_VERSION_CODE > KERNEL_VERSION(6, 5, 13))
+    .release = NULL
+#endif
+#endif
+
 };
 struct netlink_kernel_cfg cfg_tm = {
     .groups = 0,
@@ -34,7 +41,14 @@ struct netlink_kernel_cfg cfg_tm = {
     .cb_mutex = NULL,
     .bind = NULL,
     .unbind = NULL,
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION)
+#if (LINUX_VERSION_CODE <= KERNEL_VERSION(6, 3, 13))
     .compare = NULL
+#elif (LINUX_VERSION_CODE > KERNEL_VERSION(6, 5, 13))
+    .release = NULL
+#endif
+#endif
+
 };
 sle_chan_cfg_t g_sle_chan_cfg[SLE_CHAN_MAX] = {
     {
@@ -154,7 +168,6 @@ static void sle_chan_send_frame_pm_close(void)
     int32_t ret;
     hcc_service_deinit(HCC_CHANNEL_AP, HCC_ACTION_TYPE_SLE);
     hcc_service_deinit(HCC_CHANNEL_AP, HCC_ACTION_TYPE_BT);
-    hcc_service_deinit(HCC_CHANNEL_AP, HCC_ACTION_TYPE_BSLE_MSG);
     hbsle_hcc_customize_reset_device_status();
     ret = pm_sle_close();
     if (ret != OAL_SUCC) {
@@ -229,7 +242,7 @@ int sle_chan_init(void)
     return SLE_CHAN_SUCCESS;
 }
 
-void __exit sle_chan_exit(void)
+void sle_chan_exit(void)
 {
     int i;
     for (i = 0; i < SLE_CHAN_MAX; i++) {

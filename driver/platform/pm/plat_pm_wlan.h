@@ -102,11 +102,6 @@ typedef osal_void (*wifi_srv_pm_state_notify)(oal_bool_enum_uint8);
 typedef osal_void (*wifi_srv_data_wkup_print_en_func)(oal_bool_enum_uint8);
 #endif
 
-#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-typedef struct workqueue_struct oal_workqueue_stru;
-typedef struct work_struct oal_work_stru;
-#endif
-
 struct wifi_srv_callback_handler
 {
     wifi_srv_get_pm_pause_func     p_wifi_srv_get_pm_pause_func;
@@ -182,6 +177,7 @@ osal_s32 wlan_power_close_cmd(osal_void);
 */
 osal_u8 pm_svc_open_state_get(osal_u8 svc_type);
 
+extern osal_void pm_wifi_suspend_prepare_cb_host_register(pm_wlan_suspend_cb cb);
 extern osal_void pm_wifi_suspend_cb_host_register(pm_wlan_suspend_cb cb);
 extern osal_void pm_wifi_resume_cb_host_register(pm_wlan_resume_cb cb);
 extern osal_void pm_ble_suspend_cb_host_register(pm_ble_suspend_cb cb);
@@ -204,6 +200,8 @@ pm_bsle_enable_reply_cb pm_sle_enable_reply_cb_host_get(osal_void);
 void pm_shutdown_process_host(void);
 void pm_suspend_process_host(void);
 osal_s32 pm_wkup_process_host(osal_void);
+void pm_suspend_service(void);
+osal_void pm_resume_service(osal_bool *dfr_flag);
 #ifdef CONFIG_STR_RESUME_ASYNC
 void pm_create_resume_workqueue(void);
 void pm_destroy_resume_workqueue(void);
@@ -211,6 +209,11 @@ void pm_resume_process_host_async(void);
 #else
 void pm_resume_process_host(void);
 #endif
+
+#if defined(CONFIG_SUPPORT_UART_DEVICE_DETECT) && (CONFIG_SUPPORT_UART_DEVICE_DETECT != 0)
+osal_s32 uapi_pm_device_detect(osal_void);
+#endif
+
 #ifdef __cplusplus
 #if __cplusplus
 }

@@ -26,11 +26,24 @@ extern "C" {
 #define WAL_P2P_CHANGE_TIME_MAX 40
 #define WAL_P2P_CHANGE_WAIT_MS 500
 #define WAL_DFR_AP_WAIT_START_TIME_MS 100
-#define WAL_DFR_WAIT_KICK_USER_MS 2000
+#define WAL_DFR_WAIT_KICK_USER_MS 100  // LINUX休眠、唤醒功能借助于DFR功能，仅需要睡眠100ms即可。
+#define STR_PRE_KICK_NUM 3
+#define STR_PRE_KICK_INTERVAL 100
+
+typedef enum {
+    WAL_DFR_RECOVERY_INIT = 0,
+    WAL_DFR_START_RECOVERY,
+    WAL_DFR_P2P_RECOVERY,
+    WAL_DFR_STA_AP_RECOVERY,
+    WAL_DFR_FINISH_RECOVERY
+} wal_dfr_status_enum;
+
 osal_u32 uapi_ccpriv_dfr_start(oal_net_device_stru *net_dev, osal_s8 *param);
 osal_u32 wal_dfx_init(void);
 osal_void wal_dfx_exit(void);
 osal_void wal_dfr_main_reinit_later(osal_void);
+wal_dfr_status_enum wal_dfr_get_status(osal_void);
+osal_void wal_dfr_save_p2p_change_record(hmac_vap_stru *hmac_vap);
 
 #ifdef __cplusplus
 #if __cplusplus

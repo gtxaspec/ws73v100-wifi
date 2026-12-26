@@ -274,6 +274,7 @@ OAL_STATIC osal_bool hmac_11k_down_vap(osal_void *notify_data)
     }
 
     if (hmac_11k_vap_info->rrm_info != OSAL_NULL) {
+        frw_destroy_timer_entry(&(hmac_11k_vap_info->rrm_info->meas_status_timer));
         reset_rrm_info(hmac_11k_vap_info->rrm_info);
         oal_mem_free(hmac_11k_vap_info->rrm_info, OAL_TRUE);
         hmac_11k_vap_info->rrm_info = OSAL_NULL;
@@ -1812,7 +1813,7 @@ OAL_STATIC osal_u8* hmac_rrm_alloc_rpt_detail(const mac_vap_rrm_info_stru *rrm_i
     }
 
     /* report detail内容要放在Meas Rpt中，最长不能超过Meas rpt的长度 */
-    rpt_detail_data = oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL, MAC_MAX_RPT_MBO_DETAIL_LEN, OSAL_TRUE);
+    rpt_detail_data = osal_kmalloc(MAC_MAX_RPT_MBO_DETAIL_LEN, OSAL_GFP_ATOMIC);
     if (rpt_detail_data == NULL) {
         return OSAL_NULL;
     }
@@ -1852,7 +1853,7 @@ OAL_STATIC osal_void hmac_rrm_extract_bcn_rpt_detail_remaining(hmac_vap_stru *hm
     }
 
     /* report detail内容要放在Meas Rpt中，Meas rpt的长度最长255 */
-    rpt_detail_data = oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL, MAC_MAX_RPT_MBO_DETAIL_LEN, OSAL_TRUE);
+    rpt_detail_data = osal_kmalloc(MAC_MAX_RPT_MBO_DETAIL_LEN, OSAL_GFP_ATOMIC);
     if (rpt_detail_data == NULL) {
         return;
     }
@@ -1910,16 +1911,15 @@ OAL_STATIC osal_void hmac_rrm_get_bcn_frag(hmac_vap_stru *hmac_vap, mac_bss_dscr
 
     while (frame_body_remaining != NULL) {
         rpt_frag->fragment_id_num++;
-        meas_rpt_bcn_remaining = (mac_meas_rpt_bcn_stru *)oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL,
-            sizeof(mac_meas_rpt_bcn_stru), OSAL_TRUE);
+        meas_rpt_bcn_remaining = (mac_meas_rpt_bcn_stru *)osal_kmalloc(sizeof(mac_meas_rpt_bcn_stru), OSAL_GFP_ATOMIC);
         if (meas_rpt_bcn_remaining == NULL) {
             oam_error_log0(0, OAM_SF_RRM, "{hmac_rrm_get_bcn_frag::meas_rpt_bcn_remaining NULL}");
             return;
         }
         memset_s(meas_rpt_bcn_remaining, sizeof(mac_meas_rpt_bcn_stru), 0, sizeof(mac_meas_rpt_bcn_stru));
 
-        meas_rpt_bcn_item_remaining = (mac_meas_rpt_bcn_item_stru *)oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL,
-            sizeof(mac_meas_rpt_bcn_item_stru), OSAL_TRUE);
+        meas_rpt_bcn_item_remaining =
+            (mac_meas_rpt_bcn_item_stru *)osal_kmalloc(sizeof(mac_meas_rpt_bcn_item_stru), OSAL_GFP_ATOMIC);
         if (meas_rpt_bcn_item_remaining == NULL) {
             oal_mem_free(meas_rpt_bcn_remaining, OSAL_TRUE);
             oam_error_log0(0, OAM_SF_RRM, "{hmac_rrm_get_bcn_frag::meas_rpt_bcn_item_remaining NULL}");
@@ -2020,16 +2020,15 @@ OAL_STATIC osal_void hmac_rrm_extract_bcn_rpt_detail(hmac_vap_stru *hmac_vap,
 /* 功能描述:为指针*meas_rpt_bcn及(*meas_rpt_bcn)->meas_rpt_bcn_item分配内存空间,并将内存空间清零 */
 OAL_STATIC osal_u32 hmac_rrm_alloc_mem_for_meas_rpt_bcn(mac_meas_rpt_bcn_stru **meas_rpt_bcn)
 {
-    *meas_rpt_bcn = (mac_meas_rpt_bcn_stru *)oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL,
-        sizeof(mac_meas_rpt_bcn_stru), OSAL_TRUE);
+    *meas_rpt_bcn = (mac_meas_rpt_bcn_stru *)osal_kmalloc(sizeof(mac_meas_rpt_bcn_stru), OSAL_GFP_ATOMIC);
     if (*meas_rpt_bcn == NULL) {
         return OAL_FAIL;
     }
 
     memset_s(*meas_rpt_bcn, sizeof(mac_meas_rpt_bcn_stru), 0, sizeof(mac_meas_rpt_bcn_stru));
 
-    (*meas_rpt_bcn)->meas_rpt_bcn_item = (mac_meas_rpt_bcn_item_stru *)oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL,
-        sizeof(mac_meas_rpt_bcn_item_stru), OSAL_TRUE);
+    (*meas_rpt_bcn)->meas_rpt_bcn_item =
+        (mac_meas_rpt_bcn_item_stru *)osal_kmalloc(sizeof(mac_meas_rpt_bcn_item_stru), OSAL_GFP_ATOMIC);
     if ((*meas_rpt_bcn)->meas_rpt_bcn_item == NULL) {
         oal_mem_free(*meas_rpt_bcn, OSAL_TRUE);
         return OAL_FAIL;
@@ -2415,6 +2414,7 @@ OAL_STATIC osal_void hmac_rrm_bcn_scan_cb(void *scan_record_ptr)
     osal_spin_unlock(&(bss_mgmt->lock));
 
     if (osal_list_empty(&(rrm_info->meas_rpt_list)) != 0) {
+        hmac_rrm_free_ssid_and_reqinfo_ieid_item(rrm_info);
         rptmode.refused = 1;
         hmac_rrm_encap_meas_rpt_reject(hmac_vap, &rptmode);
         oam_warning_log2(0, OAM_SF_RRM, "vap_id[%d] hmac_rrm_bcn_scan_cb::scan fail, status[%d].",
@@ -2454,6 +2454,7 @@ OAL_STATIC osal_void hmac_rrm_bcn_means_mode_table(hmac_vap_stru *hmac_vap)
     hmac_rrm_get_bcn_info_from_save(hmac_vap);
 
     if (osal_list_empty(&(rrm_info->meas_rpt_list)) != 0) {
+        hmac_rrm_free_ssid_and_reqinfo_ieid_item(rrm_info);
         rptmode.refused = 1;
         hmac_rrm_encap_meas_rpt_reject(hmac_vap, &rptmode);
         oam_warning_log1(0, OAM_SF_RRM, "vap_id[%d] hmac_rrm_bcn_means_mode_table::scan fail.", hmac_vap->vap_id);
@@ -2623,6 +2624,7 @@ OAL_STATIC osal_u32 hmac_rrm_bcn_encap_meas_rpt_reject(hmac_vap_stru *hmac_vap, 
 OAL_STATIC osal_u32 hmac_rrm_meas_bcn(hmac_vap_stru *hmac_vap, mac_bcn_req_stru *bcn_req,
     mac_scan_req_stru *scan_req)
 {
+    osal_u32 ret = OAL_FAIL;
     /* 根据模式进行测量 */
     if (hmac_rrm_bcn_encap_meas_rpt_reject(hmac_vap, bcn_req) == OAL_FAIL) {
         return OAL_FAIL;
@@ -2634,7 +2636,7 @@ OAL_STATIC osal_u32 hmac_rrm_meas_bcn(hmac_vap_stru *hmac_vap, mac_bcn_req_stru 
             scan_req->scan_type = WLAN_SCAN_TYPE_PASSIVE;
             /* 测量时间, 需要足够长的时间以保证可以收到指定beacon */
             scan_req->scan_time = MAC_RRM_BCN_REQ_PASSIVE_SCAN_TIME; // WLAN_DEFAULT_PASSIVE_SCAN_TIME;
-            hmac_rrm_bcn_scan_do(hmac_vap, bcn_req, scan_req);
+            ret = hmac_rrm_bcn_scan_do(hmac_vap, bcn_req, scan_req);
             break;
 
         /* Active:触发扫描，发probe req，测量收到的Beacon和probe rsp */
@@ -2643,18 +2645,19 @@ OAL_STATIC osal_u32 hmac_rrm_meas_bcn(hmac_vap_stru *hmac_vap, mac_bcn_req_stru 
             /* 测量时间 */
             scan_req->scan_time = WLAN_DEFAULT_ACTIVE_SCAN_TIME;
 
-            hmac_rrm_bcn_scan_do(hmac_vap, bcn_req, scan_req);
+            ret = hmac_rrm_bcn_scan_do(hmac_vap, bcn_req, scan_req);
             break;
 
         /* Table:上报保存的扫描结果 */
         case RM_BCN_REQ_MEAS_MODE_TABLE:
             hmac_rrm_bcn_means_mode_table(hmac_vap);
+            ret = OAL_SUCC;
             break;
 
         default:
             break;
     }
-    return OAL_SUCC;
+    return ret;
 }
 
 OAL_STATIC osal_void hmac_rrm_get_bcn_ap_rpt_channels(mac_ap_chn_rpt_stru **ap_chn_rpt, osal_u8 ap_chn_rpt_num,
@@ -2856,6 +2859,10 @@ OAL_STATIC osal_u32 hmac_rrm_parse_beacon_ssid(hmac_vap_stru *hmac_vap, osal_u8 
             oam_error_log1(0, OAM_SF_RRM, "hmac_rrm_parse_beacon_ssid::ssid_len[%d] invalid", ssid_sub_element[1]);
             return OAL_FAIL;
         }
+        if (rrm_info->bcn_req_info.ssid != OSAL_NULL) {
+            oal_mem_free(rrm_info->bcn_req_info.ssid, OSAL_TRUE);
+            rrm_info->bcn_req_info.ssid = OSAL_NULL;
+        }
         rrm_info->bcn_req_info.ssid_len = *(ssid_sub_element + 1);
         rrm_info->bcn_req_info.ssid = oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL, rrm_info->bcn_req_info.ssid_len, OAL_TRUE);
         if (rrm_info->bcn_req_info.ssid == OAL_PTR_NULL) {
@@ -2907,6 +2914,10 @@ OAL_STATIC osal_u32 hmac_rrm_parse_beacon_reqinfo(hmac_vap_stru *hmac_vap, osal_
     reqinfo = mac_find_ie_etc(MAC_EID_REQINFO, reqinfo_search_addr, c_bcn_req_sub_len);
     if (reqinfo != OAL_PTR_NULL) {
         rrm_info->bcn_req_info.req_ie_num = *(reqinfo + 1);
+        if (rrm_info->bcn_req_info.reqinfo_ieid != OSAL_NULL) {
+            oal_mem_free(rrm_info->bcn_req_info.reqinfo_ieid, OSAL_TRUE);
+            rrm_info->bcn_req_info.reqinfo_ieid = OSAL_NULL;
+        }
         oam_warning_log2(0, OAM_SF_RRM, "vap_id[%d] hmac_rrm_parse_beacon_req::frame_body::req_ie_num[%d].",
             hmac_vap->vap_id, rrm_info->bcn_req_info.req_ie_num);
         rrm_info->bcn_req_info.reqinfo_ieid = oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL,

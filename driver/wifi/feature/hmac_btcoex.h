@@ -31,6 +31,7 @@ extern "C" {
 #endif
 #endif
 
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
 /*****************************************************************************
   2 宏定义
 *****************************************************************************/
@@ -297,6 +298,7 @@ static INLINE__ osal_u8 hmac_vap_get_vap_btcoex_mgr_6slot(hmac_vap_stru *hmac_va
 {
     return hmac_btcoex_get_vap_info(hmac_vap)->bitmap_6slot;
 }
+#endif
 
 typedef osal_void (*hmac_btcoex_recover_coex_priority_cb)(hmac_vap_stru *hmac_vap);
 typedef osal_void (*hmac_btcoex_recover_coex_priority_clear_cb)(hmac_vap_stru *hmac_vap,

@@ -11,17 +11,39 @@
 #include <soc_tsensor.h>
 #include "soc_resource_id.h"
 #include "soc_osal.h"
+#include "plat_misc.h"
 
 #define LOW_CODE 114
 #define HIGH_CODE 896
 #define LOW_TEMP (-40)
 #define HIGH_TEMP 125
 #define TMP_BASE_ADDR 0x40018800
+#define TIME_S_TO_MS 1000
 
 td_s16 g_temperature_record;
 
 td_u32 uapi_tsensor_read_temperature(td_s16 *temperature)
 {
+#ifdef CONFIG_HCC_SUPPORT_UART
+    osal_u32 ret;
+    osal_u8 in_data = 0;
+    plat_msg_ctl_struct *temp_ctl_ptr = plat_get_temp_ctl_ptr();
+    plat_data_len_struct input_data = {.data = &in_data, .data_len = sizeof(osal_u8)};
+    plat_data_len_struct output_data = {.data = (td_u8 *)temperature, .data_len = sizeof(td_s16)};
+ 
+    if (temperature == TD_NULL) {
+        return EXT_ERR_TSENSOR_INVALID_PARAMETER;
+    }
+ 
+    ret = send_message_to_device(&input_data, H2D_PLAT_CFG_MSG_GET_TEMP, temp_ctl_ptr,
+        &output_data);
+    if (ret != EXT_ERR_SUCCESS) {
+        oal_print_err("{uapi_ccpriv_get_temp failed!}\r\n");
+        return ret;
+    }
+ 
+    return EXT_ERR_SUCCESS;
+#else
     td_u16 temperature_code;
     td_u32 tmp_val = 0;
 
@@ -40,18 +62,7 @@ td_u32 uapi_tsensor_read_temperature(td_s16 *temperature)
     }
     *temperature = g_temperature_record;
     return EXT_ERR_SUCCESS;
-}
-
-td_u32 uapi_tsensor_get_current_temp(int8_t *temp)
-{
-    td_s16 temperature;
-    td_u32 ret;
-
-    ret = uapi_tsensor_read_temperature(&temperature);
-    if (ret == EXT_ERR_SUCCESS) {
-        *temp = temperature & 0xFFFF; // 0xFFFF 取低16bit，该数字只低16bit有效
-    }
-    return ret;
+#endif
 }
 
 osal_module_export(uapi_tsensor_read_temperature);

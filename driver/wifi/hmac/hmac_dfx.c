@@ -15,6 +15,7 @@
 #include "wlan_msg.h"
 #include "hmac_scan.h"
 #include "hmac_config.h"
+#include "hmac_mgmt_sta.h"
 #include "oal_netbuf_data.h"
 #include "dmac_ext_if_hcm.h"
 #include "hmac_feature_interface.h"
@@ -23,6 +24,7 @@
 #include "hal_common_ops.h"
 #include "fe_rf_customize_power.h"
 #include "hmac_hook.h"
+#include "frw_util_notifier.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -215,9 +217,10 @@ OAL_STATIC osal_void dfx_check_user_conn_fail_abnormal(user_unconn_reason_rd *us
 
     /* 规定次数内 时间差均小于规定时间 判定异常 */
     for (fail_conn_cnt = 1; fail_conn_cnt < DFX_CONN_FAIL_CNT; fail_conn_cnt++) {
-        unconn_rd_idx = curr_rd_idx - fail_conn_cnt;
         if (curr_rd_idx < fail_conn_cnt) {
-            unconn_rd_idx += MAX_CONN_INFO_RD_NUM;
+            unconn_rd_idx = MAX_CONN_INFO_RD_NUM - (fail_conn_cnt - curr_rd_idx);
+        } else {
+            unconn_rd_idx = curr_rd_idx - fail_conn_cnt;
         }
 
         if (curr_time - user_node->unconn_rd[unconn_rd_idx].fail_time.tv_sec > DFX_CONN_FAIL_PERIOD) {
@@ -848,25 +851,30 @@ OAL_STATIC osal_void dfx_user_rate_rx_info_record_etc(osal_u8 id, dmac_rx_ctl_st
     g_user_rx_rate_info[id].snr_ant0 = cb_ctrl->rx_statistic.snr_ant0;
 }
 
-WIFI_HMAC_TCM_TEXT WIFI_TCM_TEXT OAL_STATIC osal_void dfx_user_rate_rx_info_record(osal_u8 id,
-    dmac_rx_ctl_stru *cb_ctrl)
+WIFI_HMAC_TCM_TEXT WIFI_TCM_TEXT OAL_STATIC osal_bool dfx_user_rate_rx_info_record(osal_void *notify_data)
 {
     hmac_user_stru *hmac_user = OSAL_NULL;
+    dmac_rx_ctl_stru *cb_ctrl = OSAL_NULL;
+    osal_u8 id;
 
     if (g_user_rx_rate_info == OSAL_NULL) {
-        return;
+        return OAL_TRUE;
     }
 
+    cb_ctrl = (dmac_rx_ctl_stru *)notify_data;
+    id = cb_ctrl->rx_info.ta_user_idx;
+
     if (id > WLAN_USER_MAX_USER_LIMIT) {
-        return;
+        return OAL_FALSE;
     }
 
     hmac_user = (hmac_user_stru *)mac_res_get_hmac_user_etc(id);
     if (hmac_user == OSAL_NULL) {
-        return;
+        return OAL_FALSE;
     }
 
     dfx_user_rate_rx_info_record_etc(id, cb_ctrl);
+    return OAL_TRUE;
 }
 
 #ifdef _PRE_WIFI_PRINTK
@@ -883,8 +891,9 @@ OAL_STATIC osal_void dfx_print_user_info(const hmac_vap_stru *hmac_vap, const hm
     char *bandwidth_string[] = {"20M", "40M", "40M", "80M", "80M", "80M", "80M", "5M", "10M", "40M", "80M", "error"};
 
     // 打印出信道、带宽、协商速率
-    wifi_printf("[negotiation info]: channel:%d, bandwidth:%s, protocol:%s, best_rate:%dkbps\r\n",
+    wifi_printf("[negotiation info]: channel:%d, bandwidth:%s, rssi:%d, protocol:%s, best_rate:%dkbps\r\n",
         hmac_vap->channel.chan_number, bandwidth_string[hmac_vap->channel.en_bandwidth],
+        oal_get_real_rssi(hmac_user->rx_rssi),
         negotiate_string[hmac_user->avail_protocol_mode], rsp_info->tx_best_rate);
 
     // 打印出tx描述符和rx描述符中的相关信息
@@ -1276,6 +1285,7 @@ OAL_STATIC osal_s32 hmac_ccpriv_get_scan_result(hmac_vap_stru *hmac_vap, const o
     hmac_scanned_bss_info   *scanned_bss;
     mac_bss_dscr_stru       *bss_dscr;
     struct osal_list_head     *entry;
+    wlan_protocol_enum_uint8 protocol_mode;
 
     unref_param(param);
     hmac_device = hmac_res_get_mac_dev_etc(hmac_vap->device_id);
@@ -1301,12 +1311,15 @@ OAL_STATIC osal_s32 hmac_ccpriv_get_scan_result(hmac_vap_stru *hmac_vap, const o
             continue;
         }
 
-        wifi_printf("[SSID]:%s\r\n", bss_dscr->ac_ssid);
+        wifi_printf("\r\n[SSID]:%s\r\n", bss_dscr->ac_ssid);
         wifi_printf("[MAC ADDR]:%02X:%02X:%02X:%02X:XX:XX\r\n",
             bss_dscr->auc_mac_addr[0], bss_dscr->auc_mac_addr[1], /* MAC地址的第0字节.第1字节 */
             bss_dscr->auc_mac_addr[2], bss_dscr->auc_mac_addr[3]); /* MAC地址的第2字节.第3字节 */
         wifi_printf("[rssi]:%d\r\n", bss_dscr->c_rssi);
         wifi_printf("[channel]:%d\r\n", bss_dscr->st_channel.chan_number);
+        if (hmac_scan_get_user_protocol_etc(bss_dscr, &protocol_mode) == OAL_SUCC) {
+            wifi_printf("[protocol]:%d\r\n", protocol_mode);
+        }
     }
 
     osal_spin_unlock(&(bss_mgmt->lock));
@@ -1549,28 +1562,32 @@ hmac_netbuf_hook_stru g_frame_report_rx_hook = {
 
 osal_u32 hmac_dfx_init(osal_void)
 {
+    static const ccpriv_cmd_func_stru cmd_func[] = {
+        {(const osal_s8 *)"memoryinfo", hmac_ccpriv_show_device_meminfo},
+        {(const osal_s8 *)"get_user_conn_record", hmac_ccpriv_get_user_conn_record},
+        {(const osal_s8 *)"global_frame_switch", hmac_ccpriv_set_global_frame_switch},
+        {(const osal_s8 *)"beacon_frame_switch", hmac_ccpriv_set_beacon_frame_switch},
+        {(const osal_s8 *)"vip_frame_switch", hmac_ccpriv_set_vip_frame_switch},
+        {(const osal_s8 *)"80211_frame_switch", hmac_ccpriv_set_80211_frame_switch},
+        {(const osal_s8 *)"scan_frame_switch", hmac_ccpriv_set_scan_frame_switch},
+        {(const osal_s8 *)"get_scan_result", hmac_ccpriv_get_scan_result},
+        {(const osal_s8 *)"enable_user_rate_info", hmac_ccpriv_enable_user_rate_info},
+        {(const osal_s8 *)"get_connection_info", hmac_ccpriv_get_connection_info},
+        {(const osal_s8 *)"get_tid_info", hmac_ccpriv_get_tid_info},
+        {(const osal_s8 *)"dscr_switch", hmac_ccpriv_set_dscr_switch},
+    };
+ 
+    /* ccpriv命令注册 */
+    hmac_ccpriv_register_array(cmd_func, osal_array_size(cmd_func));
     /* 对外接口注册 */
     hmac_feature_hook_register(HMAC_FHOOK_DFX_USER_CONN_ABNORMAL_RECORD, dfx_user_conn_abnormal_record);
     hmac_feature_hook_register(HMAC_FHOOK_DFX_USER_CONN_STATISTIC_RECORD, dfx_user_conn_statistic_record);
     hmac_feature_hook_register(HMAC_FHOOK_DFX_FRAME_REPORT_HSO, dfx_frame_report_hso);
     hmac_feature_hook_register(HMAC_FHOOK_DFX_SCAN_FRAME_REPORT_HSO, dfx_scan_frame_report_hso);
     (osal_void)hmac_register_netbuf_hook(&g_frame_report_rx_hook);
-    hmac_feature_hook_register(HMAC_FHOOK_DFX_USER_RATE_RX_INFO_RECORD, dfx_user_rate_rx_info_record);
+    frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_USER_RATE_RX_INFO, dfx_user_rate_rx_info_record);
     /* DFX:用户连接统计，默认使能 */
     dfx_user_rd_init();
-    /* ccpriv命令注册 */
-    hmac_ccpriv_register((const osal_s8 *)"memoryinfo", hmac_ccpriv_show_device_meminfo);
-    hmac_ccpriv_register((const osal_s8 *)"get_user_conn_record", hmac_ccpriv_get_user_conn_record);
-    hmac_ccpriv_register((const osal_s8 *)"global_frame_switch", hmac_ccpriv_set_global_frame_switch);
-    hmac_ccpriv_register((const osal_s8 *)"beacon_frame_switch", hmac_ccpriv_set_beacon_frame_switch);
-    hmac_ccpriv_register((const osal_s8 *)"vip_frame_switch", hmac_ccpriv_set_vip_frame_switch);
-    hmac_ccpriv_register((const osal_s8 *)"80211_frame_switch", hmac_ccpriv_set_80211_frame_switch);
-    hmac_ccpriv_register((const osal_s8 *)"scan_frame_switch", hmac_ccpriv_set_scan_frame_switch);
-    hmac_ccpriv_register((const osal_s8 *)"get_scan_result", hmac_ccpriv_get_scan_result);
-    hmac_ccpriv_register((const osal_s8 *)"enable_user_rate_info", hmac_ccpriv_enable_user_rate_info);
-    hmac_ccpriv_register((const osal_s8 *)"get_connection_info", hmac_ccpriv_get_connection_info);
-    hmac_ccpriv_register((const osal_s8 *)"get_tid_info", hmac_ccpriv_get_tid_info);
-    hmac_ccpriv_register((const osal_s8 *)"dscr_switch", hmac_ccpriv_set_dscr_switch);
     /* 消息注册 */
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
     frw_msg_hook_register(WLAN_MSG_W2H_CFG_GTE_RX_USER_RATE_INFO, dfx_get_rx_user_rate_info);
@@ -1586,7 +1603,7 @@ osal_void hmac_dfx_deinit(osal_void)
     hmac_feature_hook_unregister(HMAC_FHOOK_DFX_USER_CONN_STATISTIC_RECORD);
     hmac_feature_hook_unregister(HMAC_FHOOK_DFX_FRAME_REPORT_HSO);
     (osal_void)hmac_unregister_netbuf_hook(&g_frame_report_rx_hook);
-    hmac_feature_hook_unregister(HMAC_FHOOK_DFX_USER_RATE_RX_INFO_RECORD);
+    frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_USER_RATE_RX_INFO, dfx_user_rate_rx_info_record);
     /* DFX:用户连接统计，去使能 */
     dfx_user_rd_exit();
 

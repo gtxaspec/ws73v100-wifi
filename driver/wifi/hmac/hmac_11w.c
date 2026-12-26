@@ -32,7 +32,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_11W_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 #ifdef _PRE_WLAN_FEATURE_PMF
 /*****************************************************************************
@@ -315,7 +315,7 @@ osal_void hmac_11w_update_users_status(hmac_vap_stru  *hmac_vap, hmac_user_stru 
 }
 
 static osal_u32 hmac_11w_rx_filter_process(const hmac_vap_stru *hmac_vap, const oal_netbuf_stru *netbuf,
-    const osal_u8 *da, const mac_ieee80211_frame_stru *frame_hdr, wlan_ciper_protocol_type_enum_uint8  cipher_type)
+    const osal_u8 *da, mac_ieee80211_frame_stru *frame_hdr, wlan_ciper_protocol_type_enum_uint8  cipher_type)
 {
     osal_u32 relt;
 
@@ -347,13 +347,54 @@ static osal_u32 hmac_11w_rx_filter_process(const hmac_vap_stru *hmac_vap, const 
 
     /* PMF单播管理帧校验 */
     if ((frame_hdr->frame_control.protected_frame == OSAL_FALSE) ||
-        (cipher_type != WLAN_80211_CIPHER_SUITE_CCMP)) {
+        ((cipher_type != WLAN_80211_CIPHER_SUITE_CCMP) && (cipher_type != WLAN_80211_CIPHER_SUITE_CCMP_256))) {
         oam_warning_log3(0, OAM_SF_PMF,
             "vap_id[%d] {hmac_11w_rx_filter_process::robust_action incor. protected_frame[%d], cipher_type[%d].}",
             hmac_vap->vap_id, frame_hdr->frame_control.protected_frame, cipher_type);
         return OAL_ERR_CODE_PMF_NO_PROTECTED;
     }
     return OAL_SUCC;
+}
+
+OAL_STATIC oal_bool_enum_uint8 hmac_11w_do_not_filter(osal_u8 *frame_hdr)
+{
+    /* 不加密的去关联帧不进行过滤，上报给状态机，触发SA QUERY流程 */
+    return (mac_is_protectedframe(frame_hdr) == OAL_FALSE &&
+            mac_frame_get_type_value(frame_hdr) == WLAN_MANAGEMENT &&
+            (mac_frame_get_subtype_value(frame_hdr) == WLAN_DEAUTH ||
+             mac_frame_get_subtype_value(frame_hdr) == WLAN_DISASOC));
+}
+
+/* 功能描述：更新接收的正确BIP解密的广播disassoc/deauth帧头protected bit为1
+ */
+OAL_STATIC void hmac_11w_update_bcast_disassoc_deauth_protected_bit(mac_ieee80211_frame_stru *frame_hdr,
+    const dmac_rx_ctl_stru *rx_ctl, wlan_ciper_protocol_type_enum_uint8 cipher_type)
+{
+    osal_u8 frame_type, sub_type, dscr_status;
+
+    frame_type = mac_frame_get_type_value((const osal_u8 *)frame_hdr);
+    sub_type = mac_frame_get_subtype_value((const osal_u8 *)frame_hdr);
+    dscr_status = rx_ctl->rx_status.dscr_status;
+
+    if (dscr_status != HAL_RX_SUCCESS) {
+        return;
+    }
+
+    if (cipher_type == WLAN_80211_CIPHER_SUITE_NO_ENCRYP) {
+        return;
+    }
+
+    if (ether_is_broadcast(frame_hdr->address1) != OAL_TRUE) {
+        return;
+    }
+
+    if ((frame_type != WLAN_MANAGEMENT) && (sub_type != WLAN_DEAUTH && sub_type != WLAN_DISASOC)) {
+        return;
+    }
+
+    frame_hdr->frame_control.protected_frame = 1;
+    oam_warning_log4(0, 0, "set frame potected. status %d, type %d, sub_type %d, protected %d",
+        dscr_status, frame_type, sub_type, frame_hdr->frame_control.protected_frame);
 }
 
 /*****************************************************************************
@@ -364,12 +405,12 @@ osal_u32 hmac_11w_rx_filter(const hmac_vap_stru *hmac_vap, const oal_netbuf_stru
 {
     const osal_u8 *da;
     const dmac_rx_ctl_stru *rx_ctl;
-    const mac_ieee80211_frame_stru *frame_hdr;
+    mac_ieee80211_frame_stru *frame_hdr;
     hmac_user_stru *hmac_user;
     osal_u16 ta_user_idx;
     wlan_ciper_protocol_type_enum_uint8 cipher_protocol_type;
 
-    frame_hdr  = (const mac_ieee80211_frame_stru *)oal_netbuf_header_const(netbuf);
+    frame_hdr  = (mac_ieee80211_frame_stru *)oal_netbuf_header_const(netbuf);
     da         = frame_hdr->address1;
     rx_ctl     = (const dmac_rx_ctl_stru *)oal_netbuf_cb_const(netbuf);
     ta_user_idx = rx_ctl->rx_info.ta_user_idx;
@@ -381,8 +422,13 @@ osal_u32 hmac_11w_rx_filter(const hmac_vap_stru *hmac_vap, const oal_netbuf_stru
         return OAL_SUCC;
     }
 
+    /* 某些特别的帧不进行过滤，目前仅有去关联帧 */
     if ((hmac_user->cap_info.pmf_active != OSAL_TRUE) ||
+        (hmac_11w_do_not_filter((osal_u8 *)frame_hdr) == OSAL_TRUE) ||
         (hmac_11w_robust_frame(netbuf, (const osal_u8 *)frame_hdr, OSAL_FALSE) != OSAL_TRUE)) {
+        /* 解决WFA认证接收正确加密的广播disassoc/deauth，未能去关联。
+         * device接收到正确解密的广播disassoc/deauth，配置帧头protcted bit置1，host判断正确解密，能去关联 */
+        hmac_11w_update_bcast_disassoc_deauth_protected_bit(frame_hdr, rx_ctl, cipher_protocol_type);
         return OAL_SUCC;
     }
 

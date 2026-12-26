@@ -10,14 +10,10 @@
 #include "wifi_ut_stub.h"
 #endif
 #ifndef BUILD_UT
-
 #define HH503_RF_PLL_REG_BASE (0x40015E00)
 #else
 #define HH503_RF_PLL_REG_BASE (osal_u32)g_rf_w_pll_c0_reg_base_addr
 #endif
-
-
-
 #define HH503_RF_PLL_REG_BASE_0x4 (HH503_RF_PLL_REG_BASE + 0x4)
 #define HH503_RF_PLL_REG_BASE_0x8 (HH503_RF_PLL_REG_BASE + 0x8)
 #define HH503_RF_PLL_REG_BASE_0x8 (HH503_RF_PLL_REG_BASE + 0x8)
@@ -78,4 +74,4 @@
 #define HH503_RF_PLL_REG_BASE_0xE4 (HH503_RF_PLL_REG_BASE + 0xE4)
 #define HH503_RF_PLL_REG_BASE_0xE8 (HH503_RF_PLL_REG_BASE + 0xE8)
 #define HH503_RF_PLL_REG_BASE_0xEC (HH503_RF_PLL_REG_BASE + 0xEC)
-#endif 
+#endif

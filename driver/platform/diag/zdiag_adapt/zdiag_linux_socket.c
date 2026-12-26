@@ -25,7 +25,6 @@
 #include "zdiag_lib_dbg.h"
 #include "zdiag_linux_socket.h"
 
-// define for two osal_types.h and one hi_types.h headers conflict
 #define ZDIAG_SOCK_HSO_ADDR 101
 #define ZDIAG_SOCK_HSO_PORT 30000
 #define ZDIAG_TASK_RX_BUF_SIZE 256
@@ -236,8 +235,8 @@ td_s32 zdiag_sock_recv(tcp_transmit_socket *trans_sock, td_u8 *buf, td_u16 len)
  */
 td_u32 zdiag_sock_send(tcp_transmit_socket *trans_sock, td_u8 *buf, td_u16 len)
 {
-    td_s32 ret = 0;
-    td_u32 send_len;
+    td_u32 ret = 0;
+    td_s32 send_len;
     struct kvec vec;
     struct msghdr msg;
     zdiag_ctx_stru *ctx = zdiag_get_ctx();
@@ -258,8 +257,9 @@ td_u32 zdiag_sock_send(tcp_transmit_socket *trans_sock, td_u8 *buf, td_u16 len)
     }
     send_len = kernel_sendmsg(trans_sock->sock, &msg, &vec, 1, vec.iov_len);
     zdiag_print("sock send len: %u\n", (td_u32)vec.iov_len);
-    if (send_len != len) {
+    if ((send_len < 0) || ((td_u32)send_len != len)) {
         ret = EXT_ERR_BLOCKED;
+        goto DIAG_SOCK_SEND_EXIT;
     }
     ctx->tx_succ_cnt++;
 DIAG_SOCK_SEND_EXIT:
@@ -380,6 +380,7 @@ static ext_errno zdiag_sock_kernel_exit(zdiag_socket_kernel_init_param *param)
 
         oal_print_dbg("zdiag_socket: osal_kthread_destroy.\n");
         osal_kthread_destroy(g_diag_sock_rx_task, 0);
+        osal_sem_destroy(&g_zdiag_socket_ctrl.tx_sem);
         g_diag_sock_rx_task = OSAL_NULL;
     }
 

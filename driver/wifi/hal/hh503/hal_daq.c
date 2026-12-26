@@ -22,6 +22,27 @@ extern "C" {
 #define HAL_MAC_DIAG_MATCH_ADDR_MASK  (0xFF)       // 匹配地址0xFF [7-0]
 #define HAL_MAC_DIAG_MATCH_FRM_MASK   (0x3F)       // 匹配帧类型0x3F [5-0]
 
+osal_void hal_set_diag_ctl_open(osal_void)
+{
+    u_sysldo_crg_cken_ctl crg_cken;
+    u_sysldo_soft_rst_ctl soft_rst;
+
+    // 0x1 -> 0x4001F100 bit 26/13/11/5
+    crg_cken.u32 = hal_reg_read(CLK_RST_CRG_CFG_SYSLDO_CRG_CKEN_CTL_REG);
+    crg_cken.bits.diag_ctl_cken = 1;
+    crg_cken.bits.monitor_wr_cken = 1;
+    crg_cken.bits.ref_1m_cken = 1;
+    crg_cken.bits.cali_ref_cken = 1;
+    hal_reg_write(CLK_RST_CRG_CFG_SYSLDO_CRG_CKEN_CTL_REG, crg_cken.u32);
+
+    // 0x7 -> 0x4001F120 bit 21:19 (3 bits)
+    soft_rst.u32 = hal_reg_read(CLK_RST_CRG_CFG_SYSLDO_SOFT_RST_CTL_REG);
+    soft_rst.bits.soft_rst_cpu_trace_n = 1;
+    soft_rst.bits.xCiNLw_CLwSihBLi_wh_ = 1;
+    soft_rst.bits.soft_rst_diag_n = 1;
+    hal_reg_write(CLK_RST_CRG_CFG_SYSLDO_SOFT_RST_CTL_REG, soft_rst.u32);
+}
+
 static osal_void hal_set_mac_diag_soc_init(const mac_cfg_mct_set_diag_stru *event_set_diag,
     hal_to_dmac_device_mac_test_stru *hal_mac_test_device)
 {
@@ -39,6 +60,9 @@ static osal_void hal_set_mac_diag_soc_init(const mac_cfg_mct_set_diag_stru *even
     osal_u32 sample_start_addr = 0x680000; // 0x680000 diag_ram起始地址
     osal_u32 sample_end_addr = (event_set_diag->value <= HAL_MAC_DIAG_SEL_PKT_RAM_16KB) ?
         (sample_start_addr + 4 * len - 1) : 0x687FFF;
+
+    /* step0 使能diag ctl clock */
+    hal_set_diag_ctl_open();
 
     /* step1  节点频率超过240Mhz，配置为1，否则配置为0 */
     clk_mode.u32 = hal_reg_read(DIAG_CTL_RB_CFG_HIGH_CLK_MODE_REG);
@@ -143,21 +167,21 @@ osal_void hal_set_mac_diag_init(osal_u8 vap_id, const mac_cfg_mct_set_diag_stru 
     diag_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x18C);
     diag_en.u32 = hal_reg_read(HH503_MAC_VLD_BANK_BASE_0x78);
 
-    diag_ctrl1.bits._Ct2O4lz2ORstOSolROsmx_ = 1; // 选择输出的TSF单位 0:us 1:4us 2:16us 3:32us
-    diag_ctrl1.bits._Ct2O4lz2ORstOsmx_ = vap_id; // 0：vap0 1：vap1 2：vap2 3：vap3
+    diag_ctrl1.bits.xCt2O4lz2ORstOSolROsmx_ = 1; // 选择输出的TSF单位 0:us 1:4us 2:16us 3:32us
+    diag_ctrl1.bits.xCt2O4lz2ORstOsmx_ = vap_id; // 0：vap0 1：vap1 2：vap2 3：vap3
 
-    diag_en.bits._Ct2O4lz2rOmo_ = 0;
-    diag_en.bits._Ct2O4lz2KOmo_ = 0;
-    diag_en.bits._Ct2O4lz2nOmo_ = 0;
+    diag_en.bits.xCt2O4lz2rOmo_ = 0;
+    diag_en.bits.xCt2O4lz2KOmo_ = 0;
+    diag_en.bits.xCt2O4lz2nOmo_ = 0;
     hal_reg_write(HH503_MAC_VLD_BANK_BASE_0x78, diag_en.u32);
 
     if (event_set_diag->mode == OSAL_FALSE) {
-        diag_ctrl1.bits._6NgwhiwidLudLwWh_ = 0; // mac 循环采数模式使能
+        diag_ctrl1.bits.x6NgwhiwidLudLwWh_ = 0; // mac 循环采数模式使能
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
         /* 0:2kB 1:4kB 2:6kB 3:8kB 4:10kB 5:12kB 6:14kB 7:16kB */
         if (event_set_diag->value >= HAL_MAC_DIAG_SEL_PKT_RAM_2KB &&
             event_set_diag->value <= HAL_MAC_DIAG_SEL_PKT_RAM_16KB) {
-            diag_ctrl1.bits._Ct2OGdROySttmwOsmx_ = event_set_diag->value;
+            diag_ctrl1.bits.xCt2OGdROySttmwOsmx_ = event_set_diag->value;
             hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
         }
 
@@ -168,9 +192,9 @@ osal_void hal_set_mac_diag_init(osal_u8 vap_id, const mac_cfg_mct_set_diag_stru 
         wifi_printf("{hal_set_mac_diag_init:mode:%d cfg_pkt_buffer_sel:%d\r\n", event_set_diag->mode,
             event_set_diag->value);
     } else {
-        diag_ctrl1.bits._6NgwhiwidLudLwWh_ = 1; // mac 循环采数模式使能
+        diag_ctrl1.bits.x6NgwhiwidLudLwWh_ = 1; // mac 循环采数模式使能
         // 循环数采触发源配置
-        diag_ctrl1.bits._6NgwFBGgwL_BgwSiFWwSdP_ = 0x1; // cfg_diag_trig_mode_mux[0]=1 待定??
+        diag_ctrl1.bits.x6NgwFBGgwL_BgwSiFWwSdP_ = 0x1; // cfg_diag_trig_mode_mux[0]=1 待定??
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
         /* soc step13 配置数据采集模式:定长模式或循环模式 */
         hal_reg_write(DIAG_CTL_RB_CFG_SAMPLE_MODE_REG, 0x1); // '2'b00: 片内固定长度采集（默认）2'b01: 片内循环采数
@@ -269,7 +293,7 @@ osal_void hal_set_mac_diag_test_query(hal_to_dmac_device_mac_test_stru *hal_mac_
             hal_reg_read(DIAG_CTL_RB_SAMPLE_DONE_ADDR_REG), diag_end_addr);
 
         diag_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x18C);
-        diag_ctrl1.bits._Ct2O4lz2OCyyOmo_ = 0; // MAC、PHY、WIFI和SOC数采使能 使能MAC输出维测主控信号
+        diag_ctrl1.bits.xCt2O4lz2OCyyOmo_ = 0; // MAC、PHY、WIFI和SOC数采使能 使能MAC输出维测主控信号
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
         hal_reg_write(DIAG_CTL_RB_CFG_SAMPLE_EN_REG, 0x0); // 配置soc数据采集使能寄存
 
@@ -298,13 +322,13 @@ osal_void hal_set_mac_diag_test_stop(hal_to_dmac_device_mac_test_stru *hal_mac_t
 
     diag_en.u32 = hal_reg_read(HH503_MAC_VLD_BANK_BASE_0x78);
 
-    diag_en.bits._Ct2O4lz2rOmo_ = 0;
-    diag_en.bits._Ct2O4lz2KOmo_ = 0;
-    diag_en.bits._Ct2O4lz2nOmo_ = 0;
+    diag_en.bits.xCt2O4lz2rOmo_ = 0;
+    diag_en.bits.xCt2O4lz2KOmo_ = 0;
+    diag_en.bits.xCt2O4lz2nOmo_ = 0;
     hal_reg_write(HH503_MAC_VLD_BANK_BASE_0x78, diag_en.u32);
     if (mode != 0) {
         diag_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x18C);
-        diag_ctrl1.bits._6NgwhiwidLudLwCTwL_Bg_ = 0; // 循环采集停止
+        diag_ctrl1.bits.x6NgwhiwidLudLwCTwL_Bg_ = 0; // 循环采集停止
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
 
         diag_end_addr = hal_reg_read(DIAG_CTL_RB_PKE_MEM_OBS_SAMPLE_ADDR_REG);
@@ -326,8 +350,8 @@ osal_void hal_set_mac_diag_param(osal_u8 vap_id, mac_cfg_mct_set_diag_stru *even
             hal_set_mac_diag_init(vap_id, event_set_diag, hal_mac_test_device);
             break;
         case HAL_MAC_DIAG_TEST_MATCH: // tx rx匹配
-            diag_match_en = event_set_diag->mode & 0x1; // 0x1 取bit0 使能位
-            diag_match_type = (event_set_diag->mode >> 1) & 0x7; // 右移1位取3bit
+            diag_match_en = ((osal_u32)event_set_diag->mode) & 0x1; // 0x1 取bit0 使能位
+            diag_match_type = (((osal_u32)event_set_diag->mode) >> 1) & 0x7; // 右移1位取3bit
             hal_mac_diag_match_proc(diag_match_type, diag_match_en, event_set_diag->value);
             wifi_printf("{hal_set_mac_diag_param: cfg_match_en:0x%x cfg_match_addr_frm:0x%x\r\n",
                 event_set_diag->mode, event_set_diag->value);
@@ -355,16 +379,16 @@ osal_void hal_set_mac_diag_mode_deal_dug(osal_void)
     diag_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x18C);
     diag_en.u32 = hal_reg_read(HH503_MAC_VLD_BANK_BASE_0x78);
 
-    diag_ctrl1.bits._6NgwFBGgwqGowCWo_ = 0; // 1维测业务内容 0测试数据
+    diag_ctrl1.bits.x6NgwFBGgwqGowCWo_ = 0; // 1维测业务内容 0测试数据
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
 
-    diag_en.bits._Ct2O4lz2KOmo_ = 1;
+    diag_en.bits.xCt2O4lz2KOmo_ = 1;
     hal_reg_write(HH503_MAC_VLD_BANK_BASE_0x78, diag_en.u32);
 
     val_reg = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x19C);
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x19C, val_reg | 0xF000); // 0xF000--dword1[15:12]=15
 
-    diag_ctrl1.bits._Ct2O4lz2OCyyOmo_ = 1; // MAC、PHY、WIFI和SOC数采使能 使能MAC输出维测主控信号
+    diag_ctrl1.bits.xCt2O4lz2OCyyOmo_ = 1; // MAC、PHY、WIFI和SOC数采使能 使能MAC输出维测主控信号
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
 }
 
@@ -376,18 +400,18 @@ osal_void hal_set_mac_diag_mode_deal_diag1_test(osal_u32 cfg_value)
     diag_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x18C);
     diag_en.u32 = hal_reg_read(HH503_MAC_VLD_BANK_BASE_0x78);
 
-    diag_en.bits._Ct2O4lz2rOmo_ = 1;
+    diag_en.bits.xCt2O4lz2rOmo_ = 1;
     hal_reg_write(HH503_MAC_VLD_BANK_BASE_0x78, diag_en.u32);
 
-    diag_ctrl1.bits._6NgwFBGgwqGowCWo_ = 1; // 1维测业务内容 0测试数据
+    diag_ctrl1.bits.x6NgwFBGgwqGowCWo_ = 1; // 1维测业务内容 0测试数据
 
-    diag_ctrl1.bits._6NgwLPwFBGgwWh_ = 1; // 发送上报使能
-    diag_ctrl1.bits._6Ngw_PwFBGgwWh_ = 1; // 接收上报使能
-    diag_ctrl1.bits._Ct2O4lz2OIzCOzGyOIv4mOmo_ = 0; // MAC_APB写操作上报维测使能
-    diag_ctrl1.bits._Ct2O4lz2OwsslOIv4mOmo_ = 0;    // MAC RSSI模式上报维测使能
+    diag_ctrl1.bits.x6NgwLPwFBGgwWh_ = 1; // 发送上报使能
+    diag_ctrl1.bits.x6Ngw_PwFBGgwWh_ = 1; // 接收上报使能
+    diag_ctrl1.bits.xCt2O4lz2OIzCOzGyOIv4mOmo_ = 0; // MAC_APB写操作上报维测使能
+    diag_ctrl1.bits.xCt2O4lz2OwsslOIv4mOmo_ = 0;    // MAC RSSI模式上报维测使能
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
 
-    diag_ctrl1.bits._Ct2O4lz2OCyyOmo_ = 1; // MAC、PHY、WIFI和SOC数采使能 使能MAC输出维测主控信号
+    diag_ctrl1.bits.xCt2O4lz2OCyyOmo_ = 1; // MAC、PHY、WIFI和SOC数采使能 使能MAC输出维测主控信号
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
 }
 
@@ -404,13 +428,13 @@ osal_void hal_set_mac_diag_mode_deal_diag4_test(osal_u32 cfg_value)
     diag_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x18C);
     diag_en.u32 = hal_reg_read(HH503_MAC_VLD_BANK_BASE_0x78);
 
-    diag_en.bits._Ct2O4lz2KOmo_ = 1;
+    diag_en.bits.xCt2O4lz2KOmo_ = 1;
     hal_reg_write(HH503_MAC_VLD_BANK_BASE_0x78, diag_en.u32);
 
     val_reg = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x19C);
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x19C, val_reg | 0x3000); // 0x3000--dword1[15:12]=3
 
-    diag_ctrl1.bits._6NgwFBGgwqGowCWo_ = 1; // 1维测业务内容 0测试数据
+    diag_ctrl1.bits.x6NgwFBGgwqGowCWo_ = 1; // 1维测业务内容 0测试数据
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
 
     // 特性测试编号选择及特性详细信号mask值
@@ -418,7 +442,7 @@ osal_void hal_set_mac_diag_mode_deal_diag4_test(osal_u32 cfg_value)
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x1A0, val_reg | cfg_value); // bit[4:0]--0-31
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x1B8, 0x1 << cfg_value);    // 对应bit[31:0]
 
-    diag_ctrl1.bits._Ct2O4lz2OCyyOmo_ = 1; // MAC、PHY、WIFI和SOC数采使能 使能MAC输出维测主控信号
+    diag_ctrl1.bits.xCt2O4lz2OCyyOmo_ = 1; // MAC、PHY、WIFI和SOC数采使能 使能MAC输出维测主控信号
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
     wifi_printf("===hal_set_mac_diag_mode_deal_diag4_test test_node[%d]===\r\n", cfg_value);
 }
@@ -436,19 +460,19 @@ osal_void hal_set_mac_diag_mode_deal_diag8_test(osal_u32 cfg_value)
         wifi_printf("===hal_set_mac_diag_mode_deal_diag8_test test_node[%d] err===\r\n", cfg_value);
         return;
     }
-    diag_en.bits._Ct2O4lz2nOmo_ = 1;
+    diag_en.bits.xCt2O4lz2nOmo_ = 1;
     hal_reg_write(HH503_MAC_VLD_BANK_BASE_0x78, diag_en.u32);
 
     val_reg = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x19C);
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x19C, val_reg | 0x7000); // 0x7000--dword1[15:12]=7
 
-    diag_ctrl1.bits._6NgwFBGgwqGowCWo_ = 1; // 1维测业务内容 0测试数据
+    diag_ctrl1.bits.x6NgwFBGgwqGowCWo_ = 1; // 1维测业务内容 0测试数据
 
     // 待观测的节点编号
-    diag_ctrl1.bits._Ct2O4lz2nOov4mOsmx_ = cfg_value; // 0：H内容   1：HV内容  2：SNR内容 3：{PHI_PSI}
+    diag_ctrl1.bits.xCt2O4lz2nOov4mOsmx_ = cfg_value; // 0：H内容   1：HV内容  2：SNR内容 3：{PHI_PSI}
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
 
-    diag_ctrl1.bits._Ct2O4lz2OCyyOmo_ = 1; // MAC、PHY、WIFI和SOC数采使能 使能MAC输出维测主控信号
+    diag_ctrl1.bits.xCt2O4lz2OCyyOmo_ = 1; // MAC、PHY、WIFI和SOC数采使能 使能MAC输出维测主控信号
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, diag_ctrl1.u32);
     wifi_printf("===hal_set_mac_diag_mode_deal_diag8_test test_node[%d]===\r\n", cfg_value);
 }
@@ -460,9 +484,9 @@ osal_void hal_set_mac_diag_mode(mac_cfg_mct_set_diag_stru *event_set_diag,
 
     diag_en.u32 = hal_reg_read(HH503_MAC_VLD_BANK_BASE_0x78);
 
-    diag_en.bits._Ct2O4lz2rOmo_ = 0;
-    diag_en.bits._Ct2O4lz2KOmo_ = 0;
-    diag_en.bits._Ct2O4lz2nOmo_ = 0;
+    diag_en.bits.xCt2O4lz2rOmo_ = 0;
+    diag_en.bits.xCt2O4lz2KOmo_ = 0;
+    diag_en.bits.xCt2O4lz2nOmo_ = 0;
     hal_reg_write(HH503_MAC_VLD_BANK_BASE_0x78, diag_en.u32);
 
     hal_mac_test_device->diag_param.diag_mode = event_set_diag->function_index;

@@ -72,6 +72,7 @@
 #include "hmac_feature_interface.h"
 #include "common_log_dbg_rom.h"
 #include "hal_device.h"
+#include "frw_util_notifier.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -499,7 +500,10 @@ static osal_u32 hmac_proc_disasoc_misc_event_sta(hmac_vap_stru *hmac_vap,
     }
     /* 删除对应用户 */
     hmac_user_del_etc(hmac_vap, hmac_user);
-    hmac_sta_handle_disassoc_rsp_etc(hmac_vap, disasoc_reason_code);
+    /* 此流程的断连都是驱动主动断连,不是AP触发,上报时添加私有偏移标识是STA主动触发,
+       这里disasoc_reason第一个状态码DMAC_DISASOC_MISC_LINKLOSS对应MAC_DISASOC_MISC_LINKLOSS,在偏移量上补1 */
+    hmac_sta_handle_disassoc_rsp_etc(hmac_vap,
+        disasoc_misc_stru->disasoc_reason + MAC_REPORT_ACTIVE_DISCONN_OFFSET + 1);
     return OAL_SUCC;
 }
 
@@ -548,7 +552,7 @@ osal_u32 hmac_send_disassoc_misc_event(hmac_vap_stru *hmac_vap, osal_u16 user_id
     disasoc_misc.disasoc_reason = disasoc_reason;
     disasoc_misc.user_idx       = user_idx;
 
-    oam_warning_log3(0, OAM_SF_ASSOC,
+    oam_notice_log3(0, OAM_SF_ASSOC,
         "vap_id[%d] {hmac_proc_disassoc_misc_event_etc::Device noticed to disassoc user[%d] within reason[%d]!}",
         hmac_vap->vap_id, disasoc_misc.user_idx, disasoc_misc.disasoc_reason);
 
@@ -1022,6 +1026,7 @@ static osal_void hmac_rx_sta_up_beacon_mgmt(hmac_vap_stru *hmac_vap, const osal_
 #ifdef _PRE_WLAN_FEATURE_ANT_SWITCH
         hmac_rx_beacon_ant_change(hmac_vap, netbuf);
 #endif
+        frw_util_notifier_notify(WLAN_UTIL_NOTIFIER_EVENT_RX_BEACON, OSAL_NULL);
     }
     /* 优先配置beacon中已改变的信息，避免后续睡眠配置失败  */
     hmac_sta_up_rx_beacon_check(hmac_vap, netbuf, go_on);
@@ -1249,9 +1254,12 @@ static osal_u32 hmac_rx_filter_mgmt_scan_state(hmac_vap_stru *hmac_vap, oal_netb
                 /* 扫描状态的帧过滤处理 */
                 hmac_scan_mgmt_filter(hmac_vap, netbuf, report_bss, go_on);
             }
+#ifndef _PRE_WLAN_FEATURE_AP_P2P_COEX
+            /* AP+P2P共存，扫描期间正常上报管理帧，避免关联失败 */
             if ((hmac_device->scan_params.scan_func & MAC_SCAN_FUNC_MEAS) != 0) {
                 *go_on = OSAL_FALSE;
             }
+#endif
 #ifdef _PRE_WLAN_FEATURE_P2P
         }
 #endif
@@ -1416,6 +1424,10 @@ static osal_s32 hmac_rx_mgmt_ctrl_classify(oal_netbuf_stru *netbuf)
         return OAL_ERR_CODE_PTR_NULL;
     }
 
+    if (frame_hdr->frame_control.type == WLAN_MANAGEMENT) {
+        hmac_mgmt_rx_print(hmac_vap, (mac_rx_ctl_stru *)(&(rx_ctl->rx_info)), (osal_u8 *)frame_hdr);
+    }
+
     /* 收包HOOK回调处理 */
     ret = hmac_call_netbuf_hooks(&netbuf, hmac_vap, HMAC_FRAME_MGMT_RX_EVENT_FEATURE);
     if (ret != OAL_CONTINUE) {
@@ -1563,33 +1575,31 @@ osal_void hmac_rx_send_report_frame_msg(hmac_vap_stru *hmac_vap, const mac_rx_ct
     osal_s8 rssi, osal_u16 msg_id)
 {
     frw_msg msg_info = {0};
-    osal_s32 ret;
-    osal_u8 *payload = OSAL_NULL;
-    hmac_rx_mgmt_event_stru frame = {0};
+    hmac_rx_mgmt_event_stru *frame = OSAL_NULL;
 
-    payload = (osal_u8 *)osal_kmalloc(rx_info->frame_len, 0);
-    if (payload == OSAL_NULL) {
-        oam_error_log0(0, OAM_SF_RX, "{hmac_rx_report_mgmt_frame::mgmt_data null.}");
+    frame = (hmac_rx_mgmt_event_stru *)osal_kmalloc(rx_info->frame_len + OAL_SIZEOF(hmac_rx_mgmt_event_stru), 0);
+    if (frame == OSAL_NULL) {
+        oam_error_log0(0, OAM_SF_RX, "{hmac_rx_send_report_frame_msg::mgmt_data null.}");
         return;
     }
-    if (memcpy_s(payload, rx_info->frame_len,
+    (osal_void)memset_s(frame, rx_info->frame_len + OAL_SIZEOF(hmac_rx_mgmt_event_stru), 0,
+        rx_info->frame_len + OAL_SIZEOF(hmac_rx_mgmt_event_stru));
+    if (memcpy_s(frame->buf, rx_info->frame_len,
         (const osal_u8 *)mac_get_rx_cb_mac_header_addr((mac_rx_ctl_stru *)rx_info), rx_info->frame_len) != EOK) {
-        oam_error_log0(0, OAM_SF_RX, "{hmac_rx_report_mgmt_frame::memcpy_s data error.}");
-        osal_kfree(payload);
+        oam_error_log0(0, OAM_SF_RX, "{hmac_rx_send_report_frame_msg::memcpy_s data error.}");
+        osal_kfree(frame);
         return;
     }
 
-    frame.buf = (osal_u8 *)payload;
-    frame.len  = rx_info->frame_len;
-    frame.rssi = (osal_u8)rssi;
+    frame->len  = rx_info->frame_len;
+    frame->rssi = (osal_u8)rssi;
 
-    msg_info.data = (osal_u8 *)&frame;
-    msg_info.data_len = OAL_SIZEOF(hmac_rx_mgmt_event_stru);
+    msg_info.data = (osal_u8 *)frame;
+    msg_info.data_len = OAL_SIZEOF(hmac_rx_mgmt_event_stru) + frame->len;
 
-    ret = frw_asyn_host_post_msg(msg_id, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
-    if (ret != OAL_SUCC) {
-        osal_kfree(payload);
-    }
+    (osal_void)frw_asyn_host_post_msg(msg_id, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
+    osal_kfree(frame);
+
     return;
 }
 
@@ -1845,7 +1855,7 @@ osal_void hmac_mgmt_connect_set_channel(hmac_device_stru *hmac_device, hal_to_dm
 
     /* 当前没有处在关联状态的VAP，可以直接切信道 */
     if (up_vap == OSAL_NULL) {
-        oam_warning_log4(0, OAM_SF_SCAN, "hmac_mgmt_connect_set_channel: vap_band=%d, chan=%d chan_idx=%d, bw=%d",
+        oam_notice_log4(0, OAM_SF_SCAN, "hmac_mgmt_connect_set_channel: vap_band=%d, chan=%d chan_idx=%d, bw=%d",
             channel->band, channel->chan_number, channel->chan_idx, channel->en_bandwidth);
         /* 切换信道需要清fifo，传入TRUE */
         /* set freq命令会清空FIFO，软件长发起来后不能直接切信道，切信道后需要先关长发再开长发才会生效 */
@@ -1865,20 +1875,20 @@ osal_void hmac_mgmt_connect_set_channel(hmac_device_stru *hmac_device, hal_to_dm
         return;
     }
 
-    oam_warning_log4(0, OAM_SF_SCAN,
+    oam_notice_log4(0, OAM_SF_SCAN,
         "hmac_mgmt_connect_set_channel: has up vap. up_vap_chan:%d bw:%d, new_chan:%d bw:%d",
         up_vap->channel.chan_number, up_vap->channel.en_bandwidth, channel->chan_number, channel->en_bandwidth);
 
     if (channel->chan_number != up_vap->channel.chan_number) {
         hmac_vap_pause_tx(up_vap);
-        oam_warning_log2(0, 0, "vap_id[%d] hmac_mgmt_connect_set_channel: diff chan_num. switch off to chan %d.",
+        oam_notice_log2(0, 0, "vap_id[%d] hmac_mgmt_connect_set_channel: diff chan_num. switch off to chan %d.",
             up_vap->vap_id, channel->chan_number);
         /* 发保护帧的信道切离 */
         hmac_switch_channel_off(hmac_device, up_vap, channel, HAL_FCS_PROTECT_CNT_20);
     } else {
         /* 同信道时需要切到更大带宽的信道 */
         if (channel->en_bandwidth > up_vap->channel.en_bandwidth) {
-            oam_warning_log3(0, OAM_SF_SCAN,
+            oam_notice_log3(0, OAM_SF_SCAN,
                 "vap_id[%d] hmac_mgmt_connect_set_channel: same chan_num[%d], switch to bw[%d].",
                 up_vap->vap_id, channel->chan_number, channel->en_bandwidth);
 

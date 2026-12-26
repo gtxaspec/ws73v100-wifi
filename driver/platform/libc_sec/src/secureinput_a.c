@@ -2,7 +2,6 @@
  * Copyright (c) @CompanyNameMagicTag 2014-2018. All rights reserved.
  * Description: By defining data type for ANSI string and including "input.inl",
  *              this file generates real underlying function used by scanf family API.
- * Author: lishunda
  * Create: 2014-02-25
  */
 

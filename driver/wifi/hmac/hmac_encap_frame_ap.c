@@ -450,7 +450,8 @@ osal_u32 hmac_mgmt_encap_asoc_rsp_ap_etc(hmac_vap_stru *hmac_vap, osal_u8 *sta_a
 
 #ifdef _PRE_WLAN_FEATURE_WPA3
     /* 避免重复添加RSNX */
-    if (mac_find_ie_etc(MAC_EID_RSNX, asoc_rsp_original, (osal_s32)(asoc_rsp - asoc_rsp_original)) == OSAL_NULL) {
+    if (mac_find_ie_etc(MAC_EID_RSNX, hmac_vap->app_ie[OAL_APP_ASSOC_RSP_IE].ie,
+        (osal_s32)hmac_vap->app_ie[OAL_APP_ASSOC_RSP_IE].ie_len) == OSAL_NULL) {
         hmac_set_rsnx_ie((osal_void *)hmac_vap, asoc_rsp, &ie_len);
         asoc_rsp += ie_len;
     }
@@ -583,7 +584,7 @@ OAL_STATIC oal_err_code_enum  hmac_encap_auth_rsp_get_user_idx_etc(hmac_vap_stru
     }
 
     /* 若在同一chip下的其他VAP下找到给用户，删除之。否则导致业务不通。在DBAC下尤其常见 */
-    if (hmac_chip_find_user_by_macaddr(hmac_vap->chip_id, mac_addr, &user_idx) == OAL_SUCC) {
+    if (hmac_device_find_user_by_macaddr_etc(mac_addr, &user_idx) == OAL_SUCC) {
         hmac_user = mac_res_get_hmac_user_etc(user_idx);
         if (hmac_user == OAL_PTR_NULL) {
             return hmac_encap_auth_rsp_get_user_idx_proc(hmac_vap, mac_addr, is_seq1, pus_user_index);

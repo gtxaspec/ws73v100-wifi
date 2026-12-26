@@ -173,7 +173,7 @@ osal_u32 hmac_mgmt_switch_channel(hal_to_dmac_device_stru *hal_device, mac_chann
     frw_msg_init((osal_u8 *)&mac_switch_channel, sizeof(mac_switch_channel_stru), OSAL_NULL, 0, &msg_info);
     ret = frw_send_msg_to_device(0, WLAN_MSG_H2D_C_CFG_DEVICE_SWITCH_CHANNEL, &msg_info, OSAL_TRUE);
     if (ret != OAL_SUCC) {
-        oam_warning_log1(0, OAM_SF_CFG, "hmac_mgmt_switch_channel:send switch channel to device fail[%d]", ret);
+        oam_notice_log1(0, OAM_SF_CFG, "hmac_mgmt_switch_channel:send switch channel to device fail[%d]", ret);
     }
 
     /* 切换完成 */
@@ -577,7 +577,7 @@ OAL_STATIC osal_u32 hmac_check_ap_channel_follow_sta_check_para(const hmac_vap_s
         return OAL_ERR_CODE_PTR_NULL;
     }
 
-    if (!is_legacy_vap(check_mac_vap)) {
+    if (is_p2p_dev(check_mac_vap)) {
         oam_warning_log2(0, OAM_SF_2040,
             "vap_id[%d] {hmac_check_ap_channel_follow_sta_check_para:: check_vap_p2p_mode=%d, not need to check}",
             check_mac_vap->vap_id, check_mac_vap->p2p_mode);
@@ -599,7 +599,7 @@ OAL_STATIC osal_u32 hmac_check_ap_channel_follow_sta_check_para(const hmac_vap_s
         return OAL_ERR_CODE_PTR_NULL;
     }
 
-    oam_warning_log4(0, OAM_SF_2040,
+    oam_notice_log4(0, OAM_SF_2040,
         "vap_id[%d] {hmac_check_ap_channel_follow_sta_check_para::vap_state=%d, vap_band=%d vap_channel=%d.}",
         check_mac_vap->vap_id,
         check_mac_vap->vap_state, set_mac_channel->band, set_mac_channel->chan_number);
@@ -607,11 +607,10 @@ OAL_STATIC osal_u32 hmac_check_ap_channel_follow_sta_check_para(const hmac_vap_s
     return OAL_CONTINUE;
 }
 
-/* 2.4G 信道频段相同，40M 若扩频方向不同，以sta的扩频方向为主 */
-static osal_u32 hmac_check_follow_sta_bandwitch(const hmac_vap_stru *check_mac_vap,
+/* 2.4G 信道频段相同，40M 若扩频方向不同，以sta/先启动的ap的扩频方向为主 */
+static osal_u32 hmac_check_follow_bandwitch(const hmac_vap_stru *check_mac_vap,
     mac_channel_stru *set_mac_channel, hmac_vap_stru *index_mac_vap, hmac_device_stru *mac_device)
 {
-    osal_u8 set_bandwidth;
     osal_void *fhook = hmac_get_feature_fhook(HMAC_FHOOK_CSA_AP_SWITCH_NEW_CHANNEL);
     unref_param(mac_device);
     /* 非2.4G 不存在扩频方向的差异 */
@@ -621,7 +620,7 @@ static osal_u32 hmac_check_follow_sta_bandwitch(const hmac_vap_stru *check_mac_v
 
     /* 如果带宽扩展方向相同，则无需处理 */
     if (set_mac_channel->en_bandwidth == index_mac_vap->channel.en_bandwidth) {
-        oam_warning_log1(0, OAM_SF_2040, "hmac_check_follow_sta_bandwitch:: same bandwidth[%d]\n",
+        oam_warning_log1(0, OAM_SF_2040, "hmac_check_follow_bandwitch:: same bandwidth[%d]\n",
             set_mac_channel->en_bandwidth);
         return OAL_CONTINUE;
     }
@@ -629,57 +628,57 @@ static osal_u32 hmac_check_follow_sta_bandwitch(const hmac_vap_stru *check_mac_v
     /* 20M 不存在扩频方向的问题 */
     if (set_mac_channel->en_bandwidth == WLAN_BAND_WIDTH_20M ||
         index_mac_vap->channel.en_bandwidth == WLAN_BAND_WIDTH_20M) {
-        oam_warning_log0(0, OAM_SF_2040, "hmac_check_follow_sta_bandwitch:: 20M not check\n");
+        oam_warning_log0(0, OAM_SF_2040, "hmac_check_follow_bandwitch:: 20M not check\n");
         return OAL_CONTINUE;
     }
-
-    if (is_sta(check_mac_vap) && is_ap(index_mac_vap)) {
-        /* AP先启动;STA后启动 */
-        /* CSA */
+    /*
+     * STA/GC/GO + AP: 1)AP先启动，STA后关联，AP使用CSA切换带宽; 2）AP后启动，AP带宽更改为与STA/GC/GO带宽扩频方向一致
+     * AP + AP：后启动的AP跟随先启动的AP带宽方向
+     */
+    if (is_legacy_ap(index_mac_vap) && !is_legacy_ap(check_mac_vap)) {
         if (fhook != OSAL_NULL) {
             ((hmac_csa_ap_switch_new_channel_cb)fhook)(index_mac_vap, set_mac_channel->chan_number,
                 set_mac_channel->en_bandwidth, OSAL_FALSE, HMAC_CHANNEL_SWITCH_COUNT);
         }
         return OAL_SUCC;
-    } else if (is_ap(check_mac_vap) && is_sta(index_mac_vap)) {
-        /* STA先启动;AP后启动 */
+    } else if (is_legacy_ap(check_mac_vap)) {
         oam_warning_log2(0, OAM_SF_2040,
             "{<vap_current_mode=Ap vap_index_mode=Sta> SoftAp change bindwitch from [%d] To [%d]}.\n",
             set_mac_channel->en_bandwidth, index_mac_vap->channel.en_bandwidth);
         /* 替换频宽值 */
-        set_bandwidth = index_mac_vap->channel.en_bandwidth; /* 此时bandwitch使用 sta的 */
-        set_mac_channel->en_bandwidth = set_bandwidth;
+        set_mac_channel->en_bandwidth = index_mac_vap->channel.en_bandwidth; /* 此时bandwitch使用 sta的 */
         return OAL_SUCC;
     }
 
     return OAL_CONTINUE;
 }
 
-static osal_u32 hmac_check_ap_channel_follow_sta_etc(const hmac_vap_stru *check_mac_vap,
+static osal_u32 hmac_check_ap_channel_follow_etc(const hmac_vap_stru *check_mac_vap,
     mac_channel_stru *set_mac_channel, hmac_vap_stru *index_mac_vap, hmac_device_stru *mac_device)
 {
-    osal_u8 set_bandwidth;
     osal_void *fhook = hmac_get_feature_fhook(HMAC_FHOOK_CSA_AP_SWITCH_NEW_CHANNEL);
     unref_param(mac_device);
-    if (is_sta(check_mac_vap) && is_ap(index_mac_vap)) {
-        /* AP先启动;STA后启动 */
-        /* CSA */
+
+    /*
+     * STA/GC/GO + AP: 1)AP先启动，STA/GC/GO后关联，AP使用CSA切换信道与STA/GC/GO一致; 2）AP后启动，AP带信道更改为与STA/GC/GO信道一致
+     * AP + AP：后启动的AP跟随先启动的AP信道方向
+     */
+    if (is_legacy_ap(index_mac_vap) && !is_legacy_ap(check_mac_vap)) {
         if (fhook != OSAL_NULL) {
             ((hmac_csa_ap_switch_new_channel_cb)fhook)(index_mac_vap, set_mac_channel->chan_number,
-                index_mac_vap->channel.en_bandwidth, OSAL_FALSE, HMAC_CHANNEL_SWITCH_COUNT);
+                set_mac_channel->en_bandwidth, OSAL_FALSE, HMAC_CHANNEL_SWITCH_COUNT);
         }
         // dfr模块记录信道信息,用于自愈
-        hmac_dfr_record_ap_follow_channel(set_mac_channel->chan_number, index_mac_vap->channel.en_bandwidth);
+        hmac_dfr_record_ap_follow_channel(set_mac_channel->chan_number, set_mac_channel->en_bandwidth);
         return OAL_SUCC;
-    } else if (is_ap(check_mac_vap) && is_sta(index_mac_vap)) {
-        /* STA先启动;AP后启动 */
+    } else if (is_legacy_ap(check_mac_vap)) {
         oam_warning_log2(0, OAM_SF_2040,
             "{<vap_current_mode=Ap vap_index_mode=Sta> SoftAp change Channel from [%d] To [%d]}.\n",
             set_mac_channel->chan_number, index_mac_vap->channel.chan_number);
         /* 替换信道值 */
         set_mac_channel->chan_number = index_mac_vap->channel.chan_number;
-        set_bandwidth = set_mac_channel->en_bandwidth;
-        set_mac_channel->en_bandwidth = set_bandwidth;
+        /* 替换带宽值 */
+        set_mac_channel->en_bandwidth = index_mac_vap->channel.en_bandwidth;
         // dfr模块记录信道信息,用于自愈
         hmac_dfr_record_ap_follow_channel(set_mac_channel->chan_number, index_mac_vap->channel.en_bandwidth);
         return OAL_SUCC;
@@ -714,20 +713,22 @@ osal_u32 hmac_check_ap_channel_follow_sta(const hmac_vap_stru *check_mac_vap,
     for (vap_idx = 0; vap_idx < hmac_device->vap_num; vap_idx++) {
         idx_mac_vap = (hmac_vap_stru *)mac_res_get_hmac_vap(hmac_device->vap_id[vap_idx]);
         if ((idx_mac_vap == OAL_PTR_NULL) || (check_mac_vap->vap_id == idx_mac_vap->vap_id) ||
-            (idx_mac_vap->p2p_mode != WLAN_LEGACY_VAP_MODE)) {
+            (idx_mac_vap->p2p_mode == WLAN_P2P_DEV_MODE)) {
+            /* 同个接口不判断，P2P DEV没有真正工作不做信道频宽跟随判断，GO/GC/SOFTAP/STA之间要做信道频宽跟随 */
             continue;
         }
         if ((idx_mac_vap->vap_state != MAC_VAP_STATE_UP) && (idx_mac_vap->vap_state != MAC_VAP_STATE_PAUSE)) {
+            /* 未工作的不判断 */
             continue;
         }
         if (set_mac_ch->band != idx_mac_vap->channel.band) {
+            /* 频段不同的不判断 */
             continue;
         }
 
         /* 信道频段相同，还需要检测扩频方向是否相同，若相同才continue */
         if (set_mac_ch->chan_number == idx_mac_vap->channel.chan_number) {
-            if (hmac_check_follow_sta_bandwitch(check_mac_vap, set_mac_ch,
-                                                idx_mac_vap, hmac_device) != OAL_CONTINUE) {
+            if (hmac_check_follow_bandwitch(check_mac_vap, set_mac_ch, idx_mac_vap, hmac_device) != OAL_CONTINUE) {
                 return OAL_SUCC;
             }
             continue;
@@ -737,7 +738,7 @@ osal_u32 hmac_check_ap_channel_follow_sta(const hmac_vap_stru *check_mac_vap,
             "{hmac_check_ap_channel_follow_sta::vap_state=%d,mode=%d,band=%d,channel=%d.}", idx_mac_vap->vap_state,
                 check_mac_vap->vap_mode, idx_mac_vap->channel.band, idx_mac_vap->channel.chan_number);
 
-        if (hmac_check_ap_channel_follow_sta_etc(check_mac_vap, set_mac_ch,
+        if (hmac_check_ap_channel_follow_etc(check_mac_vap, set_mac_ch,
             idx_mac_vap, hmac_device) != OAL_CONTINUE) {
             return OAL_SUCC;
         }

@@ -40,6 +40,7 @@ extern "C" {
 #define ALG_TEMP_PROTECT_MAX_AGGR_SIZE (16)       /* 最大聚合个数 考虑硬件聚合最大64  */
 #define ALG_TEMP_PROTECT_MIN_AGGR_SIZE (1)        /* 最小聚合个数 */
 #define ALG_TEMP_PROTECT_AGGR_SIZE_STEP (2)       /* 调整聚合个数的步长 */
+#define ALG_TEMP_PROTECT_PWR_REDUCE_LEVEL0 (-9)   /* 保护档位0档时的功率降低幅度 */
 #define ALG_TEMP_PROTECT_TIMES_TH_SAFE (10)       /* SAFE状态下状态机需要等待的循环次数 */
 #define ALG_TEMP_PROTECT_TIMES_TH_OVER (3)        /* OVER状态下状态机需要等待的循环次数 */
 #define ALG_TEMP_PROTECT_TIMES_TH_PA_OFF (1)      /* PA-OFF状态下状态机需要等待的循环次数 */
@@ -47,14 +48,18 @@ extern "C" {
 
 #define ALG_TEMP_PROTECT_CUSTOM_TH_ADJUST (20)    /* 特殊芯片模式下的温度门限调整量 */
 
-#define HMAC_TEMP_PROTECT_ENABLE           (OSAL_TRUE)
-#define HMAC_TEMP_PROTECT_REDUCE_ENABLE    (OSAL_TRUE)
-#define HMAC_TEMP_PROTECT_RECOVER_TH       (90)
-#define HMAC_TEMP_PROTECT_PA_OFF_TH        (125)
+#define HMAC_TEMP_PROTECT_ENABLE                 (OSAL_TRUE)
+#define HMAC_TEMP_PROTECT_REDUCE_ENABLE          (OSAL_TRUE)
+#define HMAC_TEMP_PROTECT_REDUCE_SCHEDULE_ENABLE (OSAL_TRUE)
+#define HMAC_TEMP_PROTECT_LIMIT_MCS_RETRY_ENABLE (OSAL_FALSE)
+#define HMAC_TEMP_PROTECT_RECOVER_TH             (90)
+#define HMAC_TEMP_PROTECT_PA_OFF_TH              (125)
 /* 维测用宏定义 */
 #define HMAC_TEMP_PROTECT_TSENSOR_MAX        (140)
 #define HMAC_TEMP_PROTECT_TSENSOR_MIN        (-40)
 #define HMAC_TEMP_PROTECT_INVALID_TEMP       (255)
+
+#define ALG_TEMP_PROTECT_RECORD_AMOUNT 20      /* 温度保护功能 */
 
 /******************************************************************************
   3 枚举定义
@@ -80,7 +85,15 @@ typedef enum {
 } alg_temp_protect_event_enum;
 typedef osal_u16 alg_temp_protect_event_enum_uint16;
 
-#define ALG_TEMP_PROTECT_RECORD_AMOUNT 20      /* 温度保护功能 */
+/* 档位枚举 */
+typedef enum {
+    ALG_TEMP_PROTECT_LEVEL0  = 0,
+    ALG_TEMP_PROTECT_DEFAULT = 1,
+    ALG_TEMP_PROTECT_LEVEL2  = 2,
+
+    ALG_TEMP_PROTECT_LEVEL_BUTT
+} alg_temp_protect_level_enum;
+typedef osal_u16 alg_temp_protect_level_enum_uint16;
 
 /******************************************************************************
   7 STRUCT定义
@@ -88,7 +101,9 @@ typedef osal_u16 alg_temp_protect_event_enum_uint16;
 typedef struct {
     osal_u8   temp_pro_enable : 1; /* 过温保护的使能开关 */
     osal_u8   temp_pro_reduce_pwr_enable : 1; /* 过温保护过程中是否需要降低功率 */
-    osal_u8   rsv : 6;
+    osal_u8   temp_pro_reduce_sch_enable : 1; /* 过温保护中是否需要减少调度 */
+    osal_u8   limit_mcs_retry_enable : 1; /* 过温保护过程中是否需要限制MCS及重传次数 */
+    osal_u8   rsv : 4;
     osal_s8   temp_pro_safe_th; /* 过温保护的恢复安全水线 */
     osal_s16  temp_pro_pa_off_th; /* 过温保护的PA_OFF水线 */
 }hmac_temp_pri_custom_stru;
@@ -105,7 +120,8 @@ typedef struct {
     osal_u8 state;                              /* 当前状态 */
     osal_u8 temp_pro_aggr_size;                 /* 聚合度 */
     osal_u32 pre_set_duty_cyc;                  /* 预设占空比 */
-    osal_u8 schedule_reduce;                  /* 减少一次调度调度开关 */
+    osal_u8 limit_mcs_retry;                    /* 减小功率的使能开关 */
+    osal_u8 schedule_reduce;                    /* 减少一次调度调度开关 */
     osal_u8 reduce_pwr_enable;                  /* 功率开关 */
     oal_bool_enum_uint8 is_pa_off;              /* PA OFF 状态记录 */
     osal_u8 times_th;                           /* 抛事件的间隔次数 */
@@ -119,10 +135,12 @@ typedef struct {
     osal_u8 times_th;                      /* 不同状态下抛事件的间隔次数 */
 
     osal_u8 reduce_pwr_enable;             /* 减小功率的使能开关 */
+    osal_u8 limit_mcs_retry;               /* 减小功率的使能开关 */
     osal_u8 schedule_reduce;               /* 减小device侧缓存队列调度 */
     oal_bool_enum_uint8 is_pa_off;         /* pa_off 记录 */
 
     osal_u8 temp_pro_aggr_size;
+    osal_u8 temp_pro_min_aggr_size;
     osal_s16 ave_temp;                     /* 单周期内温度的平均值 */
     osal_u16 over_th_set;                  /* 命令设置的OVER门限 */
     osal_u32 pre_set_duty_cyc;             /* 预设占空比，千分之几为单位，初始化500 */

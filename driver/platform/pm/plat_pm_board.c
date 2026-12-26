@@ -70,9 +70,9 @@ td_s32 pm_board_is_gpio_level_valid(td_s32 gpio_level)
     return (gpio_level == GPIO_LOWLEVEL) || (gpio_level == GPIO_HIGHLEVEL);
 }
 
-td_void pm_board_power_gpio_deinit(td_void)
-{
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+static td_void pm_board_power_gpio_deinit(td_void)
+{
     if (g_pm_board_info.power_gpio_support && pm_board_is_gpio_idx_valid(g_pm_board_info.power_gpio)) {
 #if defined(CONFIG_GPIO_USING_HI_DRV)
         hi_drv_gpio_write_bit(g_pm_board_info.power_gpio, (GPIO_HIGHLEVEL - g_pm_board_info.power_on_level));
@@ -84,12 +84,12 @@ td_void pm_board_power_gpio_deinit(td_void)
         g_pm_board_info.power_gpio = GPIO_IDX_INVALID;
         g_pm_board_info.power_on_level = POWER_ON_LEVEL_DEFAULT;
     }
-#endif
 }
+#endif
 
+#if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 td_void pm_board_wakeup_gpio_deinit(td_void)
 {
-#if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     if (g_pm_board_info.wkup_gpio_support && pm_board_is_gpio_idx_valid(g_pm_board_info.wkup_gpio_idx)) {
         free_irq(g_pm_board_info.wkup_gpio_irq, &g_pm_board_info);
         gpio_free(g_pm_board_info.wkup_gpio_idx);
@@ -97,8 +97,9 @@ td_void pm_board_wakeup_gpio_deinit(td_void)
         g_pm_board_info.wkup_gpio_idx = GPIO_IDX_INVALID;
         g_pm_board_info.wkup_gpio_irq = GPIO_IRQ_INVALID;
     }
-#endif
 }
+#endif
+
 
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 static irqreturn_t pm_board_wakeup_gpio_irq(td_s32 irq, td_void *dev_id)
@@ -127,41 +128,48 @@ td_void pm_board_wkup_gpio_register(pm_board_cb cb)
     g_pm_board_info.wkup_gpio_cb = cb;
 }
 
-td_s32 pm_board_wakeup_gpio_init(td_void)
-{
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+static td_s32 pm_board_wakeup_gpio_init(td_void)
+{
     td_s32 ret = BOARD_FAIL;
     td_s32 wkup_gpio_idx;
     td_s32 wkup_gpio_trigger;
     td_s32 wkup_gpio_irq_num;
+#ifdef CONFIG_NO_SUPPORT_INI
+    wkup_gpio_idx = CONFIG_INI_WKUP_GPIO;
+    wkup_gpio_trigger = CONFIG_INI_WKUP_GPIO_LEVEL;
+#else
     td_u8 cfg_buff[DOWNLOAD_CHANNEL_LEN] = {0};
 
     // 获取配置的wkup_gpio管脚号
     ret = get_cust_conf_string_etc(INI_MODU_PLAT, "wkup_gpio_idx", cfg_buff, DOWNLOAD_CHANNEL_LEN);
     if (ret != BOARD_SUCC) {
         oal_print_err("board_wakeup_gpio_init::get wkup_gpio_idx fail. \n");
-        goto GET_WKUP_GPIO_FAIL;
+        goto get_wkup_gpio_fail;
     }
     wkup_gpio_idx = oal_strtol(cfg_buff, NULL, NUM_BASE_10);
-    if (!pm_board_is_gpio_idx_valid(wkup_gpio_idx)) {
-        oal_print_err("board_wakeup_gpio_init::get wkup_gpio_idx invalid, value=[%d]. \n", wkup_gpio_idx);
-        goto GET_WKUP_GPIO_FAIL;
-    }
 
     // 获取配置的wkup_gpio电平
     ret = get_cust_conf_string_etc(INI_MODU_PLAT, "wkup_gpio_level", cfg_buff, DOWNLOAD_CHANNEL_LEN);
     if (ret != BOARD_SUCC) {
         oal_print_err("board_wakeup_gpio_init::get wkup_gpio_trigger fail. \n");
-        goto GET_WKUP_GPIO_FAIL;
+        goto get_wkup_gpio_fail;
     }
     wkup_gpio_trigger = oal_strtol(cfg_buff, NULL, NUM_BASE_10);
+#endif
+
     wkup_gpio_trigger = (wkup_gpio_trigger == 0) ? IRQF_TRIGGER_FALLING : IRQF_TRIGGER_RISING;
+
+    if (!pm_board_is_gpio_idx_valid(wkup_gpio_idx)) {
+        oal_print_err("board_wakeup_gpio_init::get wkup_gpio_idx invalid, value=[%d]. \n", wkup_gpio_idx);
+        goto get_wkup_gpio_fail;
+    }
 
     // 配置默认输入
     ret = gpio_request_one(wkup_gpio_idx, GPIOF_IN, PROC_NAME_GPIO_DEVICE_WAKEUP_HOST);
     if (ret != BOARD_SUCC) {
         oal_print_err("board_wakeup_gpio_init::request wkup_gpio_idx fail. \n");
-        goto GET_WKUP_GPIO_FAIL;
+        goto get_wkup_gpio_fail;
     }
 
     // 注册中断
@@ -170,7 +178,7 @@ td_s32 pm_board_wakeup_gpio_init(td_void)
         (void *)(&g_pm_board_info));
     if (ret != BOARD_SUCC) {
         oal_print_err("board_wakeup_gpio_init: request irq fail, ret[%d] \n", ret);
-        goto GET_WKUP_GPIO_FAIL;
+        goto get_wkup_gpio_fail;
     }
 
     g_pm_board_info.wkup_gpio_support = OSAL_TRUE;
@@ -182,38 +190,71 @@ td_s32 pm_board_wakeup_gpio_init(td_void)
 
     return BOARD_SUCC;
 
-GET_WKUP_GPIO_FAIL:
-#endif
+get_wkup_gpio_fail:
+
     g_pm_board_info.wkup_gpio_support = OSAL_FALSE;
     g_pm_board_info.wkup_gpio_idx = GPIO_IDX_INVALID;
     g_pm_board_info.wkup_gpio_irq = GPIO_IRQ_INVALID;
     g_pm_board_info.wkup_gpio_cb = OSAL_NULL;
     return BOARD_SUCC;
 }
+#endif
 
-td_s32 pm_board_power_gpio_init(td_void)
-{
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+static osal_s32 oal_pm_gpio_init(osal_s32 power_gpio_idx, osal_s32 power_on_level)
+{
+    osal_s32 ret;
+    if (!pm_board_is_gpio_idx_valid(power_gpio_idx)) {
+        oal_print_err("board_power_gpio_init::get power_gpio_idx invalid, value=[%d]. \n", power_gpio_idx);
+        return BOARD_FAIL;
+    }
+
+    // 配置默认输出, 初始配为输出+工作电平
+#if defined(CONFIG_GPIO_USING_HI_DRV)
+    ret = hi_drv_gpio_set_dir_bit(power_gpio_idx, 0);
+    if (ret != BOARD_SUCC) {
+        oal_print_err("board_power_gpio_init::hi_drv set gpio dir fail. \n");
+        return BOARD_FAIL;
+    }
+    ret = hi_drv_gpio_write_bit(power_gpio_idx, power_on_level);
+    if (ret != BOARD_SUCC) {
+        oal_print_err("board_power_gpio_init::hi_drv set gpio level fail. \n");
+        return BOARD_FAIL;
+    }
+#else
+    ret = gpio_request_one(power_gpio_idx,
+                           ((power_on_level != GPIO_LOWLEVEL) ? GPIOF_OUT_INIT_HIGH : GPIOF_OUT_INIT_LOW),
+                           PROC_NAME_GPIO_POWER_ON);
+    if (ret != BOARD_SUCC) {
+        oal_print_err("request power_gpio fail, but still use power on gpio. \n");
+    }
+#endif
+    return BOARD_SUCC;
+}
+#endif
+
+#if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+static td_s32 pm_board_power_gpio_init(td_void)
+{
     osal_s32 ret = BOARD_FAIL;
     osal_s32 power_gpio_idx;
     osal_s32 power_on_level;
+#ifdef CONFIG_NO_SUPPORT_INI
+    power_gpio_idx = CONFIG_INI_POWER_GPIO;
+    power_on_level = CONFIG_INI_POWER_ON_GPIO_LEVEL;
+#else
     osal_u8 cfg_buff[DOWNLOAD_CHANNEL_LEN] = {0};
 
     // 获取配置的power_gpio管脚号
     ret = get_cust_conf_string_etc(INI_MODU_PLAT, "power_gpio_idx", cfg_buff, DOWNLOAD_CHANNEL_LEN);
     if (ret != BOARD_SUCC) {
         oal_print_err("board_power_gpio_init::get power_gpio_idx fail. \n");
-        goto GET_POWER_GPIO_FAIL;
+        goto get_power_gpio_fail;
     }
     power_gpio_idx = oal_strtol(cfg_buff, NULL, NUM_BASE_10);
-    if (!pm_board_is_gpio_idx_valid(power_gpio_idx)) {
-        if (power_gpio_idx == -1) {
-            oal_print_warning("board_power_gpio_init::power_gpio disabled (idx=-1), assuming device always powered. \n");
-            g_pm_board_info.power_gpio = -1;
-            return BOARD_SUCC;  /* Skip power GPIO control for always-on IoT camera */
-        }
-        oal_print_err("board_power_gpio_init::get power_gpio_idx invalid, value=[%d]. \n", power_gpio_idx);
-        goto GET_POWER_GPIO_FAIL;
+    if (power_gpio_idx == GPIO_IDX_INVALID) {
+        oal_print_warning("board_power_gpio_init::power_gpio disabled (idx=-1), assuming device always powered. \n");
+        goto get_power_gpio_fail;
     }
 
     // 获取配置的power_gpio工作电平, 默认为高电平
@@ -229,49 +270,18 @@ td_s32 pm_board_power_gpio_init(td_void)
             power_on_level = POWER_ON_LEVEL_DEFAULT;
         }
     }
-
-    // 配置默认输出, 初始配为输出+工作电平
-#if defined(CONFIG_GPIO_USING_HI_DRV)
-    ret = hi_drv_gpio_set_dir_bit(power_gpio_idx, 0);
-    if (ret != BOARD_SUCC) {
-        oal_print_err("board_power_gpio_init::hi_drv set gpio dir fail. \n");
-        goto GET_POWER_GPIO_FAIL;
-    }
-    ret = hi_drv_gpio_write_bit(power_gpio_idx, power_on_level);
-    if (ret != BOARD_SUCC) {
-        oal_print_err("board_power_gpio_init::hi_drv set gpio level fail. \n");
-        goto GET_POWER_GPIO_FAIL;
-    }
-#else
-    ret = gpio_request_one(power_gpio_idx,
-                           ((power_on_level != GPIO_LOWLEVEL) ? GPIOF_OUT_INIT_HIGH : GPIOF_OUT_INIT_LOW),
-                           PROC_NAME_GPIO_POWER_ON);
-    if (ret != BOARD_SUCC) {
-        oal_print_warning("board_power_gpio_init::request power_gpio fail, trying alternatives. \n");
-
-        /* Try to free the GPIO first in case it's stuck */
-        gpio_free(power_gpio_idx);
-        osal_mdelay(10);  /* Small delay */
-
-        /* Try to request again */
-        ret = gpio_request_one(power_gpio_idx,
-                               ((power_on_level != GPIO_LOWLEVEL) ? GPIOF_OUT_INIT_HIGH : GPIOF_OUT_INIT_LOW),
-                               PROC_NAME_GPIO_POWER_ON);
-        if (ret != BOARD_SUCC) {
-            /* GPIO might already be exported, try to set direction and value directly */
-            ret = gpio_direction_output(power_gpio_idx, power_on_level);
-            if (ret != BOARD_SUCC) {
-                oal_print_warning("board_power_gpio_init::direct gpio control also failed, assuming device is powered. \n");
-                /* For always-on IoT camera, assume device is already powered and continue */
-                ret = BOARD_SUCC;
-            } else {
-                oal_print_warning("board_power_gpio_init::using existing GPIO export. \n");
-            }
-        } else {
-            oal_print_warning("board_power_gpio_init::GPIO request succeeded on retry. \n");
-        }
-    }
 #endif
+
+#if defined(CONFIG_GPIO_ADAPTIVE_POWER_ON_LEVEL) && (CONFIG_GPIO_ADAPTIVE_POWER_ON_LEVEL != 0)
+    // 需要保证加载平台驱动前gpio电平为工作电平, 此处自适应读取电平值作为工作电平
+    power_on_level = gpio_get_value(power_gpio_idx);
+    oal_print_warning("get adaptive power_on_level=[%d]! \n", power_on_level);
+#endif
+
+    ret = oal_pm_gpio_init(power_gpio_idx, power_on_level);
+    if (ret != BOARD_SUCC) {
+        goto get_power_gpio_fail;
+    }
 
     // 可能通过初始电平拉高GPIO, 保持50ms稳定电平
     osal_mdelay(GPIO_DELAY_MS);
@@ -284,13 +294,13 @@ td_s32 pm_board_power_gpio_init(td_void)
 
     return BOARD_SUCC;
 
-GET_POWER_GPIO_FAIL:
-#endif
+get_power_gpio_fail:
     g_pm_board_info.power_gpio_support = OSAL_FALSE;
     g_pm_board_info.power_gpio = GPIO_IDX_INVALID;
     g_pm_board_info.power_on_level = POWER_ON_LEVEL_DEFAULT;
     return BOARD_SUCC;
 }
+#endif
 
 #if defined(CONFIG_HCC_SUPPORT_UART) && defined(CONFIG_PLAT_UART_IO_CFG)
 td_s32 g_uartcfg_gpio_idx = 0;
@@ -337,7 +347,6 @@ td_s32 uart_io_cfg_gpio_get(td_s32 *uart_cfg_gpio, td_s32 *uart_cfg_gpio_level)
     return BOARD_SUCC;
 }
 
-#ifdef CONFIG_SUPPORT_CHANGE_UART_MUX_BY_REG
 static td_s32 uart_io_cfg_gpio_init(td_void)
 {
     td_s32 ret;
@@ -354,20 +363,20 @@ static td_s32 uart_io_cfg_gpio_init(td_void)
     }
     return BOARD_SUCC;
 }
-#else
-static td_s32 uart_io_cfg_gpio_init(td_void)
+
+#ifndef CONFIG_SUPPORT_CHANGE_UART_MUX_BY_REG
+static td_s32 uart_pinmux_cfg_init_by_dts(td_void)
 {
     td_s32 ret;
-    unsigned long gpio_flags;
+    td_u32 sle0_pwron_gpio;
+
     struct device_node *np = NULL;
     struct platform_device *pdev = NULL;
     struct pinctrl_state *uart_state0 = NULL;
     struct pinctrl_state *uart_state1 = NULL;
     huart0_pinctrl* cur_pinctrl = &g_uartio_cfg_gpio_ctrl;
     (void)memset_s(cur_pinctrl, sizeof(huart0_pinctrl), 0, sizeof(huart0_pinctrl));
-    if (uart_io_cfg_gpio_get(&g_uartcfg_gpio_idx, &g_uartcfg_gpio_level) != BOARD_SUCC) {
-        return BOARD_FAIL;
-    }
+
     // 获取设备节点
     np = of_find_compatible_node(NULL, NULL, "ws73");
     if (np == NULL) {
@@ -378,6 +387,13 @@ static td_s32 uart_io_cfg_gpio_init(td_void)
     if (pdev == NULL) {
         oal_print_err("find ws73 dev fail!\n");
         return BOARD_FAIL;
+    }
+
+    ret = of_property_read_u32(np, "sle0_pwron", &sle0_pwron_gpio);
+    if (ret == 0) {
+        g_pm_board_info.power_gpio = sle0_pwron_gpio;
+    } else {
+        oal_print_err("of_property_read_u32 sle0_pwron fail!\n");
     }
 
     // 获取pinctrl信息
@@ -398,18 +414,12 @@ static td_s32 uart_io_cfg_gpio_init(td_void)
         goto GET_STATE_FAIL;
     }
     cur_pinctrl->uart_state = uart_state1;
-    // 注册GPIO
-    gpio_flags = (g_uartcfg_gpio_level == 0) ? GPIOF_OUT_INIT_LOW : GPIOF_OUT_INIT_HIGH;
-    ret = gpio_request_one(g_uartcfg_gpio_idx, gpio_flags, PROC_NAME_GPIO_DEVICE_UART);
-    if (ret != EOK) {
-        oal_print_err("ws73_uart_gpio request: set gpio[%d] init fail, ret=[%d] \n", g_uartcfg_gpio_idx, ret);
-        goto GET_STATE_FAIL;
-    }
+
     return BOARD_SUCC;
 
 GET_STATE_FAIL:
     devm_pinctrl_put(cur_pinctrl->pinctrl);
-    memset_s(cur_pinctrl, sizeof(cur_pinctrl), 0, sizeof(cur_pinctrl));
+    (void)memset_s(cur_pinctrl, sizeof(huart0_pinctrl), 0, sizeof(huart0_pinctrl));
     return BOARD_FAIL;
 }
 #endif
@@ -514,13 +524,16 @@ td_s32 gpio_state_change_cfg2uart(void)
 
 td_s32 pm_board_gpio_init(struct platform_device *pdev)
 {
+#if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     pm_board_power_gpio_init();
     pm_board_wakeup_gpio_init();
+#endif
 #if defined(CONFIG_HCC_SUPPORT_UART) && defined(CONFIG_PLAT_UART_IO_CFG)
     uart_io_cfg_gpio_init();
-#ifdef CONFIG_SUPPORT_CHANGE_UART_MUX_BY_REG
-    gpio_state_change_uart2cfg();
+#ifndef CONFIG_SUPPORT_CHANGE_UART_MUX_BY_REG
+    uart_pinmux_cfg_init_by_dts();
 #endif
+    gpio_state_change_uart2cfg();
 #endif
     return BOARD_SUCC;
 }
@@ -530,8 +543,10 @@ td_s32 pm_board_gpio_deinit(td_void)
 #if defined(CONFIG_HCC_SUPPORT_UART) && defined(CONFIG_PLAT_UART_IO_CFG)
     uart_io_cfg_gpio_deinit();
 #endif
+#if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     pm_board_wakeup_gpio_deinit();
     pm_board_power_gpio_deinit();
+#endif
 
     return BOARD_SUCC;
 }
@@ -543,11 +558,6 @@ td_s32 pm_board_is_support_wkup_gpio(td_void)
 }
 EXPORT_SYMBOL(pm_board_is_support_wkup_gpio);
 #endif
-
-td_s32 pm_board_irq_init(td_void)
-{
-    return BOARD_SUCC;
-}
 
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 td_s32 pm_board_host_wakeup_dev_set(td_s32 value)
@@ -610,21 +620,12 @@ static osal_s32 pm_board_probe(struct platform_device *pdev)
         goto err_init;
     }
 
-    ret = pm_board_irq_init();
-    if (ret != BOARD_SUCC) {
-        goto err_gpio_source;
-    }
-
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     g_pm_board_probe_ret = BOARD_SUCC;
     complete(&g_pm_board_driver_complete);
 #endif
 
     return BOARD_SUCC;
-
-err_gpio_source:
-    oal_print_err("hh503_board_probe::fail, call board_gpio_deinit() \n");
-    pm_board_gpio_deinit();
 
 err_init:
     g_pm_board_probe_ret = BOARD_FAIL;

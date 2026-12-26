@@ -113,6 +113,11 @@ OSAL_STATIC osal_u32 g_frw_priority[FRW_THREAD_ID_NUM] = {
     [FRW_THREAD_ID_TXDATA] = FRW_TXDATA_TASK_PRIORITY
 };
 
+OSAL_STATIC osal_u8 g_frw_schedule_method[FRW_THREAD_ID_NUM] = {
+    [FRW_THREAD_ID_MSG] = FRW_MSG_TASK_SCHEDULE_METHOD,
+    [FRW_THREAD_ID_TXDATA] = FRW_TXDATA_TASK_SCHEDULE_METHOD
+};
+
 OSAL_STATIC frw_thread_ctrl g_frw_thread_ctrl;
 
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
@@ -182,7 +187,6 @@ static WIFI_HMAC_TCM_TEXT frw_msg_node* frw_alloc_node_mem(osal_u16 msg_id, osal
     frw_msg_node *node = OSAL_NULL;
     node = (frw_msg_node*)osal_kmalloc(sizeof(frw_msg_node), OSAL_GFP_ATOMIC);
     if (node == OSAL_NULL) {
-        oam_error_log2(vap_id, OAM_SF_FRW, "frw_host_alloc_msg_node: alloc failed. msg_id %d sync %d", msg_id, sync);
         return node;
     }
     memset_s(node, sizeof(frw_msg_node), 0, sizeof(frw_msg_node));
@@ -193,12 +197,7 @@ static WIFI_HMAC_TCM_TEXT frw_msg_node* frw_alloc_node_mem(osal_u16 msg_id, osal
         node = OSAL_NULL;
         return node;
     }
-    if (osal_adapt_atomic_init(&node->wait_fail) != OSAL_SUCCESS) {
-        osal_adapt_wait_destroy(&node->wait_q);
-        osal_kfree(node);
-        node = OSAL_NULL;
-        return node;
-    }
+    osal_adapt_atomic_init(&node->wait_fail);
     node->wait_cond_thread = OSAL_FALSE;
     node->msg_id = msg_id;
     node->vap_id = vap_id;
@@ -230,7 +229,6 @@ WIFI_HMAC_TCM_TEXT OSAL_STATIC frw_msg_node *frw_host_alloc_msg_node(frw_msg *ms
 
     data = osal_kmalloc(msg->data_len + msg->rsp_buf_len, OSAL_GFP_ATOMIC);
     if (data == OSAL_NULL) {
-        oam_error_log2(vap_id, OAM_SF_FRW, "frw_host_alloc_msg_node: alloc failed. msg_id %d sync %d", msg_id, sync);
         osal_adapt_wait_destroy(&node->wait_q);
         osal_adapt_atomic_destroy(&node->wait_fail);
         osal_kfree(node);
@@ -344,7 +342,7 @@ osal_s32 frw_msg_check_frw_deadlock(osal_s32 msg_id)
     frw_thread *th = &tc->frw_threads[FRW_THREAD_ID_MSG];
 
     if (th->pid == osal_adapt_get_current_tid()) {
-        wifi_printf("\n U want crash the frw, u r a terrorist! msg[%d] frw_pid[%d]\n", msg_id, th->pid);
+        wifi_printf("\n U want crash the frw, u r a terrorist! msg[%d] frw_pid[%d]\n", msg_id, (osal_u32)th->pid);
         return OAL_ERR_CODE_THREAD_DEADLOCK;
     }
     return OAL_SUCC;
@@ -355,7 +353,7 @@ osal_s32 frw_msg_check_hcc_deadlock(osal_s32 msg_id)
 #ifndef _PRE_WLAN_FEATURE_CENTRALIZE
     frw_thread_ctrl *tc = frw_get_thread_ctrl();
     if (tc->hcc_pid == osal_adapt_get_current_tid()) {
-        wifi_printf("\n U want crash the frw, u r a terrorist! msg[%d] hcc_pid[%d]\n", msg_id, tc->hcc_pid);
+        wifi_printf("\n U want crash the frw, u r a terrorist! msg[%d] hcc_pid[%d]\n", msg_id, (osal_u32)tc->hcc_pid);
         return OAL_ERR_CODE_THREAD_DEADLOCK;
     }
 #else
@@ -415,7 +413,7 @@ OSAL_STATIC osal_void frw_free_fail_sync_node(frw_thread *th, frw_thread_que *qu
         frw_host_free_msg_node(node);
     }
     /* 线程已退出，同步消息队列为空，释放队列锁 */
-    if (th->status == FRW_THREAD_EXIT && is_empty == OSAL_TRUE && que->lock.lock != OSAL_NULL) {
+    if (th->status == FRW_THREAD_EXIT && is_empty == OSAL_TRUE) {
         osal_spin_lock_destroy(&(que->lock));
     }
 }
@@ -740,7 +738,7 @@ OSAL_STATIC osal_s32 frw_queue_clear(frw_thread *th)
             frw_msg_queue_lock(cur_que);
             is_empty = osal_list_empty(que_list);
             frw_msg_queue_unlock(cur_que);
-            if (is_empty == OSAL_TRUE && cur_que->lock.lock != OSAL_NULL) {
+            if (is_empty == OSAL_TRUE) {
                 osal_spin_lock_destroy(&(cur_que->lock));
             }
             continue;
@@ -776,6 +774,17 @@ WIFI_HMAC_TCM_TEXT osal_bool frw_check_data_thread_exit(osal_void)
     return (g_frw_thread_ctrl.frw_threads[FRW_THREAD_ID_TXDATA].status == FRW_THREAD_EXIT);
 }
 
+WIFI_HMAC_TCM_TEXT OSAL_STATIC osal_void frw_task_set_priority(frw_thread *th)
+{
+    if (g_frw_schedule_method[th->id] == FRW_SCHEDULE_OTHER) {
+#ifdef _PRE_SUPPORT_SCHED_KWORKER
+        set_user_nice(current, g_frw_priority[th->id]);
+#endif
+    } else {
+        osal_adapt_kthread_set_priority(th->thread, g_frw_priority[th->id]);
+    }
+}
+
 WIFI_HMAC_TCM_TEXT OSAL_STATIC osal_s32 frw_task_process(osal_void *data)
 {
     frw_thread *th = (frw_thread *)data;
@@ -783,7 +792,7 @@ WIFI_HMAC_TCM_TEXT OSAL_STATIC osal_s32 frw_task_process(osal_void *data)
     osal_u32 n;
 
     th->pid = osal_adapt_get_current_tid();
-    osal_adapt_kthread_set_priority(th->thread, g_frw_priority[th->id]);
+    frw_task_set_priority(th);
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     osal_kthread_set_affinity(th->thread, OSAL_CPU_3);
 #endif
@@ -846,7 +855,9 @@ OSAL_STATIC osal_task *frw_thread_create(osal_kthread_handler handler, osal_u32 
         return NULL;
     }
 
+#ifndef _PRE_SUPPORT_SCHED_KWORKER
     osal_adapt_kthread_set_priority(thread, g_frw_priority[id]);
+#endif
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     osal_kthread_set_affinity(thread, OSAL_CPU_3);
 #endif

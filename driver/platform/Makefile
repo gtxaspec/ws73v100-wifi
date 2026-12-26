@@ -43,10 +43,8 @@ src-list += $(hcc-src-list)
 
 SRC_INCLUDES += -I$(DFX_DIR)/include
 
-src-list += $(REL_ALGORITHM_DIR)/crc/
-
+all-src += $(REL_ZDIAG_ADAPT_DIR)/hcc_diag_log.c
 ifeq ($(WSCFG_PLAT_DIAG_LOG_OUT), y)
-PLAT_DEBUG_CFLAGS = -DCONFIG_PLAT_SUPPORT_OAL_PRINT
 all-src += $(REL_DFX_DIR)/zdiag/zdiag_adapt_layer.c
 all-src += $(REL_DFX_DIR)/zdiag/zdiag_channel.c
 all-src += $(REL_DFX_DIR)/zdiag/zdiag_cmd_dst.c
@@ -59,6 +57,8 @@ all-src += $(REL_DFX_DIR)/zdiag/zdiag_pkt.c
 all-src += $(REL_DFX_DIR)/zdiag/zdiag_pkt_router.c
 all-src += $(REL_DFX_DIR)/zdiag/zdiag_rx_api.c
 all-src += $(REL_DFX_DIR)/zdiag/zdiag_tx.c
+
+src-list += $(REL_ALGORITHM_DIR)/crc/
 
 src-list += $(REL_DFX_ZDIAG_ROMABLE_DIR)
 
@@ -86,7 +86,6 @@ SRC_INCLUDES += -I$(ZDIAG_DIR)/zdiag_cmd_shell/include
 src-list += $(REL_ZDIAG_DIR)/zdiag_sample/
 SRC_INCLUDES += -I$(ZDIAG_DIR)/zdiag_sample
 
-all-src += $(REL_ZDIAG_ADAPT_DIR)/hcc_diag_log.c
 all-src += $(REL_ZDIAG_ADAPT_DIR)/zdiag_adapt_os.c
 ifeq ($(CONFIG_DFX_SUPPORT_SYSFS),y)
 all-src += $(REL_ZDIAG_ADAPT_DIR)/zdiag_lib_dbg.c
@@ -105,6 +104,8 @@ all-src += $(REL_ZDIAG_ADAPT_DIR)/zdiag_local_log.c
 endif
 all-src += $(REL_ZDIAG_ADAPT_DIR)/zdiag_log_adapt.c
 all-src += $(REL_ZDIAG_ADAPT_DIR)/zdiag_tx_proc.c
+all-src += $(REL_DIAG_DIR)/diag_queue.c
+
 ifeq ($(CONFIG_DFX_SUPPORT_SHELL_PROC), y)
 all-src += $(REL_ZDIAG_ADAPT_DIR)/zdiag_shell_proc.c
 endif
@@ -148,36 +149,39 @@ SRC_INCLUDES += -I$(DIAG_DIR)
 SRC_INCLUDES += -I$(EXCE_DIR)
 SRC_INCLUDES += -I$(FIRMWARE_DOWNLOAD_DIR)
 
-
-all-src += $(REL_DRV_DIR)/oal/oal_main.c
 all-src += $(REL_DRV_DIR)/oal/oal_kernel_file.c
 all-src += $(REL_DRV_DIR)/oal/oal_schedule.c
 
-all-src += $(REL_OSAL_DIR)/linux/osal_addr.c
-all-src += $(REL_OSAL_DIR)/linux/osal_atomic.c
-all-src += $(REL_OSAL_DIR)/linux/osal_cache.c
-all-src += $(REL_OSAL_DIR)/linux/osal_interrupt.c
-all-src += $(REL_OSAL_DIR)/linux/osal_mutex.c
-all-src += $(REL_OSAL_DIR)/linux/osal_semaphore.c
-all-src += $(REL_OSAL_DIR)/linux/osal_string.c
 all-src += $(REL_OSAL_DIR)/linux/osal_timer.c
-all-src += $(REL_OSAL_DIR)/linux/osal_debug.c
-all-src += $(REL_OSAL_DIR)/linux/osal_spinlock.c
 all-src += $(REL_OSAL_DIR)/linux/osal_wait.c
 all-src += $(REL_OSAL_DIR)/linux/osal_task.c
-all-src += $(REL_OSAL_DIR)/linux/osal_workqueue.c
 all-src += $(REL_OSAL_DIR)/linux/osal_fileops.c
 
 # #src-list += osal_adapt/
-all-src += $(REL_OSAL_ADAPT_DIR)/osal_adapt_atomic.c
 all-src += $(REL_OSAL_ADAPT_DIR)/osal_adapt_event.c
-all-src += $(REL_OSAL_ADAPT_DIR)/osal_adapt_task.c
 all-src += $(REL_OSAL_ADAPT_DIR)/osal_adapt_timer.c
+
+all-src += $(REL_CFG_DIR)/customize_bsle.c
+
+ifneq ($(PLAT_LITE_EXTREME), y)
+PLAT_DEBUG_CFLAGS = -DCONFIG_PLAT_SUPPORT_OAL_PRINT
+all-src += $(REL_OSAL_DIR)/linux/osal_addr.c
+all-src += $(REL_OSAL_DIR)/linux/osal_cache.c
+all-src += $(REL_OSAL_DIR)/linux/osal_interrupt.c
+all-src += $(REL_OSAL_DIR)/linux/osal_atomic.c
+all-src += $(REL_OSAL_ADAPT_DIR)/osal_adapt_atomic.c
+all-src += $(REL_OSAL_DIR)/linux/osal_mutex.c
+all-src += $(REL_OSAL_DIR)/linux/osal_semaphore.c
+all-src += $(REL_OSAL_DIR)/linux/osal_spinlock.c
+all-src += $(REL_OSAL_DIR)/linux/osal_string.c
+all-src += $(REL_OSAL_DIR)/linux/osal_workqueue.c
 all-src += $(REL_OSAL_ADAPT_DIR)/osal_adapt_string.c
-
-all-src += $(REL_DIAG_DIR)/diag_queue.c
-
-src-list += $(REL_CFG_DIR)/
+all-src += $(REL_OSAL_DIR)/linux/osal_debug.c
+all-src += $(REL_OSAL_ADAPT_DIR)/osal_adapt_task.c
+all-src += $(REL_DRV_DIR)/oal/oal_main.c
+all-src += $(REL_CFG_DIR)/customize_wifi.c
+all-src += $(REL_CFG_DIR)/ini.c
+endif
 
 all-src += $(REL_FIRMWARE_DOWNLOAD_DIR)/plat_firmware.c
 all-src += $(REL_PM_DIR)/plat_pm.c
@@ -185,6 +189,7 @@ all-src += $(REL_PM_DIR)/plat_pm_wlan.c
 all-src += $(REL_PM_DIR)/plat_cali.c
 all-src += $(REL_PM_DIR)/plat_pm_board.c
 all-src += $(REL_PM_DIR)/plat_pm_board_ws73.c
+
 ifeq ($(WSCFG_BUS_UART),y)
 all-src += $(REL_FIRMWARE_DOWNLOAD_DIR)/plat_firmware_uart.c
 endif
@@ -205,7 +210,7 @@ all-src += $(REL_DRV_DIR)/plat_hcc_adapt/plat_hcc_srv.c
 all-src += $(REL_DRV_DIR)/host_efuse/efuse_opt.c
 all-src += $(REL_DRV_DIR)/mac_addr/mac_addr.c
 
-
+ifneq ($(CONFIG_NO_SECUREC),y)
 all-src += $(REL_LIBC_SEC_DIR)/src/memcpy_s.c
 all-src += $(REL_LIBC_SEC_DIR)/src/memset_s.c
 all-src += $(REL_LIBC_SEC_DIR)/src/snprintf_s.c
@@ -223,7 +228,7 @@ all-src += $(REL_LIBC_SEC_DIR)/src/secureinput_a.c
 all-src += $(REL_LIBC_SEC_DIR)/src/securecutil.c
 all-src += $(REL_LIBC_SEC_DIR)/src/sscanf_s.c
 all-src += $(REL_LIBC_SEC_DIR)/src/vsscanf_s.c
-
+endif
 
 ############### Add src end #####################
 
@@ -299,7 +304,7 @@ EXTRA_CFLAGS += $(COPTS) $(KBUILD_CFLAGS)
 EXTRA_CFLAGS += $(HCC_EXTRA_CFLAGS)
 
 # CleanCode Build Option
-EXTRA_CFLAGS += -Os
+EXTRA_CFLAGS += -Werror -Os
 
 ifeq ($(BOARD_ASIC),y)
 EXTRA_CFLAGS += -DCHIP_ASIC=1
@@ -320,7 +325,11 @@ endif
 
 EXTRA_CFLAGS += -DCONFIG_PLAT_TRNG_TRIG_RPT
 
+ifeq ($(WIFI_FORWARD_LAYER), y)
+EXTRA_CFLAGS += -Wuninitialized -Wempty-body
+else
 EXTRA_CFLAGS += -Wuninitialized -Wempty-body -Wtype-limits
+endif
 
 EXTRA_CFLAGS +=-DBOARD_DEFAULT=0 -DBOARD_DEFAULT_K4=1 -DBOARD_SHAOLINAXE=2
 

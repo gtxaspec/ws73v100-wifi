@@ -121,7 +121,7 @@ td_s32 hcc_bus_call_rx_message(hcc_bus *bus, hcc_rx_msg_type msg)
     bus->last_msg = msg;
 
     if (bus->msg[msg].msg_rx != TD_NULL) {
-        ret = bus->msg[msg].msg_rx(bus->msg[msg].data);
+        ret = (td_s32)bus->msg[msg].msg_rx(bus->msg[msg].data);
     } else {
         hcc_printf_null("msg not registered, msg -%d\r\n", msg);
     }

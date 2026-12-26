@@ -29,8 +29,10 @@ static hmac_psd_enable_timer g_psd_enable_timer = {0};
 static osal_u32 hmac_psd_enable_callback(osal_void *hmac_vap_arg);
 static osal_u8 g_psd_switch = 0;
 
+#ifndef _PRE_WLAN_FEATURE_WS73
 typedef osal_void (*psd_enable_callback)(osal_u16 cmd_id, osal_void* cmd_param, osal_u16 cmd_param_size,
     DIAG_OPTION *option);
+#endif
 osal_void uapi_zdiag_psd_enable_register(psd_enable_callback cb);
 osal_void uapi_zdiag_psd_enable_unregister(void);
 #ifndef _PRE_WLAN_FEATURE_WS73
@@ -142,21 +144,24 @@ osal_s32 hmac_config_psd_data_report(hmac_vap_stru *hmac_vap, frw_msg *msg)
 {
     osal_s8 *psd_data = (osal_s8 *)msg->data;
     DIAG_OPTION option = {0};
-    osal_s32 ret;
+    osal_s32 ret = 0;
 
     unref_param(hmac_vap);
+    unref_param(ret);
 #ifndef _PRE_WLAN_FEATURE_WS73
     uapi_diag_report_packet(DIAG_CMD_ID_PSD_REPORT, &option, (osal_u8 *)psd_data, PSD_DATA_LEN, TD_TRUE);
 #else
     zdiag_report_packet(DIAG_CMD_ID_PSD_REPORT, &option, (osal_u8 *)psd_data, PSD_DATA_LEN, TD_TRUE);
 #endif
-
+    /* los在上报给HSO后还要上报给Service API */
+#if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) \
+    && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
     ret = frw_asyn_host_post_msg(WLAN_MSG_H2W_RX_PSD, FRW_POST_PRI_LOW, hmac_vap->vap_id, msg);
     if (ret != OAL_SUCC) {
         oam_warning_log1(0, OAM_SF_ANY, "hmac_config_psd_data_report err ret[%d]", ret);
         return ret;
     }
-
+#endif
     return OAL_SUCC;
 }
 
@@ -183,7 +188,11 @@ OSAL_STATIC osal_void hmac_psd_diag_enable_callback(osal_u16 cmd_id, osal_void* 
         first_get_ifname = 0;
         (void)memset_s(ifname, sizeof(ifname), 0, sizeof(ifname));
         (void)memset_s(name, sizeof(name), 0, sizeof(name));
+#ifdef _PRE_WLAN_NO_SUPPORT_INI
+        ret = strcpy_s(ifname, OAL_IF_NAME_SIZE, "wlan0");
+#else
         ret = get_cust_conf_string_etc(INI_MODU_WIFI, "wlan_ifname0", ifname, sizeof(ifname));
+#endif
         if ((ret != INI_SUCC) || (osal_strlen(ifname) == 0) ||
             (memcpy_s(name, sizeof(name), ifname, osal_strlen(ifname)) != EOK)) {
             oam_warning_log2(0, 0, "{hmac_psd_diag_enable_callback:find ifname0 fail %d %d}", ret, osal_strlen(ifname));

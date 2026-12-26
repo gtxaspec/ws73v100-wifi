@@ -23,7 +23,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_HOST_HMAC_ALG_NOTIFY_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 /*****************************************************************************
   2 全局变量定义
@@ -1060,6 +1060,46 @@ osal_u32 hmac_scan_param_sync(const mac_scan_req_stru *scan_req_params)
     return g_hmac_algorithm_main->scan_param_func(scan_req_params);
 }
 
+#ifdef _PRE_WLAN_INFO_REPORT
+/*****************************************************************************
+ 函 数 名  : hmac_alg_register_get_intf_info_notify
+ 功能描述  : 注册干扰信息获取
+*****************************************************************************/
+osal_u32 hmac_alg_register_get_intf_info_notify(p_alg_get_intf_info_func func)
+{
+    g_hmac_algorithm_main->get_intf_info_func = func;
+
+    return OAL_SUCC;
+}
+
+/*****************************************************************************
+ 函 数 名  : hmac_alg_unregister_get_intf_info_notify
+ 功能描述  : 去注册干扰信息获取
+*****************************************************************************/
+osal_u32 hmac_alg_unregister_get_intf_info_notify(osal_void)
+{
+    g_hmac_algorithm_main->get_intf_info_func = OSAL_NULL;
+
+    return OAL_SUCC;
+}
+
+/*****************************************************************************
+ 函 数 名  : hmac_alg_get_intf_info
+ 功能描述  : 干扰信息获取
+*****************************************************************************/
+osal_u32 hmac_alg_get_intf_info(hal_alg_intf_det_mode_enum_uint8 *adjch_intf_type,
+    oal_bool_enum_uint8 *coch_intf_type, osal_s8 *intf_det_avg_rssi_20)
+{
+    if (osal_unlikely(g_hmac_algorithm_main->get_intf_info_func == OSAL_NULL)) {
+        return OAL_ERR_CODE_PTR_NULL;
+    }
+
+    g_hmac_algorithm_main->get_intf_info_func(adjch_intf_type, coch_intf_type, intf_det_avg_rssi_20);
+
+    return OAL_SUCC;
+}
+#endif
+
 /*****************************************************************************
  函 数 名  : hmac_alg_register_scan_ch_complete_notify
  功能描述  : 注册扫描参数同步到dmac
@@ -1249,6 +1289,32 @@ WIFI_HMAC_TCM_TEXT osal_void *hmac_alg_get_algorithm_main(osal_void)
 {
     return (osal_void *)g_hmac_algorithm_main;
 }
+
+#ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT_ACTION
+osal_u32 hmac_alg_register_temp_protect_notify_func(p_alg_temp_protect_notify_func func)
+{
+    g_hmac_algorithm_main->alg_temp_protect_notify_func = func;
+    return OAL_SUCC;
+}
+
+osal_u32 hmac_alg_unregister_temp_protect_notify_func(osal_void)
+{
+    g_hmac_algorithm_main->alg_temp_protect_notify_func = OSAL_NULL;
+    return OAL_SUCC;
+}
+
+osal_void hmac_alg_temp_protect_notify(osal_s16 ave_temp, osal_u8 state)
+{
+    hmac_alg_stru *alg_stru = (hmac_alg_stru *)hmac_alg_get_algorithm_main();
+
+    /* 检查钩子函数是否注册 */
+    if (alg_stru->alg_temp_protect_notify_func != OSAL_NULL) {
+        alg_stru->alg_temp_protect_notify_func(ave_temp, state);
+    }
+
+    return;
+}
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus

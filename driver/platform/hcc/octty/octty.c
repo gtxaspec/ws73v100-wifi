@@ -72,35 +72,35 @@ static inline void close_uart(void)
  */
 static int set_baud_rate(unsigned char flow_ctrl)
 {
-    struct termios hisi;
+    struct termios baud;
 
     OCTTY_DBG(" %s", __func__);
 
     tcflush(g_uart_fd, TCIOFLUSH);
 
     /* Get the attributes of UART */
-    if (tcgetattr(g_uart_fd, &hisi) < 0) {
+    if (tcgetattr(g_uart_fd, &baud) < 0) {
         OCTTY_ERR(" Can't get port settings;errno:%s", strerror(errno));
         return -1;
     }
 
     /* Change the UART attributes before setting the default baud rate */
-    cfmakeraw(&hisi);
+    cfmakeraw(&baud);
 
-    hisi.c_cflag |= CLOCAL;
+    baud.c_cflag |= CLOCAL;
     if (flow_ctrl) {
-        hisi.c_cflag |= CRTSCTS;
+        baud.c_cflag |= CRTSCTS;
     } else {
-        hisi.c_cflag &= ~CRTSCTS;
+        baud.c_cflag &= ~CRTSCTS;
     }
 
     /* Set the attributes of UART after making the above changes */
-    tcsetattr(g_uart_fd, TCSANOW, &hisi);
+    tcsetattr(g_uart_fd, TCSANOW, &baud);
 
     /* Set the actual default baud rate */
-    cfsetospeed(&hisi, B115200);
-    cfsetispeed(&hisi, B115200);
-    tcsetattr(g_uart_fd, TCSANOW, &hisi);
+    cfsetospeed(&baud, B115200);
+    cfsetispeed(&baud, B115200);
+    tcsetattr(g_uart_fd, TCSANOW, &baud);
 
     tcflush(g_uart_fd, TCIOFLUSH);
     OCTTY_DBG(" set_baud_rate() done");
@@ -116,13 +116,13 @@ static int set_baud_rate(unsigned char flow_ctrl)
  */
 static int change_baud_rate(int second_baud_rate, unsigned char flow_ctrl)
 {
-    struct termios hisi;
-    struct termios2 hisi2;
+    struct termios baud;
+    struct termios2 baud2;
 
     OCTTY_DBG(" %s", __func__);
 
     /* Get the attributes of UART */
-    if (tcgetattr(g_uart_fd, &hisi) < 0) {
+    if (tcgetattr(g_uart_fd, &baud) < 0) {
         OCTTY_ERR(" Can't get port settings;errno:%s", strerror(errno));
         return -1;
     }
@@ -132,16 +132,16 @@ static int change_baud_rate(int second_baud_rate, unsigned char flow_ctrl)
 
     /* Set the UART flow control */
     if (flow_ctrl) {
-        hisi.c_cflag |= CRTSCTS;
+        baud.c_cflag |= CRTSCTS;
     } else {
-        hisi.c_cflag &= ~CRTSCTS;
+        baud.c_cflag &= ~CRTSCTS;
     }
 
     /*
      * Set the parameters associated with the UART
      * The change will occur immediately by using TCSANOW
      */
-    if (tcsetattr(g_uart_fd, TCSANOW, &hisi) < 0) {
+    if (tcsetattr(g_uart_fd, TCSANOW, &baud) < 0) {
         OCTTY_ERR(" Can't set port settings;errno:%s", strerror(errno));
         return -1;
     }
@@ -149,11 +149,11 @@ static int change_baud_rate(int second_baud_rate, unsigned char flow_ctrl)
     tcflush(g_uart_fd, TCIOFLUSH);
 
     /* Set the actual baud rate */
-    ioctl(g_uart_fd, TCGETS2, &hisi2);
-    hisi2.c_cflag &= ~CBAUD;
-    hisi2.c_cflag |= BOTHER;
-    hisi2.c_ospeed = (speed_t)second_baud_rate;
-    ioctl(g_uart_fd, TCSETS2, &hisi2);
+    ioctl(g_uart_fd, TCGETS2, &baud2);
+    baud2.c_cflag &= ~CBAUD;
+    baud2.c_cflag |= BOTHER;
+    baud2.c_ospeed = (speed_t)second_baud_rate;
+    ioctl(g_uart_fd, TCSETS2, &baud2);
     OCTTY_DBG(" change_baud_rate() done");
     return 0;
 }
@@ -178,8 +178,8 @@ static int read_uart_param(const char *param_file_name, unsigned char *buf, unsi
     return len;
 }
 
-static int hisi_config_uart_pre(long *second_baud_rate, unsigned int *flow_ctrl,
-                                unsigned char *uart_dev_name, unsigned int name_len)
+static int hcc_config_uart_pre(long *second_baud_rate, unsigned int *flow_ctrl,
+    unsigned char *uart_dev_name, unsigned int name_len)
 {
     unsigned char buf[32] = {0}; // 32 字节足够存放读取的参数
 
@@ -188,7 +188,7 @@ static int hisi_config_uart_pre(long *second_baud_rate, unsigned int *flow_ctrl,
     }
 
     if (sscanf_s((const char*)buf, "%s", uart_dev_name, name_len) <= 0) {
-        OCTTY_ERR("hisi_config_uart: sscanf_s failed.");
+        OCTTY_ERR("hcc_config_uart: sscanf_s failed.");
         return -1;
     }
 
@@ -196,7 +196,7 @@ static int hisi_config_uart_pre(long *second_baud_rate, unsigned int *flow_ctrl,
         return -1;
     }
     if (sscanf_s((const char*)buf, "%ld", second_baud_rate) <= 0) {
-        OCTTY_ERR("hisi_config_uart: sscanf_s failed.");
+        OCTTY_ERR("hcc_config_uart: sscanf_s failed.");
         return -1;
     }
 
@@ -204,7 +204,7 @@ static int hisi_config_uart_pre(long *second_baud_rate, unsigned int *flow_ctrl,
         return -1;
     }
     if (sscanf_s((const char*)buf, "%4u", flow_ctrl) <= 0) {
-        OCTTY_ERR("hisi_config_uart: sscanf_s failed.");
+        OCTTY_ERR("hcc_config_uart: sscanf_s failed.");
         return -1;
     }
 
@@ -273,8 +273,8 @@ static void install_uart(void)
         close_uart();
     }
 
-    if (hisi_config_uart_pre(&second_baud_rate, &flow_ctrl, uart_dev_name, sizeof(uart_dev_name)) < 0) {
-        OCTTY_ERR("hisi_config_uart_pre failed!");
+    if (hcc_config_uart_pre(&second_baud_rate, &flow_ctrl, uart_dev_name, sizeof(uart_dev_name)) < 0) {
+        OCTTY_ERR("hcc_config_uart_pre failed!");
         return;
     }
 
@@ -298,8 +298,8 @@ static void baud_rate_reconfig(void)
     long second_baud_rate = 0;
     unsigned int flow_ctrl = 0;
 
-    if (hisi_config_uart_pre(&second_baud_rate, &flow_ctrl, uart_dev_name, sizeof(uart_dev_name)) < 0) {
-        OCTTY_ERR("hisi_config_uart_pre failed!");
+    if (hcc_config_uart_pre(&second_baud_rate, &flow_ctrl, uart_dev_name, sizeof(uart_dev_name)) < 0) {
+        OCTTY_ERR("hcc_config_uart_pre failed!");
         return;
     }
 
@@ -331,7 +331,7 @@ static void baud_rate_reconfig(void)
  * After receiving the indication from rfkill subsystem, configure the
  * baud rate, flow control and Install the N_TI_WL line discipline
  */
-void hisi_config_uart(unsigned char install)
+void hcc_config_uart(unsigned char install)
 {
     OCTTY_DBG(" %s", __func__);
 
@@ -351,7 +351,7 @@ void hisi_config_uart(unsigned char install)
     }
 }
 
-int main(void)
+int main(int argc, char *argv[])
 {
     int hw_fd, err;
     struct pollfd pfd;
@@ -359,8 +359,12 @@ int main(void)
 
     err = 0, g_uart_fd = -1;
     OCTTY_ERR("octty open\r\n");
+
+    if (argc > 0) {
+        return octty_chip_detect(argc, argv);
+    }
     while (access(INSTALL_SYSFS_ENTRY, F_OK) != 0) {
-        sleep(1);
+        usleep(10000); /* delay 10000us */
     }
     /* rfkill device's open/poll/read */
     hw_fd = open(INSTALL_SYSFS_ENTRY, O_RDONLY);
@@ -370,8 +374,7 @@ int main(void)
     }
 
     for (;;) {
-        err = read(hw_fd, &install, 1);
-        if ((err > 0) && (install != '0')) {
+        if ((read(hw_fd, &install, 1) > 0) && (install != '0')) {
             OCTTY_ERR(" install already set to %c", install);
         }
         memset_s(&pfd, sizeof(pfd), 0, sizeof(pfd));
@@ -395,13 +398,12 @@ int main(void)
             OCTTY_ERR("re-opening %s failed;errno:%s", INSTALL_SYSFS_ENTRY, strerror(errno));
             return -1;
         }
-        err = read(hw_fd, &install, 1);
-        if (err <= 0) {
+        if (read(hw_fd, &install, 1) <= 0) {
             OCTTY_ERR("reading %s failed;errno:%s", INSTALL_SYSFS_ENTRY, strerror(errno));
             close(hw_fd);
             return -1;
         }
-        hisi_config_uart(install);
+        hcc_config_uart(install);
     }
     /* Note:unreachable code at token "close" */
     close(hw_fd);

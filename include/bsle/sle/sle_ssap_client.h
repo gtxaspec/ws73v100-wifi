@@ -86,10 +86,14 @@ typedef struct {
  * @endif
  */
 typedef struct {
-    uint16_t handle;  /*!< @if Eng property handle.
-                           @else   属性句柄。 @endif */
-    uint8_t  type;    /*!< @if Eng property type.
+    uint16_t handle;    /*!< @if Eng property handle.
+                             @else   属性句柄。 @endif */
+    uint8_t  type;      /*!< @if Eng property type.
                            @else   属性类型。 @endif */
+    uint16_t data_len;  /*!< @if Eng Data Length.
+                             @else   数据长度。 @endif */
+    uint8_t  *data;     /*!< @if Eng Data.
+                             @else   数据内容。 @endif */
 } ssapc_write_result_t;
 
 /**
@@ -100,10 +104,14 @@ typedef struct {
  * @endif
  */
 typedef struct {
-    sle_uuid_t uuid; /*!< @if Eng property handle.
-                          @else   属性句柄。 @endif */
-    uint8_t type;    /*!< @if Eng property type.
-                          @else   属性类型。 @endif */
+    sle_uuid_t uuid;        /*!< @if Eng property handle.
+                                 @else   属性句柄。 @endif */
+    uint8_t type;           /*!< @if Eng property type.
+                                 @else   属性类型。 @endif */
+    uint16_t   start_hdl;   /*!< @if Eng start handle.
+                                 @else   起始句柄 @endif */
+    uint16_t   end_hdl;     /*!< @if Eng end handle.
+                                 @else   结束句柄 @endif */
 } ssapc_read_by_uuid_cmp_result_t;
 
 /**
@@ -252,6 +260,7 @@ typedef void (*ssapc_find_structure_complete_callback)(uint8_t client_id, uint16
  * @par Callback invoked when receive read response.
  * @attention 1.This function is called in SLE service context,should not be blocked or do long time waiting.
  * @attention 2.The memories of pointer are requested and freed by the SLE service automatically.
+ * @attention 3.The handle and type of the current read_data are reserved parameters.
  * @param  [in]  client_id client ID.
  * @param  [in]  conn_id   connection ID.
  * @param  [in]  read_data read data.
@@ -264,6 +273,7 @@ typedef void (*ssapc_find_structure_complete_callback)(uint8_t client_id, uint16
  * @par    收到读响应的回调函数。
  * @attention  1. 该回调函数运行于SLE service线程，不能阻塞或长时间等待。
  * @attention  2. pointer由SLE service申请内存，也由SLE service释放，回调中不应释放。
+ * @attention  3. 当前read_data的handle和type作为预留参数。
  * @param  [in]  client_id 客户端 ID。
  * @param  [in]  conn_id   连接 ID。
  * @param  [in]  read_data 读取到的数据。

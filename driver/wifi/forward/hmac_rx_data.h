@@ -31,6 +31,8 @@ osal_void hmac_rx_free_netbuf_list_etc(oal_netbuf_head_stru *netbuf_hdr, osal_u1
 osal_u32 hmac_rx_lan_frame_etc(oal_netbuf_head_stru *netbuf_header);
 osal_void hmac_rx_lan_frame_classify_transmit_msdu_to_lan(hmac_vap_stru *hmac_vap, hmac_msdu_stru *msdu,
     oal_netbuf_head_stru *w2w_netbuf_hdr, hmac_user_stru *hmac_user);
+osal_void hmac_rx_transmit_msdu_to_lan_promis(hmac_vap_stru *hmac_vap,
+    oal_netbuf_stru *netbuf);
 
 #ifdef __cplusplus
 #if __cplusplus

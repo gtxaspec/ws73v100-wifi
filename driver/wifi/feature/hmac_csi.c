@@ -241,7 +241,7 @@ OAL_STATIC osal_s32 hmac_ccpriv_csi_set_config(hmac_vap_stru *hmac_vap, const os
     return ret;
 }
 
-/* 获取用户0配置信息 echo "wlan0 csi_get_config 0"  > /sys/hisys/ccpriv */
+/* 获取用户0配置信息 echo "wlan0 csi_get_config 0"  > /sys/ccsys/ccpriv */
 OAL_STATIC osal_s32 hmac_ccpriv_csi_get_config(hmac_vap_stru *hmac_vap, const osal_s8 *param)
 {
     hal_csi_usr_attr user_attr;

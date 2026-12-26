@@ -283,19 +283,17 @@ osal_void hh503_set_channel_est_for_txbfee(osal_u8 txbf, wlan_channel_bandwidth_
 #endif
 /* phy debug信息中trailer信息上报设置寄存器 */
 
-#ifdef _PRE_WLAN_FEATURE_EDCA_OPT
 osal_void hh503_set_counter1_clear(osal_void);
 osal_void hh503_set_mac_clken(oal_bool_enum_uint8 wctrl_enable);
-#endif
 
 osal_void hh503_get_phy_statistics_data(hal_mac_key_statis_info_stru *mac_key_statis);
 osal_void hh503_get_mac_rx_statistics_data(hal_mac_rx_mpdu_statis_info_stru *mac_rx_statis);
 osal_void hh503_get_mac_tx_statistics_data(hal_mac_tx_mpdu_statis_info_stru *mac_tx_statis);
 osal_void hh503_hw_stat_clear(osal_void);
-#ifdef _PRE_WLAN_FEATURE_CCA_OPT
 osal_void hh503_set_ed_high_th(osal_s8 ed_high_20_reg_val, osal_s8 ed_high_40_reg_val,
     oal_bool_enum_uint8 is_default_th);
 osal_void hh503_set_cca_prot_th(osal_s8 sd_cca_20th_dsss_val, osal_s8 sd_cca_20th_ofdm_val);
+#ifdef _PRE_WLAN_FEATURE_INTF_DET
 osal_void hh503_enable_sync_error_counter(osal_s32 enable_cnt_reg_val);
 osal_void hh503_get_sync_error_cnt(osal_u32 *reg_val);
 osal_void hh503_set_sync_err_counter_clear(osal_void);
@@ -505,6 +503,8 @@ osal_void hh503_gp_set_bfgn_flag(osal_u32 val);
 osal_u32 hh503_gp_get_bfgn_flag(osal_void);
 osal_u32 hal_gp_get_mpdu_count(osal_void);
 osal_void hal_update_mac_freq(hal_to_dmac_device_stru *hal_device, wlan_channel_bandwidth_enum_uint8 bandwidth);
+osal_void hh503_set_replay_detect_en(osal_u8 enable);
+osal_u8 hh503_get_replay_detect_en(osal_void);
 #ifdef __cplusplus
 #if __cplusplus
 }

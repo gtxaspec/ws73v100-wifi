@@ -60,8 +60,9 @@ typedef struct _hcc_assem_info_ {
 typedef struct _hcc_trans_queue_ {
     hcc_data_queue queue_info;  // 队列的操作链表
     hcc_queue_ctrl *queue_ctrl; // 队列流控配置 //
-    td_u8                queue_id; // 当前队列的ID
-    td_u8                rsv;
+    td_u8          queue_id; // 当前队列的ID
+    td_u8          last_assemble : 1; // 上一次聚合是否有包
+    td_u8          rsv : 7;
     union {
         struct {
             td_u16 flow_ctrl_open : 1; // 队列流控标记，flow type为 HCC_FLOWCTRL_DATA 时使用   hcc_flowctrl_flag

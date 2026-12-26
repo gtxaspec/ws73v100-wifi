@@ -14,10 +14,13 @@ static oal_uint8 g_ble_state = BLE_OFF;
 
 static uint8_t bt_vendor_event_reset[BT_VENDOR_EVENT_LEN] = { 0x04, 0xff, 0x01, 0xc7 };
 
-void set_ble_state(bool ble_state)
+void set_ble_state(oal_uint8 ble_state)
 {
     hcc_debug("ble set ble state ble_state %d \r\n", ble_state);
     g_ble_state = ble_state;
+    if (g_ble_state == BLE_OFF) {
+        rx_clean();
+    }
 }
 
 uint8_t get_ble_state(void)
@@ -79,24 +82,16 @@ static oal_int32 ble_recovery(void)
         hcc_debug("device boot not finish \n");
     }
     send_reset_event();
-    g_ble_state = BLE_OFF;
+    set_ble_state(BLE_OFF);
     return ret;
-}
-
-static void ble_dfr_recovery(void)
-{
-    oal_int32 ret = ble_recovery();
-    if (ret != OAL_SUCC) {
-        oal_print_err("ble_recovery error\n");
-    }
 }
 
 static void ble_stop(void)
 {
-    g_ble_state = BLE_OFF;
+    set_ble_state(BLE_OFF);
 }
 
-static int __init ble_init(void)
+static int ble_init(void)
 {
     int ret;
     bool boot_finish;
@@ -123,16 +118,14 @@ static int __init ble_init(void)
     ble_hcc_rx_register(hcc_rx_proc);
     bt_dev_tx_register(dev_tx_proc);
 
-    /* 注册蓝牙休眠唤醒回调 */
+    /* 注册蓝牙休眠/唤醒/dfr回调(dfr会分别执行suspend和resume) */
     pm_ble_suspend_cb_host_register(ble_stop);
     pm_ble_resume_cb_host_register(ble_recovery);
-    // 注册dfr回调
-    plat_bt_exception_rst_register_etc(ble_dfr_recovery);
-    g_ble_state = BLE_OFF;
+    set_ble_state(BLE_OFF);
     return ret;
 }
 
-static void __exit ble_exit(void)
+static void ble_exit(void)
 {
     int ret;
 
@@ -150,7 +143,7 @@ static void __exit ble_exit(void)
     if (ret != OAL_SUCC) {
         hcc_debug("ble_hcc_deinit failed\n");
     }
-    g_ble_state = BLE_OFF;
+    set_ble_state(BLE_OFF);
 }
 
 module_init(ble_init);

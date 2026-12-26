@@ -3,6 +3,7 @@
  * Description: wal ccpriv common api.
  * Create: 2022-03-02
  */
+#ifdef _PRE_WLAN_SUPPORT_CCPRIV_CMD
 #include "wal_ccpriv_common.h"
 #include "wal_common.h"
 #include "wlan_msg.h"
@@ -139,7 +140,7 @@ static const cmd_one_int_args g_one_int_args[] = {
 #endif
 #ifdef _PRE_WLAN_FEATURE_WS73
 #ifdef _PRE_WLAN_FFD
-    /* frame_pn_enable和时延统计特性互斥, echo "wlan0 enable_frame_pn 0/1" > /sys/hisys/ccpriv" */
+    /* frame_pn_enable和时延统计特性互斥, echo "wlan0 enable_frame_pn 0/1" > /sys/ccsys/ccpriv" */
     {"enable_frame_pn", CCPRIV_SWITCH_OFF, CCPRIV_SWITCH_ON, WLAN_MSG_W2H_CFG_FRAG_PN_ENABLE},
 #endif
 #ifdef _PRE_WLAN_FEATURE_ALWAYS_TX
@@ -319,7 +320,7 @@ osal_u32 uapi_ccpriv_send_random_mac_oui(oal_net_device_stru *net_dev, osal_s8 *
     osal_s8 *param_tmp = param;
 
     /* AT+CCPRIV=wlan0,random_mac_oui,0xff,0x22,0x33 命令处理入口会将 逗号 转换为 空格 */
-    /* echo "wlan0 random_mac_oui 0xff 0x22 0x33" > /sys/hisys/ccpriv 要求参数以空格分隔, 因为命令处理入口未做转换 */
+    /* echo "wlan0 random_mac_oui 0xff 0x22 0x33" > /sys/ccsys/ccpriv 要求参数以空格分隔, 因为命令处理入口未做转换 */
     for (i = 0; i < WLAN_RANDOM_MAC_OUI_LEN; i++) {
         /* 获取命令参数 */
         ret = wal_get_cmd_one_arg(param_tmp, arg, WAL_CCPRIV_CMD_NAME_MAX_LEN, &offset);
@@ -437,7 +438,7 @@ osal_u32 uapi_ccpriv_service_control_set(oal_net_device_stru *net_dev, osal_s8 *
     osal_s8 args[WAL_CCPRIV_CMD_NAME_MAX_LEN] = { 0 };
     service_control_msg msg = {0};
 
-    /* echo "wlan0 service_control mask value" > /sys/hisys/ccpriv"
+    /* echo "wlan0 service_control mask value" > /sys/ccsys/ccpriv"
         mask 取值 0xffffffff 时, value用于配置整个变量的值, 对应到0-31个bit位
         mask其他取值,即 0~31 时, 表示配置单个bit位的值, 此时value值只能是0或1
     */
@@ -732,6 +733,7 @@ oal_bool_enum_uint8 check_mac_str(osal_s8 *value)
     return OAL_TRUE;
 }
 
+#ifdef _PRE_WLAN_FEATURE_11D
 osal_u32 uapi_ccpriv_get_nvram_power(oal_net_device_stru *net_dev, osal_s8 *param)
 {
     unref_param(net_dev);
@@ -739,6 +741,7 @@ osal_u32 uapi_ccpriv_get_nvram_power(oal_net_device_stru *net_dev, osal_s8 *para
     wal_print_nvram_list();
     return OAL_SUCC;
 }
+#endif
 
 #ifdef _PRE_WLAN_CFGID_DEBUG
 /*****************************************************************************
@@ -1337,7 +1340,7 @@ osal_u32  uapi_ccpriv_set_ap_user_aging_time(oal_net_device_stru *net_dev, osal_
 
     /*
      * 设置AP keepalive老化时间命令:
-     * echo "wlan0 set_aging_time 10 [10, 600]" > /sys/hisys/ccpriv
+     * echo "wlan0 set_aging_time 10 [10, 600]" > /sys/ccsys/ccpriv
      */
     /* 老化时间设置范围[10, 600]s */
     ret = wal_cmd_get_digit_with_check_max(&param, 600, &aging_time);
@@ -1809,7 +1812,7 @@ osal_u32 uapi_ccpriv_set_keepalive_mode(oal_net_device_stru *net_dev, osal_s8 *p
     /*
      * 设置keepalive mode命令:
      * liteos: AT+CCPRIV=wlan0,set_keepalive_mode,0/1
-     * linux: echo "wlan0 set_keepalive_mode 0/1" > /sys/hisys/ccpriv
+     * linux: echo "wlan0 set_keepalive_mode 0/1" > /sys/ccsys/ccpriv
      */
     oam_warning_log0(0, OAM_SF_ANY, "{call uapi_ccpriv_set_keepalive_mode!}");
     /* 最大值为1, 0/1表示关闭 打开 keepalive功能 */
@@ -1838,7 +1841,7 @@ osal_u32  uapi_ccpriv_common_debug(oal_net_device_stru *net_dev, osal_s8 *param)
     /*
      * 设置keepalive mode命令:
      * liteos: AT+CCPRIV=wlan0,common_debug,X
-     * linux: echo "wlan0 common_debug 0" > /sys/hisys/ccpriv
+     * linux: echo "wlan0 common_debug 0" > /sys/ccsys/ccpriv
      * 0 ---- keepalive
      */
     /* 最大值为1, 0/1表示关闭 打开 keepalive功能 */
@@ -2051,9 +2054,9 @@ osal_u32 uapi_ccpriv_set_scan_param(oal_net_device_stru *net_dev, osal_s8 *param
     osal_s8 args[WAL_CCPRIV_CMD_NAME_MAX_LEN] = { 0 };
 
     /* 解析并设置配置命令参数 */
-    /* echo "wlan0 set_scan_param 5 6 1 6 9 36 40 165" > /sys/hisys/ccpriv
+    /* echo "wlan0 set_scan_param 5 6 1 6 9 36 40 165" > /sys/ccsys/ccpriv
        参数5表示类型为信道列表，参数6为信道个数，1 6 9 36 40 165表示信道列表 */
-    /* echo "wlan0 set_scan_param 6 2" > /sys/hisys/ccpriv
+    /* echo "wlan0 set_scan_param 6 2" > /sys/ccsys/ccpriv
        参数6表示类型为扫描间隔，参数为2表示间隔信道个数 */
     mac_cfg_set_scan_param scan_param = {0};
 
@@ -2432,5 +2435,6 @@ EXPORT_SYMBOL(wal_handel_radio_meas_rpt_cmd);
 #ifdef __cplusplus
 #if __cplusplus
 }
+#endif
 #endif
 #endif

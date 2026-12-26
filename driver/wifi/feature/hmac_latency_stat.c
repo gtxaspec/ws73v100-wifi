@@ -1147,7 +1147,7 @@ OSAL_STATIC osal_s32 hmac_ccpriv_latency_stat_parse_args(latency_stat_switch_str
 
 /***************************************************************************************************
  功能描述  : 时延统计功能开关与统计模式配置
- 使用方法  : echo "wlan0 latency_stat <enable> <direct> <mode> <trace_cnt>" > /sys/hisys/ccpriv
+ 使用方法  : echo "wlan0 latency_stat <enable> <direct> <mode> <trace_cnt>" > /sys/ccsys/ccpriv
 ****************************************************************************************************/
 OSAL_STATIC osal_s32 hmac_ccpriv_latency_stat_switch(hmac_vap_stru *hmac_vap, const osal_s8 *param)
 {
@@ -1168,7 +1168,7 @@ OSAL_STATIC osal_s32 hmac_ccpriv_latency_stat_switch(hmac_vap_stru *hmac_vap, co
 
 /*****************************************************************************************
  功能描述  : 时延统计结果输出
- 使用方法  : echo "wlan0 report_latency_stat" > /sys/hisys/ccpriv
+ 使用方法  : echo "wlan0 report_latency_stat" > /sys/ccsys/ccpriv
 ******************************************************************************************/
 OSAL_STATIC osal_s32 hmac_ccpriv_report_latency_stat(hmac_vap_stru *hmac_vap, const osal_s8 *param)
 {
@@ -1182,7 +1182,7 @@ OSAL_STATIC osal_s32 hmac_ccpriv_report_latency_stat(hmac_vap_stru *hmac_vap, co
 
 /*****************************************************************************************
  功能描述  : 时延统计清空
- 使用方法  : echo "wlan0 clear_latency_stat" > /sys/hisys/ccpriv
+ 使用方法  : echo "wlan0 clear_latency_stat" > /sys/ccsys/ccpriv
 ******************************************************************************************/
 OSAL_STATIC osal_s32 hmac_ccpriv_clear_latency_stat(hmac_vap_stru *hmac_vap, const osal_s8 *param)
 {

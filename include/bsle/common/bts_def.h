@@ -112,6 +112,8 @@ typedef enum {
                                                    @else   远端设备关闭错误码 @endif */
     ERRCODE_BT_AUTH_REJECTED,                 /*!< @if Eng error code of auth rejected
                                                    @else   鉴权被拒错误码 @endif */
+    ERRCODE_BT_OUT_OF_RANGE,                  /*!< @if Eng error code of param out of range
+                                                   @else   参数超出范围错误码 @endif */
     ERRCODE_BT_MAX = ERRCODE_BT_COMMON_END    /*!< @if Eng the max of bt error code
                                                    @else   蓝牙错误码最大值 @endif */
 } errcode_bt_t;

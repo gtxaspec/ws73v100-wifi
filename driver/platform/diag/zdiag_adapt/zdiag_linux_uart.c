@@ -18,6 +18,7 @@
 #include "zdiag_channel.h"
 #include "zdiag_filter.h"
 #include "oal_schedule.h"
+#include "oal_kernel_file.h"
 #include "zdiag_adapt_os.h"
 #include "diag_adapt_layer.h"
 #include "zdiag_adapt_layer.h"
@@ -91,29 +92,17 @@ ext_errno zdiag_uart_output_buf(td_u8 *hcc_buf, td_u16 len)
         return EXT_ERR_FAILURE;
     }
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
-    old_fs = get_fs();
-    set_fs(get_ds());
-#elif LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
-    old_fs = get_fs();
-    set_fs(KERNEL_DS);
-#else
-    old_fs = force_uaccess_begin();
-#endif
-
+    old_fs = oal_get_fs();
+    oal_set_ds();
     real_len = fd->f_op->write(fd, hcc_buf, len, &fd->f_pos);
-    if (real_len == len) {
-        g_zdiag_uart_ctrl.uart_tx_cnt += real_len;
+    if ((real_len >= 0) && ((td_u32)real_len == len)) {
+        g_zdiag_uart_ctrl.uart_tx_cnt += (td_u32)real_len;
         ctx->tx_succ_cnt++;
         ret = EXT_ERR_SUCCESS;
     } else {
         ret = EXT_ERR_BLOCKED;
     }
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
-    set_fs(old_fs);
-#else
-    force_uaccess_end(old_fs);
-#endif
+    oal_set_fs(old_fs);
 
     return ret;
 }
@@ -128,26 +117,13 @@ static td_s32 zdiag_uart_recv_data(struct file* file, td_u8 *buf, td_u16 len)
     mm_segment_t old_fs;
     td_s32 result;
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
-    old_fs = get_fs();
-    set_fs(get_ds());
-#elif LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
-    old_fs = get_fs();
-    set_fs(KERNEL_DS);
-#else
-    old_fs = force_uaccess_begin();
-#endif
-
+    old_fs = oal_get_fs();
+    oal_set_ds();
     result = file->f_op->read(file, buf, len, &file->f_pos);
     if (result > 0) {
         file->f_pos += result;
     }
-
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
-    set_fs(old_fs);
-#else
-    force_uaccess_end(old_fs);
-#endif
+    oal_set_fs(old_fs);
 
     return result;
 }
@@ -181,7 +157,7 @@ int zdiag_uart_rx_task(td_void * unused)
             oam_warn("zdiag_uart, recv len=%d\r\n", rcv_len);
             continue;
         }
-        g_zdiag_uart_ctrl.uart_rx_cnt += rcv_len;
+        g_zdiag_uart_ctrl.uart_rx_cnt += (td_u32)rcv_len;
         diag_hso_conn_state_set(DIAG_HSO_CONN_UART);
         rcv_len = soc_diag_channel_rx_mux_char_data(g_uart_init_param.diag_chan_id, buf, rcv_len);
     }
@@ -214,28 +190,15 @@ static td_void zdiag_uart_set_tty_termios(struct file *fd)
     newtio.c_lflag &= ~(ICANON | ECHO | ECHOE | ISIG);
     newtio.c_oflag &= ~OPOST; // 原始数据（RAW）输出
 
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 0, 0)
-    old_fs = get_fs();
-    set_fs(get_ds());
-#elif LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
-    old_fs = get_fs();
-    set_fs(KERNEL_DS);
-#else
-    old_fs = force_uaccess_begin();
-#endif
-
+    old_fs = oal_get_fs();
+    oal_set_ds();
     if (fd->f_op->unlocked_ioctl) {
         ret = fd->f_op->unlocked_ioctl(fd, TCFLSH, 0);
         ret = fd->f_op->unlocked_ioctl(fd, TCSETS, (unsigned long int)(uintptr_t)&newtio);
     } else {
         ret = -ENOTTY;
     }
-
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 10, 0)
-    set_fs(old_fs);
-#else
-    force_uaccess_end(old_fs);
-#endif
+    oal_set_fs(old_fs);
 
     oal_print_err("tty unlocked_ioctl() ret: %d\n", ret);
 }

@@ -44,6 +44,7 @@ typedef enum {
     WLAN_CFG_INIT_DEVICE_PLT_PM_ENABLE, // device侧平台低功耗使能
     WLAN_CFG_INIT_DEVICE_AWAKE_HOST_GPIO_IDX, // device唤醒host的GPIO号
     WLAN_CFG_INIT_DEVICE_AWAKE_HOST_GPIO_LEVEL, // device唤醒host的GPIO电平
+    WLAN_CFG_INIT_DEVICE_AWAKE_HOST_LEVEL_TIME_MS, // device唤醒host的gpio电平持续时间，单位ms
     WLAN_PLAT_CFG_INIT_BUTT,
 } plat_cfg_init;
 /*****************************************************************************
@@ -55,8 +56,8 @@ typedef struct {
 } plat_cfg_cmd;
 
 extern osal_u32 ini_get_cmu_xo_trim(osal_void);
-extern osal_s32 hwifi_hcc_customize_h2d_plat_data_cfg(void);
-extern osal_void hwifi_custom_adapt_device_ini_perf_param(osal_u8 *data, osal_u32 *data_len);
+extern osal_void hwifi_plat_pm_device_init_custom_param(osal_void);
+extern osal_void hwifi_config_cmu_xo_trim_temp_comp(osal_void);
 // #endif /* #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE */
 
 #endif // #if defined(_PRE_PRODUCT_ID_MP0X_HOST)

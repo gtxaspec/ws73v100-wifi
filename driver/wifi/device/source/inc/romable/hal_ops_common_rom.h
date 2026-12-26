@@ -700,7 +700,8 @@ typedef struct tag_hal_to_dmac_device_stru {
 
     osal_u8 twt_session_enable             : 1;
     osal_u8 psd_enable : 1;
-    osal_u8 resv1 : 6;
+    osal_u8 priv_freq_enable : 1;
+    osal_u8 resv1 : 5;
     osal_u8 cali_data[WLAN_RF_CHANNEL_NUMS];
 
     osal_u8 resv2[2]; /* 2字节resv */

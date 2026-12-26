@@ -103,10 +103,10 @@ static irq_info *is_in_irq_list(unsigned int irq, const char *name)
     return NULL;
 }
 
-static unsigned int irq_add_request(unsigned int irq, const char *name)
+static int irq_add_request(unsigned int irq, const char *name)
 {
     int ret;
-    unsigned int _irq;
+    int _irq;
     irq_info *irq_node = NULL;
 
     irq_node = is_in_irq_list(irq, name);
@@ -127,8 +127,8 @@ static unsigned int irq_add_request(unsigned int irq, const char *name)
         kfree(irq_node);
         return -1;
     }
-    _irq = (unsigned int)ret;
-    irq_node->_irq = _irq;
+    _irq = ret;
+    irq_node->_irq = (unsigned int)_irq;
     irq_node->irq = irq;
     ret = snprintf_s(irq_node->irq_name, MAX_IRQ_NAME_LEN, MAX_IRQ_NAME_LEN - 1, "%s", name);
     if (ret < 0) {

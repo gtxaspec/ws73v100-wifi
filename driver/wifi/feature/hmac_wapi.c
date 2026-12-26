@@ -1068,13 +1068,14 @@ OAL_STATIC osal_u32 hmac_wapi_connect_check_bss_dscr(mac_bss_dscr_stru *bss_dscr
                 hmac_vap->vap_id, hmac_vap->device_id);
             return OAL_ERR_CODE_MAC_DEVICE_NULL;
         }
-
+#ifdef _PRE_WLAN_FEATURE_P2P
         if (mac_device_is_p2p_connected_etc(hmac_device) == OAL_SUCC) {
             oam_warning_log1(0, OAM_SF_CFG,
                 "vap_id[%d] {hmac_wapi_connect_check_bss_dscr:: wapi connect failed for p2p having been connected!.}",
                 hmac_vap->vap_id);
             return OAL_FAIL;
         }
+#endif
     }
     return OAL_CONTINUE;
 }

@@ -122,7 +122,6 @@ typedef struct {
 } tsensor_cfg_t;
 
 td_u32 uapi_tsensor_read_temperature(td_s16 *temperature);
-td_u32 uapi_tsensor_get_current_temp(int8_t *temp);
 
 #ifdef __cplusplus
 }

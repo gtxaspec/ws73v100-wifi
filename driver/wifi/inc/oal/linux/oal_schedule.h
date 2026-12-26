@@ -46,13 +46,7 @@ typedef struct _oal_wakelock_stru_ {
 
 typedef atomic_t oal_atomic;
 
-
-/* 函数指针，用来指向需要自旋锁保护的的函数 */
-typedef osal_u32              (*oal_irqlocked_func)(osal_void *);
-
 typedef rwlock_t                oal_rwlock_stru;
-typedef struct timer_list              oal_timer_list_stru;
-
 
 typedef struct tasklet_struct       oal_tasklet_stru;
 typedef osal_void                    (*oal_defer_func)(osal_ulong);
@@ -298,7 +292,7 @@ OAL_STATIC OAL_INLINE void oal_wake_lock(oal_wakelock_stru *wakelock)
     wakelock->lock_count++;
     if (OAL_UNLIKELY(wakelock->debug)) {
         printk(KERN_DEBUG"wakelock[%s] lockcnt:%lu <==%pf\n", wakelock->wakelock.name, wakelock->lock_count,
-            (osal_void *)_RET_IP_);
+            (osal_void *)(uintptr_t)_RET_IP_);
     }
     osal_spin_unlock_irqrestore(&wakelock->lock, &flags);
 #endif
@@ -321,7 +315,7 @@ OAL_STATIC OAL_INLINE void oal_wake_unlock(oal_wakelock_stru *wakelock)
 
         if (OAL_UNLIKELY(wakelock->debug)) {
             printk(KERN_DEBUG"wakeunlock[%s] lockcnt:%lu <==%pf\n", wakelock->wakelock.name, wakelock->lock_count,
-                (osal_void *)_RET_IP_);
+                (osal_void *)(uintptr_t)_RET_IP_);
         }
     }
     osal_spin_unlock_irqrestore(&wakelock->lock, &flags);

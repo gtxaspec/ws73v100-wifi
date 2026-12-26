@@ -27,6 +27,7 @@
 #include "hcc_dfx.h"
 #include "hcc_adapt_uart.h"
 #include "hcc.h"
+#include "hcc_heartbeat.h"
 
 #define HCC_PROC_FAIL_MAX_NUM 50
 
@@ -152,7 +153,7 @@ TD_PRV int hcc_thread_wait_queue_cond(TD_CONST td_void *param)
     if (!hcc->hcc_resource.task_run) {
         return TD_TRUE;
     }
-    if (hcc->bus == TD_NULL || osal_atomic_read(&hcc->hcc_state) != HCC_ON || hcc->bus->state == OSAL_FALSE) {
+    if (hcc->bus == TD_NULL || osal_atomic_read(&hcc->hcc_state) != HCC_ON || hcc->bus->state == HCC_DISABLE) {
         return TD_FALSE;
     }
 
@@ -161,7 +162,7 @@ TD_PRV int hcc_thread_wait_queue_cond(TD_CONST td_void *param)
             queue = &hcc->hcc_resource.hcc_queues[dir][q_id];
             hcc_printf_null("%s-%d, qid:%d-%d, qlen:%d\r\n",
                 __FUNCTION__, __LINE__, dir, q_id, hcc->hcc_resource.hcc_queues[dir][q_id].queue_info.qlen);
-            if (hcc_sched_cond_check(queue) == TD_TRUE) {
+            if (queue->last_assemble == TD_TRUE || hcc_sched_cond_check(queue) == TD_TRUE) {
                 hcc_printf("queue not empty, condition true, id -%d, len - %d\r\n",
                            dir, hcc_list_len(&queue->queue_info));
                 return TD_TRUE;
@@ -264,6 +265,63 @@ td_u32 hcc_get_transfer_packet_num(hcc_handler *hcc)
     return hcc->hcc_resource.cur_trans_pkts;
 }
 
+#ifdef CONFIG_HCC_ASSEMBLE_OPTIMIZE
+td_u16 hcc_tx_queue_proc(hcc_handler *hcc, hcc_trans_queue *queue)
+{
+    hcc_data_queue *head = TD_NULL;
+    hcc_bus *bus = TD_NULL;
+    td_u16 max_send_pkt_nums;
+    td_u16 remain_pkt_nums;
+    td_u16 remain_pkt_nums_tmp;
+    if (hcc == TD_NULL) {
+        hcc_printf_err_log("hcc is null");
+        return 0;
+    }
+    head = &queue->queue_info;
+    if ((hcc_is_list_empty(head) && (queue->last_assemble != TD_TRUE)) || !hcc->hcc_resource.task_run) {
+        return 0;
+    }
+
+    bus = hcc->bus;
+    hcc_printf("list len:%d - burst limit:%d\r\n", hcc_list_len(head), queue->queue_ctrl->burst_limit);
+    remain_pkt_nums = hcc_flow_ctrl_credit_update(hcc, queue, queue->queue_ctrl->burst_limit);
+    max_send_pkt_nums = remain_pkt_nums;
+
+    hcc_printf("remain pkt nums: %d\n", remain_pkt_nums);
+    while (1) {
+#if defined(CONFIG_HCC_SUPPORT_FLOW_CONTRL) && defined(CONFIG_HCC_SUPPORT_FLOW_CONTRL_ACTIVE)
+        if (hcc_flow_ctrl_process(hcc, queue) != EXT_ERR_HCC_FC_PROC_UNBLOCK) {
+            break;
+        }
+#endif
+        remain_pkt_nums_tmp = remain_pkt_nums;
+        if (hcc_bus_tx_proc(bus, queue, &remain_pkt_nums_tmp) != EXT_ERR_SUCCESS) {
+            hcc_proc_fail_count_add();
+            break;
+        } else {
+            /* remain空间不够发送tx_assemble_info，重新获取device空间并跳出发送 */
+            if (remain_pkt_nums_tmp > remain_pkt_nums) {
+                hcc_flow_ctrl_update(TD_TRUE);
+                break;
+            } else {
+                hcc_flow_ctrl_update(TD_FALSE);
+                remain_pkt_nums = remain_pkt_nums_tmp;
+            }
+            hcc_proc_fail_count_clear();
+        }
+
+#ifdef CONFIG_HCC_SUPPORT_FLOW_CONTRL
+        hcc_adapt_tx_start_subq(hcc, queue);
+#endif
+        if (remain_pkt_nums == 0 || (hcc_is_list_empty(head) && (queue->last_assemble != TD_TRUE))) {
+            break;
+        }
+    }
+    hcc_dfx_queue_total_pkt_increase(hcc_fuzzy_trans_queue_2_service(hcc, queue->queue_id), HCC_DIR_TX,
+        queue->queue_id, max_send_pkt_nums - remain_pkt_nums);
+    return max_send_pkt_nums - remain_pkt_nums;
+}
+#else
 td_u16 hcc_tx_queue_proc(hcc_handler *hcc, hcc_trans_queue *queue)
 {
     hcc_data_queue *head = TD_NULL;
@@ -304,6 +362,7 @@ td_u16 hcc_tx_queue_proc(hcc_handler *hcc, hcc_trans_queue *queue)
         queue->queue_id, max_send_pkt_nums - remain_pkt_nums);
     return max_send_pkt_nums - remain_pkt_nums;
 }
+#endif
 
 td_u16 hcc_rx_queue_proc(hcc_handler *hcc, hcc_trans_queue *queue)
 {
@@ -371,9 +430,9 @@ td_void hcc_change_state(osal_atomic *atomic, td_u32 state)
     if (atomic == TD_NULL) {
         return;
     }
-    old_state = osal_atomic_read(atomic);
+    old_state = (td_u32)osal_atomic_read(atomic);
     osal_atomic_set(atomic, state);
-    new_state = osal_atomic_read(atomic);
+    new_state = (td_u32)osal_atomic_read(atomic);
     if (old_state != new_state) {
         hcc_printf("state [%d]=>[%d]\n", old_state, new_state);
     }
@@ -459,7 +518,9 @@ td_s32 hcc_transfer_thread(td_void *data)
         hcc_printf_err_log("hcc null");
         return EXT_ERR_FAILURE;
     }
+#ifndef CONFIG_HCC_ASSEMBLE_OPTIMIZE
     osal_kthread_set_priority(hcc->hcc_resource.hcc_transfer_thread_handler, HCC_TASK_PRIORITY);
+#endif
     osal_kthread_set_affinity(hcc->hcc_resource.hcc_transfer_thread_handler, OSAL_CPU_3);
     while (hcc->hcc_resource.task_run) {
 #if defined CONFIG_HCC_SUPPORT_NON_OS
@@ -613,6 +674,7 @@ TD_PRV td_s32 hcc_transfer_queue_init(hcc_handler *hcc, hcc_queue_cfg *queue_cfg
             if (hcc_list_head_init(&hcc_queue->send_head) != EXT_ERR_SUCCESS) {
                 return hcc_transfer_queue_init_fail(hcc, dir, q_id, TD_TRUE);
             }
+            hcc_queue->last_assemble = TD_FALSE;
         }
     }
     return EXT_ERR_SUCCESS;
@@ -667,6 +729,9 @@ ext_errno hcc_sched_transfer(hcc_handler *hcc)
         return EXT_ERR_FAILURE;
     }
     hcc_printf("sched hcc transfer\n");
+#ifdef CONFIG_HCC_CPU_OPTIMIZE
+    hcc_flow_ctrl_set(false); /* when reschedule, cancle flow ctrl */
+#endif
     osal_wait_wakeup(&hcc->hcc_resource.hcc_transfer_wq);
 #endif
     return EXT_ERR_SUCCESS;
@@ -725,7 +790,9 @@ TD_PRV ext_errno hcc_task_init(hcc_handler *hcc)
         hcc_printf("hcc thread create failed!\n");
         return EXT_ERR_FAILURE;
     }
+#ifndef CONFIG_HCC_ASSEMBLE_OPTIMIZE
     osal_kthread_set_priority(hcc->hcc_resource.hcc_transfer_thread_handler, HCC_TASK_PRIORITY);
+#endif
     /* 默认使用hcc task处理队列中的数据 */
     hcc->hcc_resource.rx_thread_enable = TD_TRUE;
     hcc->hcc_resource.tx_thread_enable = TD_TRUE;
@@ -820,6 +887,7 @@ TD_PRV hcc_handler *hcc_module_mem_alloc(hcc_channel_name channel_name, td_u32 u
         hcc_printf_err_log("hcc malloc\n");
         return hcc;
     }
+    (td_void)memset_s(hcc, total_len, 0, total_len);
     hcc->unc_pool_head = (hcc_data_queue *)(hcc + 1);
 #else
     uapi_unused(unc_pool_size);
@@ -829,9 +897,9 @@ TD_PRV hcc_handler *hcc_module_mem_alloc(hcc_channel_name channel_name, td_u32 u
         hcc_printf_err_log("hcc malloc\n");
         return hcc;
     }
+    (td_void)memset_s(hcc, total_len, 0, total_len);
     hcc->unc_pool_head = TD_NULL;
 #endif
-    (td_void)memset_s(hcc, total_len, 0, total_len);
 
     hcc->channel_name = channel_name;
     return hcc;
@@ -887,6 +955,7 @@ td_void hcc_deinit(hcc_channel_name channel_name)
     if (hcc == TD_NULL) {
         return;
     }
+    hcc_heartbeat_deinit();
     for (i = 0; i < hcc->srv_max_cnt; i++) {
         hcc_service_deinit(channel_name, i);
     }
@@ -982,13 +1051,15 @@ td_u32 hcc_init(hcc_channel_init *init)
         return ret;
     }
 
-    ret = hcc_dfx_init();
+    ret = (td_u32)hcc_dfx_init();
     if (ret != EXT_ERR_SUCCESS) {
         hcc_task_exit(hcc);
         hcc_bus_unload(hcc->bus);
         hcc_module_exit(init->channel_name, hcc);
         return ret;
     }
+
+    hcc_heartbeat_init();
     hcc_printf("hcc init succ");
     return ret;
 }
@@ -1008,6 +1079,7 @@ td_void hcc_init_unc_buf(hcc_unc_struc *unc_buf, td_u8* buf, td_u32 len, hcc_tra
 ext_errno hcc_bt_tx_data(hcc_channel_name channel_name, td_u8 *data_buf, td_u16 len, hcc_transfer_param *param)
 {
     td_s32 ret;
+    errno_t res;
     hcc_handler *hcc = hcc_get_handler(channel_name);
     size_t buf_size;
     td_u8 *buf = 0;
@@ -1031,7 +1103,7 @@ ext_errno hcc_bt_tx_data(hcc_channel_name channel_name, td_u8 *data_buf, td_u16 
         return EXT_ERR_FAILURE;
     }
 
-    ret = serv_info->adapt->alloc(param->queue_id, buf_size, &buf, &user_param);
+    ret = (td_s32)serv_info->adapt->alloc(param->queue_id, buf_size, &buf, &user_param);
     if (ret != EXT_ERR_SUCCESS) {
         hcc_printf_err_log("srv alloc fail\r\n");
         return EXT_ERR_FAILURE;
@@ -1040,15 +1112,14 @@ ext_errno hcc_bt_tx_data(hcc_channel_name channel_name, td_u8 *data_buf, td_u16 
 
     if (hcc->bus->bus_type == HCC_BUS_UART) {
         head = (hcc_header *)(buf + sizeof(uart_packet_head));
-        ret = memcpy_s(buf + sizeof(hcc_header) + sizeof(uart_packet_head), len, data_buf, len);
+        res = memcpy_s(buf + sizeof(hcc_header) + sizeof(uart_packet_head), len, data_buf, len);
     } else {
         head = (hcc_header *)buf;
-        ret = memcpy_s(buf + sizeof(hcc_header), len, data_buf, len);
+        res = memcpy_s(buf + sizeof(hcc_header), len, data_buf, len);
     }
-    if (ret != EOK) {
-        ret = EXT_ERR_FAILURE;
+    if (res != EOK) {
         serv_info->adapt->free(param->queue_id, buf, user_param);
-        return ret;
+        return EXT_ERR_FAILURE;
     }
     /* hcc header init */
     head->service_type = (td_u8)param->service_type;

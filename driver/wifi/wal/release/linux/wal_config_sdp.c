@@ -17,7 +17,8 @@ extern "C" {
 /* 接收底层上报的SDP数据信息传递给用户层回调函数，包括接收到的publish和follow up报文 */
 osal_s32 wal_sdp_process_rx_data(hmac_vap_stru *hmac_vap, frw_msg *msg)
 {
-    oal_sdp_info *sdp_param = OAL_PTR_NULL;
+    osal_u8 *sdp_data = OAL_PTR_NULL;
+    osal_u8 sdp_len;
     oal_wireless_dev_stru *wdev = OSAL_NULL;
 
     /* 获取用户数据结构体指针 */
@@ -32,18 +33,18 @@ osal_s32 wal_sdp_process_rx_data(hmac_vap_stru *hmac_vap, frw_msg *msg)
         return OAL_ERR_CODE_PTR_NULL;
     }
 
-    sdp_param = (oal_sdp_info *)msg->data;
-    if (sdp_param->data == OAL_PTR_NULL) {
-        oam_warning_log1(0, OAM_SF_SDP, "vap[%d]wal_sdp_process_rx_data:data null", hmac_vap->vap_id);
+    sdp_len = msg->data_len;
+    sdp_data = (osal_u8 *)msg->data;
+    if (sdp_data == OAL_PTR_NULL) {
+        oam_warning_log1(0, OAM_SF_SDP, "vap[%d]wal_sdp_process_rx_data:sdp_data null", hmac_vap->vap_id);
         return OAL_ERR_CODE_PTR_NULL;
     }
 
     oam_info_log3(0, OAM_SF_SDP, "vap[%d] wal_sdp_process_rx_data come in, len %d, data[0][%d]",
-        hmac_vap->vap_id, sdp_param->len, sdp_param->data[0]);
+        hmac_vap->vap_id, sdp_len, sdp_data[0]);
 #if defined (_PRE_PRODUCT_ID_HOST) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0))
-    wal_cfgvendor_nan_event_report(wdev->wiphy, wdev, sdp_param->len, sdp_param->data);
+    wal_cfgvendor_nan_event_report(wdev->wiphy, wdev, sdp_len, sdp_data);
 #endif
-    oal_mem_free(sdp_param->data, OAL_TRUE);
 
     return OAL_SUCC;
 }

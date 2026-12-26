@@ -12,6 +12,7 @@
 #include "hmac_psm_sta.h"
 #ifdef _PRE_WLAN_FEATURE_WS73
 #include "soc_lowpower.h"
+#include "soc_customize_wifi.h"
 #endif
 #include "pm_extern.h"
 #include "hmac_feature_interface.h"
@@ -27,7 +28,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_AUTO_ADJUST_FREQ_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 #define WLAN_ALL_THRESHOLD_NUM 6
 #define MAX_FREQ_ADJUST_NUM 3
@@ -127,6 +128,19 @@ OAL_STATIC osal_void hmac_auto_freq_update_level(osal_void)
     freq_handle->curr_freq_level = freq_handle->req_freq_level;
 }
 
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+OAL_STATIC osal_void hmac_auto_freq_limit_req_level(hmac_freq_control_stru *freq_handle)
+{
+    osal_u8 cfg_cpu_freq;
+
+    cfg_cpu_freq = hwifi_get_cpu_freq_level();
+    if (cfg_cpu_freq > FREQ_HIGHEST || freq_handle->req_freq_level <= cfg_cpu_freq) {
+        return;
+    }
+    freq_handle->req_freq_level = cfg_cpu_freq;
+}
+#endif
+
 /*****************************************************************************
  函 数 名  : hmac_auto_freq_pps_process
  功能描述  : device根据吞吐率判断是否需要调频
@@ -165,7 +179,9 @@ OAL_STATIC osal_void hmac_auto_freq_pps_process(osal_u32 pkt_count)
         } else {
             freq_handle->req_freq_level = FREQ_HIGHEST;
         }
-
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+        hmac_auto_freq_limit_req_level(freq_handle);
+#endif
         hmac_auto_freq_update_level();
     }
 }
@@ -192,6 +208,9 @@ OAL_STATIC osal_void hmac_auto_freq_set_pps_level(osal_u32 pps_rate)
     }
 
     freq_handle->req_freq_level = (osal_u8)g_device_pps_freq_level[level_idx].cpu_freq_level;
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    hmac_auto_freq_limit_req_level(freq_handle);
+#endif
 }
 
 /*****************************************************************************

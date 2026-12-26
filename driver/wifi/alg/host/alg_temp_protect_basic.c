@@ -3,11 +3,11 @@
  * Description: algorithm temperature protection
  */
 
-#ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT
+#ifndef _PRE_WLAN_FEATURE_TEMP_PROTECT
 /******************************************************************************
   1 其他头文件包含
 ******************************************************************************/
-#include "alg_temp_protect.h"
+#include "alg_temp_protect_basic.h"
 #include "hmac_device.h"
 #include "hal_common_ops.h"
 #include "hmac_alg_notify.h"
@@ -109,7 +109,7 @@ OAL_STATIC osal_s16 alg_temp_protect_get_pa_off_th(osal_void)
  函 数 名  : alg_temp_protect_init
  功能描述  : 过温保护模块初始化
 ******************************************************************************/
-__attribute__((weak)) osal_void alg_temp_protect_init(osal_void)
+osal_void alg_temp_protect_init(osal_void)
 {
     alg_temp_protect_basic_stru *temp_protect = &g_hmac_temp_protect_basic;
     hal_to_dmac_device_stru *hal_device = hal_chip_get_hal_device();
@@ -134,7 +134,7 @@ __attribute__((weak)) osal_void alg_temp_protect_init(osal_void)
  函 数 名  : alg_temp_protect_exit
  功能描述  : 过温保护模块退出函数
 ******************************************************************************/
-__attribute__((weak)) osal_void alg_temp_protect_exit(osal_void)
+osal_void alg_temp_protect_exit(osal_void)
 {
     alg_temp_protect_basic_stru *temp_protect = &g_hmac_temp_protect_basic;
     osal_u32 ret;

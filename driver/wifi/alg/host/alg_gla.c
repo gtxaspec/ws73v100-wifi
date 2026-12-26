@@ -3,6 +3,7 @@
  * Description: GLA algorithm rom.
  */
 
+#ifdef _PRE_WLAN_FEATURE_GLA
 /*****************************************************************************
   1 头文件包含
 *****************************************************************************/
@@ -191,5 +192,6 @@ osal_u32 alg_gla_config_param(hmac_vap_stru *hmac_vap, frw_msg *msg)
 #ifdef __cplusplus
 #if __cplusplus
 }
+#endif
 #endif
 #endif

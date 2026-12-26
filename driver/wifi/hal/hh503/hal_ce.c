@@ -51,15 +51,15 @@ osal_void hh503_set_bip_decrypto(const hal_to_dmac_vap_stru *hal_vap, oal_bool_e
 
     if (hal_vap->vap_id == HAL_VAP_VAP0) {
         ce.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x8);
-        ce.bits._Ct2OPzG3OI2IROyCO4mCwOmo_ = crypto;
+        ce.bits.xCt2OPzG3OI2IROyCO4mCwOmo_ = crypto;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x8, ce.u32);
     } else if (hal_vap->vap_id == HAL_VAP_VAP1) {
         ce.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x8);
-        ce.bits._6NgwqGu0wSgSLwj6wFW6_wWh_ = crypto;
+        ce.bits.x6NgwqGu0wSgSLwj6wFW6_wWh_ = crypto;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x8, ce.u32);
     } else {
         vap2_mode_set0.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x118);
-        vap2_mode_set0.bits._Ct2OPzGZOI2IROyCO4mCwOmo_ = crypto;
+        vap2_mode_set0.bits.xCt2OPzGZOI2IROyCO4mCwOmo_ = crypto;
         hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x118, vap2_mode_set0.u32);
     }
 }
@@ -76,7 +76,7 @@ osal_void hh503_control_pmf_reg(hal_device_stru *hal_device, oal_bool_enum_uint8
     hh503_disable_machw_phy_and_pa();
 
     ce.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x8);
-    ce.bits._6NgwuSNwFW6wWh_ = enable_pmf;
+    ce.bits.x6NgwuSNwFW6wWh_ = enable_pmf;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x8, ce.u32);
 
     hh503_recover_machw_phy_and_pa(&hal_device->hal_device_base);
@@ -97,7 +97,7 @@ osal_void hh503_set_pmf_crypto(hal_to_dmac_vap_stru *hal_vap, oal_bool_enum_uint
     /* 加密寄存器常开,不参与配置(与王浩确认无问题),解决去关联时删用户过快导致帧未加密问题 */
         /* 1. Red CE enable bit */
     ce.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x8);
-    if (ce.bits._6NgwuSNwFW6wWh_ == crypto) {
+    if (ce.bits.x6NgwuSNwFW6wWh_ == crypto) {
         /* BIT19:管理帧加密功能使能位. BIT20:管理帧解密功能使能位 */
         hh503_set_bip_decrypto(hal_vap, crypto);
         return;
@@ -113,7 +113,7 @@ OSAL_STATIC osal_u32 hh503_is_ce_lut_done(osal_void)
     u_ce_lut_config ce_lut;
     while (retry < HH503_PA_LUT_UPDATE_TIMEOUT) {
         ce_lut.u32 = hal_reg_read(HH503_MAC_LUT0_BANK_BASE_0x24);
-        if (ce_lut.bits._Ct2OdmQOxSROvGmwOmo_ == 0) {
+        if (ce_lut.bits.xCt2OdmQOxSROvGmwOmo_ == 0) {
             return OSAL_TRUE;
         }
 
@@ -133,12 +133,12 @@ osal_u32 hh503_enable_ce(osal_void)
     u_ce_control ce;
 
     ce.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x8);
-    ce.bits._Ct2O4zRzOmoCwOmo_ = 1;
-    ce.bits._6NgwFGLGwFW6_wWh_ = 1;
-    ce.bits._6NgwuSNwWh6_wWh_ = 1;
-    ce.bits._6NgwuSNwFW6wWh_ = 1;
-    ce.bits._Ct2OPzG3OI2IROyCO4mCwOmo_ = 1;
-    ce.bits._6NgwqGu0wSgSLwj6wFW6_wWh_ = 1;
+    ce.bits.xCt2O4zRzOmoCwOmo_ = 1;
+    ce.bits.x6NgwFGLGwFW6_wWh_ = 1;
+    ce.bits.x6NgwuSNwWh6_wWh_ = 1;
+    ce.bits.x6NgwuSNwFW6wWh_ = 1;
+    ce.bits.xCt2OPzG3OI2IROyCO4mCwOmo_ = 1;
+    ce.bits.x6NgwqGu0wSgSLwj6wFW6_wWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x8, ce.u32);
     return OAL_SUCC;
 }
@@ -162,14 +162,14 @@ osal_void hh503_mac_ce_ctr_init(osal_void)
     /* vap0-1 的解密能力位对应BIT8 BIT9         vap2对应vap2_mode_set0寄存器BIT3 */
 
     /* cfg_11n_tkip_bypass_en需要是bypass  */
-    ce_ctrl.bits._6NgwuSNwFW6wWh_ = 0;
-    ce_ctrl.bits._6NgwuSNwWh6_wWh_ = 1;
-    ce_ctrl.bits._Ct2OPzG3OI2IROyCO4mCwOmo_ = 0;
-    ce_ctrl.bits._6NgwqGu0wSgSLwj6wFW6_wWh_ = 0;
-    ce_ctrl.bits._6Ngw00hwLKBuwjtuGCCwWh_ = 1;
+    ce_ctrl.bits.x6NgwuSNwFW6wWh_ = 0;
+    ce_ctrl.bits.x6NgwuSNwWh6_wWh_ = 1;
+    ce_ctrl.bits.xCt2OPzG3OI2IROyCO4mCwOmo_ = 0;
+    ce_ctrl.bits.x6NgwqGu0wSgSLwj6wFW6_wWh_ = 0;
+    ce_ctrl.bits.x6Ngw00hwLKBuwjtuGCCwWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x8, ce_ctrl.u32);
 
-    vap2_mode_set0.bits._Ct2OPzGZOI2IROyCO4mCwOmo_ = 0;
+    vap2_mode_set0.bits.xCt2OPzGZOI2IROyCO4mCwOmo_ = 0;
     hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x118, vap2_mode_set0.u32);
 }
 
@@ -188,9 +188,9 @@ osal_void hh503_ce_clear_all(osal_void)
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x20, 0x0);
 
     /* 清空ce_key */
-    ce_lut.bits._Ct2OdmQOxSROvGmwOmo_ = 1;
-    ce_lut.bits._Ct2OdmQOxSROvGmw_ = HH503_LUT_OPER_CLR;
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 1; // 【0】：表示配置模式为ce_key还是rx_pn：1表示ce_key，0表示rx_pn。
+    ce_lut.bits.xCt2OdmQOxSROvGmwOmo_ = 1;
+    ce_lut.bits.xCt2OdmQOxSROvGmw_ = HH503_LUT_OPER_CLR;
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 1; // 【0】：表示配置模式为ce_key还是rx_pn：1表示ce_key，0表示rx_pn。
 
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
     if (hh503_is_ce_lut_done() != OSAL_TRUE) {
@@ -199,7 +199,7 @@ osal_void hh503_ce_clear_all(osal_void)
     }
 
     /* 清空rx_pn */
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 0; // 【0】：表示配置模式为ce_key还是rx_pn：1表示ce_key，0表示rx_pn。
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 0; // 【0】：表示配置模式为ce_key还是rx_pn：1表示ce_key，0表示rx_pn。
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
     if (hh503_is_ce_lut_done() != OSAL_TRUE) {
         oam_error_log0(0, OAM_SF_ANY, "{hh503_ce_clear_all::wait lut ce set done failed.}");
@@ -208,9 +208,9 @@ osal_void hh503_ce_clear_all(osal_void)
 
     /* Peer ADDR表清零 */
     for (oper_sel = 0; oper_sel <= 3; oper_sel++) { /* oper_sel 取值范围0~3，对应四张表 */
-        peer_addr.bits._6NgwuWW_wGFF_wodLwiuW__ = HH503_LUT_OPER_CLR;
-        peer_addr.bits._6NgwuWW_wGFF_wodLwiuW_wWh_ = OSAL_TRUE;
-        peer_addr.bits._6NgwuWW_wGFF_wodLwiuW_wCWo_ = oper_sel;
+        peer_addr.bits.x6NgwuWW_wGFF_wodLwiuW__ = HH503_LUT_OPER_CLR;
+        peer_addr.bits.x6NgwuWW_wGFF_wodLwiuW_wWh_ = OSAL_TRUE;
+        peer_addr.bits.x6NgwuWW_wGFF_wodLwiuW_wCWo_ = oper_sel;
         hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x8, peer_addr.u32);
 
         /* 检查 LUT_EN Bit 以确认硬件写入成功 */
@@ -229,7 +229,7 @@ osal_void hh503_ce_add_mic_key_process(const hal_security_key_stru *security_key
     u_ce_lut_config ce_lut = {.u32 = 0};
     osal_u32 reg_value;
     osal_u8 *mic_key = security_key->mic_key;
-    osal_u16 _6NgwKWtwodLwGFF__ = 0;
+    osal_u16 x6NgwKWtwodLwGFF__ = 0;
 
     /* 将TKIP MIC 密钥地址写入TKIP_MIC_KEY */
     if (mic_key == OSAL_NULL) {
@@ -272,9 +272,9 @@ osal_void hh503_ce_add_mic_key_process(const hal_security_key_stru *security_key
 
     /* 2.2 将密钥写入MAC内部LUT表 */
     /* 更新 LUT Operation 为写入 */
-    ce_lut.bits._Ct2OdmQOxSROvGmw_ = HH503_LUT_OPER_WRITE;
-    ce_lut.bits._Ct2OdmQOxSROvGmwOmo_ = OSAL_TRUE;
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 3; // 3: 11b: ce_key: 1; mic_key: 1
+    ce_lut.bits.xCt2OdmQOxSROvGmw_ = HH503_LUT_OPER_WRITE;
+    ce_lut.bits.xCt2OdmQOxSROvGmwOmo_ = OSAL_TRUE;
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 3; // 3: 11b: ce_key: 1; mic_key: 1
 
     /*
      *  0: peer_idx: 0- 2; bit16-18; 0000_0000_0000_0111b
@@ -283,12 +283,12 @@ osal_void hh503_ce_add_mic_key_process(const hal_security_key_stru *security_key
      * 11: enc_type:11-14; bit27-30; 0111_1000_0000_0000b
      * 15: vap_type:15-15; bit31-31; 1000_0000_0000_0000b
      */
-    _6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
+    x6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
                        ((osal_u16)security_key->key_type << 3) |
                        ((osal_u16)security_key->key_id << 7) |
                        ((osal_u16)hal_cipher_suite_to_ctype(security_key->cipher_type) << 11) |
                        ((osal_u16)security_key->key_origin << 15); // 左移 3 7 11 15
-    ce_lut.bits._6NgwKWtwodLwGFF__ = _6NgwKWtwodLwGFF__;
+    ce_lut.bits.x6NgwKWtwodLwGFF__ = x6NgwKWtwodLwGFF__;
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
 }
 
@@ -301,7 +301,7 @@ oal_bool_enum_uint8 hh503_ce_add_cipher_key(const hal_security_key_stru *securit
     osal_u32 reg_value;
     u_ce_lut_config ce_lut = {.u32 = 0};
     osal_u8 *cipher_key = security_key->cipher_key;
-    osal_u16 _6NgwKWtwodLwGFF__ = 0;
+    osal_u16 x6NgwKWtwodLwGFF__ = 0;
 
     if (cipher_key == OSAL_NULL) {
         return OSAL_TRUE;
@@ -344,9 +344,9 @@ oal_bool_enum_uint8 hh503_ce_add_cipher_key(const hal_security_key_stru *securit
     reg_value = cipher_key[3] | (cipher_key[2] << 8) | (cipher_key[1] << 16) | ((osal_u32)cipher_key[0] << 24);
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x20, reg_value);
 
-    ce_lut.bits._Ct2OdmQOxSROvGmw_ = HH503_LUT_OPER_WRITE;
-    ce_lut.bits._Ct2OdmQOxSROvGmwOmo_ = OSAL_TRUE;
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 1; // 1: 01b: ce_key: 1; mic_key: 0
+    ce_lut.bits.xCt2OdmQOxSROvGmw_ = HH503_LUT_OPER_WRITE;
+    ce_lut.bits.xCt2OdmQOxSROvGmwOmo_ = OSAL_TRUE;
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 1; // 1: 01b: ce_key: 1; mic_key: 0
 
     /*
      *  0: peer_idx: 0- 2; bit16-18; 0000_0000_0000_0111b
@@ -355,12 +355,12 @@ oal_bool_enum_uint8 hh503_ce_add_cipher_key(const hal_security_key_stru *securit
      * 11: enc_type:11-14; bit27-30; 0111_1000_0000_0000b
      * 15: vap_type:15-15; bit31-31; 1000_0000_0000_0000b
      */
-    _6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
+    x6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
                        ((osal_u16)security_key->key_type << 3) |
                        ((osal_u16)security_key->key_id << 7) |
                        ((osal_u16)hal_cipher_suite_to_ctype(security_key->cipher_type) << 11) |
                        ((osal_u16)security_key->key_origin << 15); // 左移 3 7 11 15
-    ce_lut.bits._6NgwKWtwodLwGFF__ = _6NgwKWtwodLwGFF__;
+    ce_lut.bits.x6NgwKWtwodLwGFF__ = x6NgwKWtwodLwGFF__;
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
     if (hh503_is_ce_lut_done() != OSAL_TRUE) {
         oam_error_log0(0, OAM_SF_TX, "{hh503_ce_add_cipher_key::wait lut ce idle failed when add key }");
@@ -508,7 +508,7 @@ osal_u32 hh503_ce_get_cipher_key(const hal_security_key_stru *security_key)
     osal_u8 *cipher_key = OSAL_NULL;
     osal_u8 wep_key[16] = {0}; /* wep_key数组长度16 */
     u_ce_lut_config ce_lut = {.u32 = 0};
-    osal_u16 _6NgwKWtwodLwGFF__ = 0;
+    osal_u16 x6NgwKWtwodLwGFF__ = 0;
 
     if (security_key == OSAL_NULL || security_key->cipher_key == OSAL_NULL) {
         oam_error_log0(0, OAM_SF_ANY, "{hh503_ce_get_cipher_key:: security_key is null}\r\n");
@@ -527,8 +527,8 @@ osal_u32 hh503_ce_get_cipher_key(const hal_security_key_stru *security_key)
         return OAL_ERR_CODE_CFG_REG_TIMEOUT;
     }
 
-    ce_lut.bits._Ct2OdmQOxSROvGmw_ = HH503_LUT_OPER_READ;
-    ce_lut.bits._Ct2OdmQOxSROvGmwOmo_ = OSAL_TRUE;
+    ce_lut.bits.xCt2OdmQOxSROvGmw_ = HH503_LUT_OPER_READ;
+    ce_lut.bits.xCt2OdmQOxSROvGmwOmo_ = OSAL_TRUE;
 
     /*
      *  0: peer_idx: 0- 2; bit16-18; 0000_0000_0000_0111b
@@ -537,12 +537,12 @@ osal_u32 hh503_ce_get_cipher_key(const hal_security_key_stru *security_key)
      * 11: enc_type:11-14; bit27-30; 0111_1000_0000_0000b
      * 15: vap_type:15-15; bit31-31; 1000_0000_0000_0000b
      */
-    _6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
+    x6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
                        ((osal_u16)security_key->key_type << 3) |
                        ((osal_u16)security_key->key_id << 7) |
                        ((osal_u16)hal_cipher_suite_to_ctype(security_key->cipher_type) << 11) |
                        ((osal_u16)security_key->key_origin << 15); // 左移 3 7 11 15
-    ce_lut.bits._6NgwKWtwodLwGFF__ = _6NgwKWtwodLwGFF__;
+    ce_lut.bits.x6NgwKWtwodLwGFF__ = x6NgwKWtwodLwGFF__;
 
     /* 检查 LUT_EN Bit 以确认硬件写入成功 */
     if (hh503_is_ce_lut_done() != OSAL_TRUE) {
@@ -564,7 +564,7 @@ osal_u32 hh503_ce_get_cipher_key(const hal_security_key_stru *security_key)
         cipher_key = wep_key;
     }
 
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 1; // 1: 01b: ce_key: 1; mic_key: 0
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 1; // 1: 01b: ce_key: 1; mic_key: 0
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
     if (hh503_is_ce_lut_done() != OSAL_TRUE) {
         oam_error_log0(0, OAM_SF_ANY, "{hh503_ce_get_cipher_key:wait lut ce set done timeout for cipher key read}\r\n");
@@ -575,7 +575,7 @@ osal_u32 hh503_ce_get_cipher_key(const hal_security_key_stru *security_key)
         return OAL_ERR_CODE_CFG_REG_ERROR;
     }
 
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 3; // 3: 11b: ce_key: 1; mic_key: 1
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 3; // 3: 11b: ce_key: 1; mic_key: 1
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
     if (hh503_compare_mic_key(security_key) != OAL_SUCC) {
         wifi_printf("\n func[%s] line[%d] cipher_type[%d] fail\n", __func__, __LINE__, security_key->cipher_type);
@@ -599,20 +599,20 @@ osal_void hh503_clear_tx_pn(const hal_pn_lut_cfg_stru *pn_lut_cfg)
     }
 
     /* LUT操作使能 0：不使能 1：使能 */
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
 
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wCWo_ = 2; // 类型选择为tx_pn:2
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wCWo_ = 2; // 类型选择为tx_pn:2
     /* PN/TSC类型 0：组播 1：单播 */
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwLPwuhwLtuW_ = pn_lut_cfg->pn_key_type;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwLPwuhwLtuW_ = pn_lut_cfg->pn_key_type;
 
-    if (peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwLPwuhwLtuW_ != 1) { // gtk，igtk对端索引
-        peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwBhFWP_ = 0;
+    if (peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwLPwuhwLtuW_ != 1) { // gtk，igtk对端索引
+        peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwBhFWP_ = 0;
     } else { // ptk时 对端索引
-        peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwBhFWP_ = pn_lut_cfg->pn_peer_idx;
+        peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwBhFWP_ = pn_lut_cfg->pn_peer_idx;
     }
 
     /* 对LUT表的操作类型 0：读操作 1：写操作 2：删除操作 */
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW__ = 2;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW__ = 2;
 
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x8, peer_addr_lut_config.u32);
 }
@@ -622,16 +622,16 @@ osal_void hh503_clear_rx_pn(const hal_pn_lut_cfg_stru *pn_lut_cfg)
     osal_u8 tid;
     osal_u8 peer_idx;
     u_ce_lut_config ce_lut = {.u32 = 0};
-    osal_u16 _6NgwKWtwodLwGFF__ = 0;
+    osal_u16 x6NgwKWtwodLwGFF__ = 0;
 
     if (hh503_is_ce_lut_done() != OSAL_TRUE) {
         return;
     }
 
-    ce_lut.bits._Ct2OdmQOxSROvGmw_ = HH503_LUT_OPER_DEL;
-    ce_lut.bits._Ct2OdmQOxSROvGmwOmo_ = OSAL_TRUE;
+    ce_lut.bits.xCt2OdmQOxSROvGmw_ = HH503_LUT_OPER_DEL;
+    ce_lut.bits.xCt2OdmQOxSROvGmwOmo_ = OSAL_TRUE;
 
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 0; // 0: 00b: ce_key: 0; mic_key: 0
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 0; // 0: 00b: ce_key: 0; mic_key: 0
 
     /*
      *  0: peer_idx: 0- 2; bit16-18; 0000_0000_0000_0111b
@@ -640,18 +640,18 @@ osal_void hh503_clear_rx_pn(const hal_pn_lut_cfg_stru *pn_lut_cfg)
      * 11: enc_type:11-14; bit27-30; 0111_1000_0000_0000b
      * 15: vap_type:15-15; bit31-31; 1000_0000_0000_0000b
      */
-    _6NgwKWtwodLwGFF__ = ((osal_u16)pn_lut_cfg->pn_peer_idx << 0) |
+    x6NgwKWtwodLwGFF__ = ((osal_u16)pn_lut_cfg->pn_peer_idx << 0) |
                        ((osal_u16)HH503_KEY_PTK << 3) |
                        ((osal_u16)pn_lut_cfg->pn_key_type << 11);
 
     /* 清除单播Qos帧所有TID的RX PN */
     if ((pn_lut_cfg->all_tid == OSAL_TRUE) && (pn_lut_cfg->pn_key_type == HH503_PN_FRM_TYPE_UC_QOS)) {
         for (tid = 0; tid < 8; tid++) { /* 8表示界限大小 */
-            _6NgwKWtwodLwGFF__ |= ((osal_u16)tid << 7) & 0x0780; // 7: key_id; 0x0780: mask
-            ce_lut.bits._6NgwKWtwodLwGFF__ = _6NgwKWtwodLwGFF__;
+            x6NgwKWtwodLwGFF__ |= ((osal_u16)tid << 7) & 0x0780; // 7: key_id; 0x0780: mask
+            ce_lut.bits.x6NgwKWtwodLwGFF__ = x6NgwKWtwodLwGFF__;
             hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
-            _6NgwKWtwodLwGFF__ &= ~(0x0780); // 0x0780: mask
-            ce_lut.bits._6NgwKWtwodLwGFF__ = _6NgwKWtwodLwGFF__;
+            x6NgwKWtwodLwGFF__ &= ~(0x0780); // 0x0780: mask
+            ce_lut.bits.x6NgwKWtwodLwGFF__ = x6NgwKWtwodLwGFF__;
             if (hh503_is_ce_lut_done() != OSAL_TRUE) {
                 wifi_printf("\n func[%s] line[%d] tid[%d]\n", __func__, __LINE__, tid);
             }
@@ -671,7 +671,7 @@ osal_void hh503_clear_rx_pn(const hal_pn_lut_cfg_stru *pn_lut_cfg)
     // 更新组播秘钥，清除所有用户RX PN
     // pn_lut_cfg->pn_key_type 为 HH503_PN_FRM_TYPE_UC_MCBC_DATA HH503_PN_FRM_TYPE_UC_MCBC_MGMT
     for (peer_idx = 0; peer_idx < HH503_MAX_USR_NUM; peer_idx++) {
-        ce_lut.bits._6NgwKWtwodLwGFF__ = _6NgwKWtwodLwGFF__;
+        ce_lut.bits.x6NgwKWtwodLwGFF__ = x6NgwKWtwodLwGFF__;
         hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
         if (hh503_is_ce_lut_done() != OSAL_TRUE) {
             wifi_printf("\n func[%s] line[%d] tid[%d]\n", __func__, __LINE__, peer_idx);
@@ -721,7 +721,7 @@ osal_void hh503_ce_get_key_process(osal_u8 *cipher_key, osal_u8 *mic_key, const 
     osal_u32 reg_value;
     osal_u8 temp_key[16] = {0}; /* 16表示数组大小 */
     u_ce_lut_config ce_lut = {.u32 = 0};
-    osal_u16 _6NgwKWtwodLwGFF__ = 0;
+    osal_u16 x6NgwKWtwodLwGFF__ = 0;
 
     /* 1. 等待Mac Address Lut空闲 BIT0 --LUT操作使能, 0:不使能 1:使能 */
     if (hh503_is_ce_lut_done() != OSAL_TRUE) {
@@ -730,7 +730,7 @@ osal_void hh503_ce_get_key_process(osal_u8 *cipher_key, osal_u8 *mic_key, const 
     }
     /* 2.2 将密钥写入MAC内部LUT表 */
     /* 更新 LUT Operation 为读取 */
-    ce_lut.bits._Ct2OdmQOxSROvGmw_ = HH503_LUT_OPER_READ;
+    ce_lut.bits.xCt2OdmQOxSROvGmw_ = HH503_LUT_OPER_READ;
 
     /*
      *  0: peer_idx: 0- 2; bit16-18; 0000_0000_0000_0111b
@@ -739,15 +739,15 @@ osal_void hh503_ce_get_key_process(osal_u8 *cipher_key, osal_u8 *mic_key, const 
      * 11: enc_type:11-14; bit27-30; 0111_1000_0000_0000b
      * 15: vap_type:15-15; bit31-31; 1000_0000_0000_0000b
      */
-    _6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
+    x6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
                        ((osal_u16)security_key->key_type << 3) |
                        ((osal_u16)security_key->key_id << 7) |
                        ((osal_u16)hal_cipher_suite_to_ctype(security_key->cipher_type) << 11) |
                        ((osal_u16)security_key->key_origin << 15); // 左移 3 7 11 15
-    ce_lut.bits._6NgwKWtwodLwGFF__ = _6NgwKWtwodLwGFF__;
+    ce_lut.bits.x6NgwKWtwodLwGFF__ = x6NgwKWtwodLwGFF__;
 
     /* 更新 LUT操作使能 */
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 1; // 1: 01b: ce_key: 1; mic_key: 0
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 1; // 1: 01b: ce_key: 1; mic_key: 0
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
 
     /* 检查 LUT_EN Bit 以确认硬件写入成功 */
@@ -782,7 +782,7 @@ osal_void hh503_ce_get_key_process(osal_u8 *cipher_key, osal_u8 *mic_key, const 
     temp_key[15] = (reg_value & 0x000000FF); /* 第15个数组元素 */
     (osal_void)memcpy_s(cipher_key, WLAN_CIPHER_KEY_LEN, temp_key, WLAN_CIPHER_KEY_LEN); /* 长度16字节 */
 
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 3; // 3: 11b: ce_key: 1; mic_key: 1
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 3; // 3: 11b: ce_key: 1; mic_key: 1
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
     /* 3 将TKIP MIC 密钥地址写入TKIP_MIC_KEY */
     if (mic_key != OSAL_NULL) {
@@ -846,9 +846,8 @@ OSAL_STATIC oal_bool_enum_uint8 hh503_config_ce_control(osal_void)
     u_ce_control ce;
 
     ce.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x8);
-    ce.bits._6NgwLKBuwSB6wWh_ = 1;
-    ce.bits._Ct2OwmGxzQO4mRmCROmo_ = 1;
-    ce.bits._Ct2O4voROloCOGoOwmRwQ_ = 1;
+    ce.bits.x6NgwLKBuwSB6wWh_ = 1;
+    ce.bits.xCt2O4voROloCOGoOwmRwQ_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x8, ce.u32);
     return OSAL_TRUE;
 }
@@ -888,15 +887,15 @@ osal_void hh503_ce_add_key(hal_security_key_stru *security_key)
 osal_void hh503_ce_del_key_process(const hal_security_key_stru *security_key)
 {
     u_ce_lut_config ce_lut = {.u32 = 0};
-    osal_u16 _6NgwKWtwodLwGFF__ = 0;
+    osal_u16 x6NgwKWtwodLwGFF__ = 0;
 
     if (hh503_is_ce_lut_done() != OSAL_TRUE) {
         wifi_printf("\n func[%s] line[%d] \n", __func__, __LINE__);
         return;
     }
 
-    ce_lut.bits._Ct2OdmQOxSROvGmwOmo_ = 1;
-    ce_lut.bits._Ct2OdmQOxSROvGmw_ = HH503_LUT_OPER_DEL;
+    ce_lut.bits.xCt2OdmQOxSROvGmwOmo_ = 1;
+    ce_lut.bits.xCt2OdmQOxSROvGmw_ = HH503_LUT_OPER_DEL;
 
     oam_warning_log2(0, OAM_SF_CRYPTO, "{hh503_ce_del_key_process::lut_idx=%d, reg_value=0x%08x.}",
         security_key->lut_idx, ce_lut.u32);
@@ -908,15 +907,15 @@ osal_void hh503_ce_del_key_process(const hal_security_key_stru *security_key)
      * 11: enc_type:11-14; bit27-30; 0111_1000_0000_0000b
      * 15: vap_type:15-15; bit31-31; 1000_0000_0000_0000b
      */
-    _6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
+    x6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
                        ((osal_u16)security_key->key_type << 3) |
                        ((osal_u16)security_key->key_id << 7) |
                        ((osal_u16)hal_cipher_suite_to_ctype(WLAN_80211_CIPHER_SUITE_TKIP) << 11) |
                        ((osal_u16)security_key->key_origin << 15); // 左移 3 7 11 15
-    ce_lut.bits._6NgwKWtwodLwGFF__ = _6NgwKWtwodLwGFF__;
+    ce_lut.bits.x6NgwKWtwodLwGFF__ = x6NgwKWtwodLwGFF__;
 
     /* 更新 LUT操作模式 */
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 1; // 1: 01b: ce_key: 1; mic_key: 0
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 1; // 1: 01b: ce_key: 1; mic_key: 0
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
 
     if (hh503_is_ce_lut_done() != OSAL_TRUE) {
@@ -932,7 +931,7 @@ osal_void hh503_ce_del_key_process(const hal_security_key_stru *security_key)
 osal_void hh503_ce_del_key(const hal_security_key_stru *security_key)
 {
     u_ce_lut_config ce_lut = {.u32 = 0};
-    osal_u16 _6NgwKWtwodLwGFF__ = 0;
+    osal_u16 x6NgwKWtwodLwGFF__ = 0;
 
     if (hh503_is_ce_lut_done() != OSAL_TRUE) {
         oam_error_log0(0, OAM_SF_TX, "{hh503_ce_del_key::wait lut ce idle failed.}");
@@ -948,8 +947,8 @@ osal_void hh503_ce_del_key(const hal_security_key_stru *security_key)
     /* 2.2 将密钥写入MAC内部LUT表 */
 
     /* 更新 LUT Operation 为写入 */
-    ce_lut.bits._Ct2OdmQOxSROvGmwOmo_ = 1;
-    ce_lut.bits._Ct2OdmQOxSROvGmw_ = HH503_LUT_OPER_WRITE;
+    ce_lut.bits.xCt2OdmQOxSROvGmwOmo_ = 1;
+    ce_lut.bits.xCt2OdmQOxSROvGmw_ = HH503_LUT_OPER_WRITE;
 
     /*
      *  0: peer_idx: 0- 2; bit16-18; 0000_0000_0000_0111b
@@ -958,14 +957,14 @@ osal_void hh503_ce_del_key(const hal_security_key_stru *security_key)
      * 11: enc_type:11-14; bit27-30; 0111_1000_0000_0000b
      * 15: vap_type:15-15; bit31-31; 1000_0000_0000_0000b
      */
-    _6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
+    x6NgwKWtwodLwGFF__ = ((osal_u16)security_key->lut_idx << 0) |
                        ((osal_u16)security_key->key_type << 3) |
                        ((osal_u16)security_key->key_id << 7) |
                        ((osal_u16)hal_cipher_suite_to_ctype(WLAN_80211_CIPHER_SUITE_TKIP) << 11) |
                        ((osal_u16)security_key->key_origin << 15); // 左移 3 7 11 15
 
     /* 更新 LUT操作模式 */
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 1; // 1: 01b: ce_key: 1; mic_key: 0
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 1; // 1: 01b: ce_key: 1; mic_key: 0
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
 
     /* 检查 LUT_EN Bit 以确认硬件写入成功 */
@@ -978,7 +977,7 @@ osal_void hh503_ce_del_key(const hal_security_key_stru *security_key)
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x18, 0x0);
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x1C, 0x0);
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x20, 0x0);
-    ce_lut.bits._6NgwKWtwodLwiuW_wSiFW_ = 3; // 3: 11b: ce_key: 1; mic_key: 1
+    ce_lut.bits.x6NgwKWtwodLwiuW_wSiFW_ = 3; // 3: 11b: ce_key: 1; mic_key: 1
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x24, ce_lut.u32);
 
     /* 检查 LUT_EN Bit 以确认硬件写入成功 */
@@ -1026,10 +1025,10 @@ osal_void hh503_ce_add_peer_macaddr(osal_u8 lut_idx, const osal_u8 *addr)
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x4, reg_value);
 
     /* 3. 将地址写入MAC内部LUT表 */
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW__ = 1;
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwBhFWP_ = lut_idx;
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wCWo_ = 0;
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW__ = 1;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwBhFWP_ = lut_idx;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wCWo_ = 0;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x8, peer_addr_lut_config.u32);
 
     /* 4. 等待Mac Address Lut空闲,以确认硬件写入成功 */
@@ -1055,10 +1054,10 @@ osal_void hh503_ce_del_peer_macaddr(osal_u8 lut_idx)
         return;
     }
 
-    peer_addr.bits._6NgwuWW_wGFF_wodLwiuW__ = HH503_LUT_OPER_DEL;
-    peer_addr.bits._6NgwuWW_wGFF_wodLwBhFWP_ = lut_idx;
-    peer_addr.bits._6NgwuWW_wGFF_wodLwiuW_wWh_ = OSAL_TRUE;
-    peer_addr.bits._6NgwuWW_wGFF_wodLwiuW_wCWo_ = 0;
+    peer_addr.bits.x6NgwuWW_wGFF_wodLwiuW__ = HH503_LUT_OPER_DEL;
+    peer_addr.bits.x6NgwuWW_wGFF_wodLwBhFWP_ = lut_idx;
+    peer_addr.bits.x6NgwuWW_wGFF_wodLwiuW_wWh_ = OSAL_TRUE;
+    peer_addr.bits.x6NgwuWW_wGFF_wodLwiuW_wCWo_ = 0;
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x8, peer_addr.u32);
 
     /* 检查 LUT_EN Bit 以确认硬件写入成功 */
@@ -1079,11 +1078,28 @@ osal_void hh503_disable_ce(osal_void)
     u_ce_control ce_ctrl;
 
     ce_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x8);
-    ce_ctrl.bits._6NgwFGLGwFW6_wWh_ = 0;
-    ce_ctrl.bits._Ct2O4zRzOmoCwOmo_ = 0;
-    ce_ctrl.bits._6NgwuSNwWh6_wWh_ = 0;
-    ce_ctrl.bits._6NgwuSNwFW6wWh_ = 0;
+    ce_ctrl.bits.x6NgwFGLGwFW6_wWh_ = 0;
+    ce_ctrl.bits.xCt2O4zRzOmoCwOmo_ = 0;
+    ce_ctrl.bits.x6NgwuSNwWh6_wWh_ = 0;
+    ce_ctrl.bits.x6NgwuSNwFW6wWh_ = 0;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x8, ce_ctrl.u32);
+}
+
+osal_void hh503_set_replay_detect_en(osal_u8 enable)
+{
+    u_ce_control ce = {0};
+ 
+    ce.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x8);
+    ce.bits.xCt2OwmGxzQO4mRmCROmo_ = enable;
+    hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x8, ce.u32);
+}
+ 
+osal_u8 hh503_get_replay_detect_en(osal_void)
+{
+    u_ce_control ce = {0};
+ 
+    ce.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x8);
+    return ce.bits.xCt2OwmGxzQO4mRmCROmo_;
 }
 
 #ifdef __cplusplus

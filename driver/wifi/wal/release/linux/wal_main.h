@@ -48,6 +48,9 @@ extern osal_void  wal_main_exit_etc(osal_void);
 extern oal_wakelock_stru   g_st_wal_wakelock_etc;
 extern osal_void wal_wake_lock(osal_void);
 extern osal_void wal_wake_unlock(osal_void);
+#ifdef _PRE_WLAN_INFO_REPORT
+osal_s32 wal_config_wlan_info_report(osal_u8 flag);
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus

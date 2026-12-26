@@ -469,7 +469,7 @@ OAL_STATIC osal_void hmac_ap_check_owe_capa(hmac_vap_stru *hmac_vap, hmac_user_s
     mac_crypto_settings_stru crypto = {0};
     osal_u8 suite_idx = 0;
     osal_u16 owe_group = 0;
-    osal_u32 akm_suites[WLAN_PAIRWISE_CIPHER_SUITES] = {0};
+    osal_u32 akm_suites[WLAN_AUTHENTICATION_SUITES] = {0};
 
     hmac_user->hmac_cap_info.owe = OAL_FALSE;
     hmac_user->owe_ie_len = 0;
@@ -659,10 +659,9 @@ OAL_STATIC osal_void hmac_ap_rx_send_auth_rsp(hmac_vap_stru *hmac_vap, oal_netbu
  *    修改内容   : 新生成函数
  */
 OAL_STATIC oal_bool_enum_uint8 hmac_ap_re_rx_auth_protect_check(hmac_vap_stru *hmac_vap,
-    oal_netbuf_stru *auth_req)
+    oal_netbuf_stru *auth_req, mac_rx_ctl_stru *rx_ctrl, osal_u16 auth_seq)
 {
     hmac_user_stru *hmac_user = OAL_PTR_NULL;
-    mac_rx_ctl_stru *rx_ctrl = OAL_PTR_NULL;
     hmac_auth_re_rx_protect_stru *auth_re_rx_protect = OAL_PTR_NULL;
     hmac_auth_re_rx_protect_stru last_auth_re_rx_protect;
     osal_u32 time_diff;
@@ -670,15 +669,7 @@ OAL_STATIC oal_bool_enum_uint8 hmac_ap_re_rx_auth_protect_check(hmac_vap_stru *h
     mac_header_frame_control_stru *frame_control = OAL_PTR_NULL;
     osal_u8  addr[WLAN_MAC_ADDR_LEN]  = {0};
     osal_u16 user_index = MAC_INVALID_USER_ID;
-    osal_u16 auth_seq;
 
-    rx_ctrl = (mac_rx_ctl_stru *)OAL_NETBUF_CB(auth_req);
-    if (osal_unlikely(rx_ctrl == NULL)) {
-        oam_error_log0(0, OAM_SF_AUTH, "{hmac_ap_re_rx_auth_protect_check: rx_ctrl is null, drop auth!}");
-        return OAL_TRUE;
-    }
-
-    auth_seq = mac_get_auth_seq_num(oal_netbuf_header(auth_req), mac_get_rx_cb_payload_len(rx_ctrl));
     frame_hdr = (mac_ieee80211_frame_stru *)mac_get_rx_cb_mac_header_addr(rx_ctrl);
     mac_get_address2(oal_netbuf_header(auth_req), (osal_u8 *)addr);
     if (hmac_vap_find_user_by_macaddr_etc(hmac_vap, (const osal_u8 *)addr, &user_index) != OAL_SUCC) {
@@ -718,6 +709,21 @@ OAL_STATIC oal_bool_enum_uint8 hmac_ap_re_rx_auth_protect_check(hmac_vap_stru *h
     oam_warning_log2(0, OAM_SF_AUTH, "user[%d] drop auth, diff = %dms", hmac_user->assoc_id, time_diff);
     return OAL_TRUE;
 }
+
+#ifdef CONFIG_PLAT_TRNG_TRIG_RPT
+OAL_STATIC osal_void hmac_trng_random_bytes(osal_u8 vap_id)
+{
+    osal_u8         randnum[40 * WORD_WIDTH] = {0}; /* 40随机数个数 */
+    osal_s32        ret;
+
+    ret = uapi_drv_cipher_trng_get_random_bytes(randnum, 40 * WORD_WIDTH); /* 每次上送给内核40个随机数 */
+    if (ret != OAL_SUCC) {
+        oam_info_log1(0, OAM_SF_CONN, "vap_id[%d] {hmac_ap_rx_auth_req:: trng get random failed}",
+            vap_id);
+    }
+}
+#endif
+
 /*****************************************************************************
  函 数 名  : hmac_ap_rx_auth_req
  功能描述  : 处理认证请求帧
@@ -728,26 +734,32 @@ OAL_STATIC osal_void hmac_ap_rx_auth_req(hmac_vap_stru *hmac_vap, oal_netbuf_str
 {
     osal_u8         chtxt[WLAN_CHTXT_SIZE] = {0};
     osal_u8         chtxt_index;
-#ifdef CONFIG_PLAT_TRNG_TRIG_RPT
-    osal_u8         randnum[40 * WORD_WIDTH] = {0}; /* 40随机数个数 */
-    osal_s32        ret;
-#endif
+    mac_rx_ctl_stru *rx_ctrl = OAL_PTR_NULL;
+    osal_u16 auth_seq;
+    osal_u8 *mac_hdr = NULL;
 
     if ((hmac_vap == OAL_PTR_NULL) || (auth_req == OAL_PTR_NULL)) {
         oam_error_log0(0, OAM_SF_AUTH, "{hmac_ap_rx_auth_req::param null.}");
         return;
     }
+    rx_ctrl = (mac_rx_ctl_stru *)OAL_NETBUF_CB(auth_req);
+    if (osal_unlikely(rx_ctrl == NULL)) {
+        oam_error_log0(0, OAM_SF_AUTH, "{hmac_ap_rx_auth_req: rx_ctrl is null, drop auth!}");
+        return;
+    }
+    mac_hdr = oal_netbuf_header(auth_req);
+    auth_seq = mac_get_auth_seq_num(mac_hdr, mac_get_rx_cb_payload_len(rx_ctrl));
+    if (hmac_is_rx_ucast_frame_for_current_bss(hmac_vap, mac_hdr) != OSAL_TRUE) {
+        oam_warning_log0(0, OAM_SF_AUTH, "{hmac_ap_rx_auth_req: da not match}");
+        return;
+    }
     /* 过滤重复auth帧 */
-    if (hmac_ap_re_rx_auth_protect_check(hmac_vap, auth_req) == OAL_TRUE) {
+    if (hmac_ap_re_rx_auth_protect_check(hmac_vap, auth_req, rx_ctrl, auth_seq) == OAL_TRUE) {
         return;
     }
 
 #ifdef CONFIG_PLAT_TRNG_TRIG_RPT
-    ret = uapi_drv_cipher_trng_get_random_bytes(randnum, 40 * WORD_WIDTH); /* 每次上送给内核40个随机数 */
-    if (ret != OAL_SUCC) {
-        oam_info_log1(0, OAM_SF_CONN, "vap_id[%d] {hmac_ap_rx_auth_req:: trng get random failed}",
-            hmac_vap->vap_id);
-    }
+    hmac_trng_random_bytes(hmac_vap->vap_id);
 #endif
 
 #ifdef _PRE_WLAN_FEATURE_WPA3
@@ -801,8 +813,8 @@ OAL_STATIC osal_u32 hmac_ap_rx_deauth_req(hmac_vap_stru *hmac_vap, osal_u8 *mac_
     err_code = *((osal_u16 *)(mac_hdr + MAC_80211_FRAME_LEN));
 
     /* 增加接收到去认证帧时的维测信息 */
-    oam_warning_log1(0, OAM_SF_CONN, "{hmac_ap_rx_deauth_req:: DEAUTH rx, reason code = %d}", err_code);
-    oam_warning_log4(0, OAM_SF_CONN, "{hmac_ap_rx_deauth_req:: DEAUTH rx, sa[%2X:%2X:%2X:%2X:XX:XX]}",
+    oam_notice_log1(0, OAM_SF_CONN, "{hmac_ap_rx_deauth_req:: DEAUTH rx, reason code = %d}", err_code);
+    oam_notice_log4(0, OAM_SF_CONN, "{hmac_ap_rx_deauth_req:: DEAUTH rx, sa[%2X:%2X:%2X:%2X:XX:XX]}",
         sa[0], sa[1], sa[2], sa[3]); /* 1、2、3表示MAC地址位 */
 
     hmac_user = mac_vap_get_hmac_user_by_addr_etc(hmac_vap, sa);
@@ -816,8 +828,7 @@ OAL_STATIC osal_u32 hmac_ap_rx_deauth_req(hmac_vap_stru *hmac_vap, osal_u8 *mac_
     if ((hmac_user->user_asoc_state == MAC_USER_STATE_ASSOC) &&
         (hmac_pmf_check_err_code_etc(hmac_user, is_protected, mac_hdr) == OAL_SUCC)) {
         /* 在关联状态下收到未加密的ReasonCode 6/7需要开启SA Query流程 */
-        ret = hmac_start_sa_query_etc(hmac_vap, hmac_user,
-            hmac_user->cap_info.pmf_active);
+        ret = hmac_start_sa_query_etc(hmac_vap, hmac_user, hmac_user->cap_info.pmf_active);
         if (ret != OAL_SUCC) {
             return OAL_ERR_CODE_PMF_SA_QUERY_START_FAIL;
         }
@@ -830,8 +841,7 @@ OAL_STATIC osal_u32 hmac_ap_rx_deauth_req(hmac_vap_stru *hmac_vap, osal_u8 *mac_
     if ((ETHER_IS_MULTICAST(da) != OAL_TRUE) &&
         (is_protected != hmac_user->cap_info.pmf_active)) {
         oam_error_log3(0, OAM_SF_AUTH, "vap_id[%d] {hmac_ap_rx_deauth_req::PMF check failed %d %d.}",
-            hmac_vap->vap_id,
-            is_protected, hmac_user->cap_info.pmf_active);
+            hmac_vap->vap_id, is_protected, hmac_user->cap_info.pmf_active);
         return OAL_FAIL;
     }
     /* 抛事件上报内核，已经去关联某个STA */
@@ -1770,12 +1780,8 @@ OAL_STATIC void hmac_ap_up_rx_asoc_req_change_user_state_to_auth(hmac_user_stru 
  输出参数  : 无
 *****************************************************************************/
 OAL_STATIC osal_u32  hmac_ap_up_rx_asoc_req(
-    hmac_vap_stru                  *hmac_vap,
-    osal_u8                       mgmt_frm_type,
-    osal_u8                      *mac_hdr,
-    osal_u32                      mac_hdr_len,
-    osal_u8                      *payload,
-    osal_u32                      payload_len)
+    hmac_vap_stru *hmac_vap, osal_u8 mgmt_frm_type, osal_u8 *mac_hdr,
+    osal_u32 mac_hdr_len, osal_u8 *payload, osal_u32 payload_len)
 {
     osal_u32                      rslt;
     hmac_user_stru                 *hmac_user = OAL_PTR_NULL;
@@ -1786,9 +1792,12 @@ OAL_STATIC osal_u32  hmac_ap_up_rx_asoc_req(
     osal_void *fhook = hmac_get_feature_fhook(HMAC_FHOOK_DFX_USER_CONN_ABNORMAL_RECORD);
 
     unref_param(mac_hdr_len);
+    if (hmac_is_rx_ucast_frame_for_current_bss(hmac_vap, mac_hdr) != OSAL_TRUE) {
+        oam_warning_log0(0, OAM_SF_AUTH, "{hmac_ap_up_rx_asoc_req: da not match}");
+        return OAL_FAIL;
+    }
 
     mac_get_address2(mac_hdr, (osal_u8 *)sta_addr);
-
     rslt = hmac_vap_find_user_by_macaddr_etc(hmac_vap, (const osal_u8 *)sta_addr, &user_idx);
     if (rslt != OAL_SUCC) {
         oam_warning_log3(0, OAM_SF_ASSOC,
@@ -2022,19 +2031,15 @@ OAL_STATIC osal_u32 hmac_ap_up_rx_disasoc(hmac_vap_stru *hmac_vap, osal_u8 *mac_
     unref_param(mac_hdr_len);
     unref_param(payload);
     unref_param(payload_len);
-    if (hmac_vap == OAL_PTR_NULL) {
-        oam_error_log0(0, OAM_SF_AUTH, "{hmac_ap_up_rx_disasoc::hmac_vap null}");
-        return OAL_ERR_CODE_PTR_NULL;
-    }
 
     mac_get_address2(mac_hdr, (osal_u8 *)sta_addr);
 
     /* 增加接收到去关联帧时的维测信息 */
     mac_rx_get_sa((mac_ieee80211_frame_stru *)mac_hdr, &sa);
 
-    oam_warning_log1(0, OAM_SF_CONN, "{DISASSOC rx, err_code[%d].}", *((osal_u16 *)(mac_hdr + MAC_80211_FRAME_LEN)));
+    oam_notice_log1(0, OAM_SF_CONN, "{DISASSOC rx, err_code[%d].}", *((osal_u16 *)(mac_hdr + MAC_80211_FRAME_LEN)));
     /* 0、1、2、3表示MAC相应位数 */
-    oam_warning_log4(0, OAM_SF_CONN, "{recv disassoc frame %02X:%02X:%02X:%02X:XX:XX.}", sa[0], sa[1], sa[2], sa[3]);
+    oam_notice_log4(0, OAM_SF_CONN, "{recv disassoc frame %02X:%02X:%02X:%02X:XX:XX.}", sa[0], sa[1], sa[2], sa[3]);
 
     hmac_user = mac_vap_get_hmac_user_by_addr_etc(hmac_vap, (const osal_u8 *)sta_addr);
     if (hmac_user == OAL_PTR_NULL) {
@@ -2760,7 +2765,6 @@ OAL_STATIC osal_void hmac_ap_up_proc(hmac_vap_stru *hmac_vap, oal_netbuf_stru *m
     const mac_ieee80211_frame_stru *frame_hdr, hmac_ap_up_stru *ap_up_param, const dmac_rx_ctl_stru *rx_ctl)
 {
     mac_tx_ctl_stru *tx_ctl = OSAL_NULL;
-    osal_u16 user_idx = MAC_INVALID_USER_ID;
 
 #ifdef _PRE_WLAN_FEATURE_1024QAM
     osal_u8 ie_len;
@@ -2789,8 +2793,7 @@ OAL_STATIC osal_void hmac_ap_up_proc(hmac_vap_stru *hmac_vap, oal_netbuf_stru *m
 
     /* 调用发送管理帧接口 */
     tx_ctl = (mac_tx_ctl_stru *)oal_netbuf_cb(mgmt_buf);
-    (osal_void)hmac_vap_find_user_by_macaddr_etc(hmac_vap, frame_hdr->address2, &user_idx);
-    tx_ctl->tx_user_idx = (osal_u8)user_idx; /* 若此时对端用户不存在，则填一个非法值，发送完成会直接释放 */
+    tx_ctl->tx_user_idx = MAC_INVALID_USER_ID; /* 若此时对端用户不存在，则填一个非法值，发送完成会直接释放 */
     tx_ctl->ac = WLAN_WME_AC_MGMT;
 
     oal_netbuf_put(mgmt_buf, ap_up_param->mgmt_len);

@@ -11,10 +11,14 @@
 #endif
 #include "oal_debug.h"
 #include "hcc_service.h"
+#include "hcc.h"
 #include "plat_hcc_srv.h"
 #include "efuse_opt.h"
 #include "mac_addr.h"
 #include "tsensor.h"
+#include "plat_pm_dfr.h"
+#include "plat_pm_wlan.h"
+#include "plat_pm_board.h"
 #include "plat_misc.h"
 
 #ifdef CONFIG_PLAT_TRNG_TRIG_RPT
@@ -46,15 +50,16 @@ osal_u32 send_message_to_device(plat_data_len_struct *input_data, plat_cfg_h2d_m
     if (input_data->data == TD_NULL || input_data->data_len == 0) {
         return EXT_ERR_TRNG_INVALID_PARAMETER;
     }
+
+    ctl_struct->wait_cond = OSAL_FALSE;
     while ((ret != EXT_ERR_SUCCESS) && (retry_time > 0)) {
-        ret = plat_msg_hcc_send(input_data->data, input_data->data_len, msg_type);
+        ret = (td_s32)plat_msg_hcc_send(input_data->data, input_data->data_len, msg_type);
         if (ret != EXT_ERR_SUCCESS) {
             oal_print_err("host_read_efuse fail %d!\r\n", ret);
             retry_time--;
         }
     }
 
-    ctl_struct->wait_cond = OSAL_FALSE;
     ret = osal_wait_timeout_interruptible(&(ctl_struct->wait_r),
         plat_read_wait_cond, ctl_struct, PLAT_H2D_TIME_OUT_MS);
     if (ret == 0) {
@@ -143,7 +148,7 @@ td_s32 write_random_fd(td_u8 *data, td_u16 len)
   输出参数		:  random: trng random data, get_size: real trng bytes number;
   返 回 值		:  ret: EXT_ERR_SUCCESS of misc errors
 *******************************************************************************/
-td_s32 plat_trng_get_random_bytes(td_u8 *randnum, td_u32 size, td_u32 *get_size)
+td_u32 plat_trng_get_random_bytes(td_u8 *randnum, td_u32 size, td_u32 *get_size)
 {
     td_u32 ret;
     plat_data_len_struct input_data = {.data = (osal_u8 *)&size, .data_len = (osal_u32)sizeof(size)};
@@ -164,7 +169,7 @@ td_s32 plat_trng_get_random_bytes(td_u8 *randnum, td_u32 size, td_u32 *get_size)
 
 td_u32 uapi_drv_cipher_trng_get_random_bytes(td_u8 *randnum, td_u32 size)
 {
-    td_u32 wlen; /* words length */
+    td_s32 wlen; /* words length */
     td_u32 blen; /* bytes length */
     td_u32 get_size = 0;
     td_u8 ran_data[WORD_WIDTH];
@@ -176,15 +181,18 @@ td_u32 uapi_drv_cipher_trng_get_random_bytes(td_u8 *randnum, td_u32 size)
     }
 
     blen = size % WORD_WIDTH;
-    wlen = size - blen;
+    wlen = (td_s32)(size - blen);
     oal_print_dbg("uapi trng get, blen %d, wlen %d\n", blen, wlen);
     while (wlen > 0) {
         ret = plat_trng_get_random_bytes(randnum, wlen, &get_size);
         if (ret != EXT_ERR_SUCCESS) {
             return ret;
         }
+        if (get_size == 0) {
+            return EXT_ERR_FAILURE;
+        }
         randnum += get_size;
-        wlen -= get_size;
+        wlen -= (td_s32)get_size;
     }
 
     if (blen == 0) {
@@ -283,10 +291,10 @@ osal_u32 plat_get_cmd_one_arg(const osal_s8 *cmd, osal_s8 *arg, osal_u32 arg_len
 #ifdef _PRE_WLAN_FEATURE_MFG_TEST
 OAL_STATIC osal_u32  uapi_ccpriv_setmac(osal_s8 *param)
 {
-    osal_s32 ret = OAL_FAIL;
+    osal_u32 ret = OAL_FAIL;
     osal_u32 arg_ret;
     osal_u32 off_set;
-    osal_u8 arg[CCPRIV_CMD_NAME_MAX_LEN];
+    osal_u8 arg[CCPRIV_CMD_NAME_MAX_LEN] = {0};
 
     osal_u8 mac[WLAN_MAC_ADDR_LEN] = {0};
     osal_u8 data_len;
@@ -306,11 +314,11 @@ OAL_STATIC osal_u32  uapi_ccpriv_setmac(osal_s8 *param)
 #define MAX_DATA 0xFFFF
 OAL_STATIC osal_u32  uapi_ccpriv_setvidpid(osal_s8 *param)
 {
-    osal_s32 ret = OAL_FAIL;
+    osal_u32 ret = OAL_FAIL;
     osal_u32 arg_ret;
     osal_u32 off_set;
-    osal_u8 arg1[CCPRIV_CMD_NAME_MAX_LEN];
-    osal_u8 arg2[CCPRIV_CMD_NAME_MAX_LEN];
+    osal_u8 arg1[CCPRIV_CMD_NAME_MAX_LEN] = {0};
+    osal_u8 arg2[CCPRIV_CMD_NAME_MAX_LEN] = {0};
     osal_u16 pid;
     osal_u16 vid;
     osal_slong data;
@@ -342,7 +350,7 @@ OAL_STATIC osal_u32  uapi_ccpriv_setvidpid(osal_s8 *param)
 
 OAL_STATIC osal_u32  uapi_ccpriv_getvidpid(osal_s8 *param)
 {
-    osal_s32 ret = OAL_FAIL;
+    osal_u32 ret = OAL_FAIL;
     osal_u16 pid;
     osal_u16 vid;
 
@@ -362,7 +370,7 @@ OAL_STATIC osal_u32  uapi_ccpriv_getvidpid(osal_s8 *param)
 
 OAL_STATIC osal_u32  uapi_ccpriv_setproduction_test_flag(osal_s8 *param)
 {
-    osal_s32 ret = OAL_FAIL;
+    osal_u32 ret = OAL_FAIL;
     osal_efuse_id target_id;
     osal_u8 data;
 
@@ -380,10 +388,10 @@ OAL_STATIC osal_u32  uapi_ccpriv_setproduction_test_flag(osal_s8 *param)
 
 OAL_STATIC osal_u32  uapi_ccpriv_set_sparkmac(osal_s8 *param)
 {
-    osal_s32 ret = OAL_FAIL;
+    osal_u32 ret = OAL_FAIL;
     osal_u32 arg_ret;
     osal_u32 off_set;
-    osal_u8 arg[CCPRIV_CMD_NAME_MAX_LEN];
+    osal_u8 arg[CCPRIV_CMD_NAME_MAX_LEN] = {0};
 
     osal_u8 mac[WLAN_MAC_ADDR_LEN] = {0};
     osal_u8 data_len;
@@ -431,11 +439,11 @@ td_u32 plat_do_gpio_test_callback(td_u8 *data, td_u16 len)
 
 OAL_STATIC osal_u32  uapi_ccpriv_gpio_test(osal_s8 *param)
 {
-    osal_s32 ret = OAL_FAIL;
+    osal_u32 ret = OAL_FAIL;
     osal_u32 arg_ret;
     osal_u32 off_set;
-    osal_u8 arg[CCPRIV_CMD_NAME_MAX_LEN];
-    osal_u8 input_data[3];
+    osal_u8 arg[CCPRIV_CMD_NAME_MAX_LEN] = {0};
+    osal_u8 input_data[3] = {0};
     osal_u8 output_data;
     plat_data_len_struct input_data_st = {.data = input_data, .data_len = (osal_u8)sizeof(input_data)};
     plat_data_len_struct output_data_st = {.data = &output_data, .data_len = 1};
@@ -506,9 +514,9 @@ static plat_msg_ctl_struct g_get_version_ctl_struct = {
 };
 OAL_STATIC osal_u32  uapi_ccpriv_get_version(osal_s8 *param)
 {
-    osal_s32 ret = OAL_FAIL;
+    osal_u32 ret = OAL_FAIL;
     osal_u8 input_data = 1;
-    version_t version;
+    version_t version = {0};
     plat_data_len_struct input_data_st = {.data = &input_data, .data_len = 1};
     plat_data_len_struct output_data_st = {.data = (osal_u8 *)(&version), .data_len = (osal_u32)sizeof(version)};
 
@@ -517,7 +525,7 @@ OAL_STATIC osal_u32  uapi_ccpriv_get_version(osal_s8 *param)
     if (ret != OAL_SUCC) {
         return ret;
     }
-    oal_print_production_info("SDK_Version:       1.10.108\r\n");
+    oal_print_production_info("SDK_Version:       1.10.113\r\n");
     oal_print_production_info("FirmWare_Version:  %d.%d.%d\r\n",
         version.device.bits.a, version.device.bits.b, version.device.bits.c);
     oal_print_production_info("Chip_Rom_Version: 1.0.0 \r\n");
@@ -531,11 +539,57 @@ td_u32 plat_get_version_test_callback(td_u8 *data, td_u16 len)
 }
 
 
+static const osal_s8 *g_chip_type_list[CHIP_TYPE_MAX] = {"U", "S", "E"};
+static const osal_s8 *g_bus_type_list[BUS_TYPE_MAX] = {"USB", "SDIO", "UART"};
+
+static plat_msg_ctl_struct g_get_chip_type_ctl_struct = {
+    .data_size = 0,
+    .wait_cond = OSAL_FALSE,
+};
+
+OAL_STATIC osal_u32 uapi_ccpriv_get_chip_type(osal_s8 *param)
+{
+    osal_u32 ret = OAL_FAIL;
+    osal_u8 chip_type, bus_type;
+    osal_u8 input_data = 0;
+    osal_u8 output_data[2] = {0}; // 2: data len
+    const osal_s8 *chip_type_str;
+    const osal_s8 *bus_type_str;
+    plat_data_len_struct input_data_st = {.data = &input_data, .data_len = (osal_u32)sizeof(input_data)};
+    plat_data_len_struct output_data_st = {.data = output_data, .data_len = (osal_u32)sizeof(output_data)};
+
+    ret = send_message_to_device(&input_data_st, H2D_PLAT_CFG_MSG_GET_CHIP_TYPE, &g_get_chip_type_ctl_struct,
+                                 &output_data_st);
+    if (ret != OAL_SUCC) {
+        oal_print_err("get chip type fail, ret=[%u].\r\n", ret);
+        return ret;
+    }
+
+    chip_type = output_data[0];
+    bus_type = output_data[1];
+    if (chip_type >= CHIP_TYPE_MAX || bus_type >= BUS_TYPE_MAX) {
+        oal_print_err("Invalid chip[%u] bus[%u].\r\n", chip_type, bus_type);
+        return OAL_FAIL;
+    }
+
+    chip_type_str = g_chip_type_list[chip_type];
+    bus_type_str = g_bus_type_list[bus_type];
+    oal_print_production_info("Chip WS73%s, bus %s.\r\n", chip_type_str, bus_type_str);
+
+    return OAL_SUCC;
+}
+
+td_u32 plat_get_chip_type_callback(td_u8 *data, td_u16 len)
+{
+    return plat_d2h_msg_callback(&g_get_chip_type_ctl_struct, data, len);
+}
+
+
 #define MAX_READ_DATA_LEN 18
 
 OAL_STATIC osal_u32  uapi_ccpriv_read_mac_efuse(osal_s8 *param)
 {
-    osal_s32 ret;
+    osal_u32 ret;
     osal_u8 index;
     osal_u8 mac_idx = EXT_EFUSE_IPV4_MAC_ADDR_03_ID;
     osal_u8 mac_zero[WLAN_MAC_ADDR_LEN] = {0};
@@ -571,7 +625,7 @@ OAL_STATIC osal_u32  uapi_ccpriv_read_mac_efuse(osal_s8 *param)
 
 OAL_STATIC osal_u32  uapi_ccpriv_read_sparkmac_efuse(osal_s8 *param)
 {
-    osal_s32 ret;
+    osal_u32 ret;
     osal_u8 mac_addr[WLAN_MAC_ADDR_LEN] = {0};
 
     ret = uapi_efuse_read(EXT_EFUSE_SLE_EFUSE_ID, mac_addr, sizeof(mac_addr));
@@ -592,10 +646,10 @@ OAL_STATIC osal_u32  uapi_ccpriv_read_sparkmac_efuse(osal_s8 *param)
 #ifdef _PRE_WLAN_FEATURE_MFG_TEST
 OAL_STATIC osal_u32  uapi_ccpriv_read_dieid_efuse(osal_s8 *param)
 {
-    osal_s32 ret;
+    osal_u32 ret;
     osal_u8 index;
     osal_u8 chip_id;
-    osal_u8 die_id[18];
+    osal_u8 die_id[18] = {0}; // length 18
 
     ret = uapi_efuse_read(EXT_EFUSE_CHIP_ID, &chip_id, sizeof(chip_id));
     if (ret != OAL_SUCC) {
@@ -620,8 +674,8 @@ OAL_STATIC osal_u32  uapi_ccpriv_read_dieid_efuse(osal_s8 *param)
 
 OAL_STATIC osal_u32  uapi_ccpriv_read_blemac(osal_s8 *param)
 {
-    osal_s32 ret;
-    osal_u8 pc_addr[WLAN_MAC_ADDR_LEN];
+    osal_u32 ret;
+    osal_u8 pc_addr[WLAN_MAC_ADDR_LEN] = {0};
 
     ret = get_dev_addr(pc_addr, WLAN_MAC_ADDR_LEN, IFTYPE_BLE);
     if (ret != OAL_SUCC) {
@@ -643,7 +697,7 @@ OAL_STATIC osal_u32  uapi_ccpriv_setcustom_reserved_bit(osal_s8 *param)
 {
     osal_u32 arg_ret;
     osal_u32 off_set;
-    osal_u8 arg1[CCPRIV_CMD_NAME_MAX_LEN];
+    osal_u8 arg1[CCPRIV_CMD_NAME_MAX_LEN] = {0};
     osal_u32 efuse_data;
     osal_slong data;
     osal_u8 locked;
@@ -681,6 +735,282 @@ OAL_STATIC osal_u32  uapi_ccpriv_getcustom_reserved_bit(osal_s8 *param)
     }
     return OAL_FAIL;
 }
+
+#define SIZE_3_BITS 3
+#define SIZE_8_BITS 8
+#define EFUSE_XO_TRIM_GREOUP_NUM 2
+#define EFUSE_WIFI_MAC_GREOUP_NUM 3
+
+typedef struct {
+    osal_u8 xo_coarse;
+    osal_u8 xo_fine;
+    osal_u8 xo_temp;
+    osal_u8 resv;
+} efuse_xo_trim_offset_stru;
+
+typedef struct {
+    osal_u16 dsss_11b_high;
+    osal_u16 dsss_11b_low;
+    osal_u16 ofdm_20m_high;
+    osal_u16 ofdm_20m_low;
+    osal_u16 ofdm_40m_high;
+    osal_u16 ofdm_40m_low;
+} efuse_wifi_pwroff_stru;
+
+typedef struct {
+    osal_u8 rssi_offset_0;
+    osal_u8 rssi_offset_1;
+    osal_u8 rssi_offset_2;
+    osal_u8 resv;
+} efuse_wifi_rssioff_stru;
+
+typedef struct {
+    osal_u8 mac_addr[WLAN_MAC_ADDR_LEN];
+    osal_u8 resv[2];
+} efuse_mac_stru;
+
+typedef struct {
+    osal_u8 c_offset_high;
+    osal_u8 c_offset_low;
+    osal_u16 bsle_c_offset;
+} efuse_bsle_pwroff_stru;
+
+typedef struct {
+    osal_u8 *data;
+    osal_u8 len;
+} efuse_mfg_cali_data_status;
+
+typedef struct {
+    efuse_xo_trim_offset_stru xo_trim[2]; /* 产测频偏2组efuse */
+    efuse_wifi_pwroff_stru wifi_pwr_offset[2]; /* 功率校准2组efuse */
+    efuse_wifi_rssioff_stru wifi_rssi_offset[2];      /* rssi校准2组efuse */
+    efuse_mac_stru wifi_mac[3];      /* wifi mac 3组efuse */
+    efuse_bsle_pwroff_stru bsle_pwr_offset; /* 功率校准数据 */
+    efuse_mac_stru sle_mac;
+} efuse_mfg_cali_data_stru;
+
+osal_u8 g_mfg_efuse_id[] = {
+    EXT_EFUSE_CMU_XO_TRIM_COARSE_ID,
+    EXT_EFUSE_CMU_XO_TRIM_FINE_ID,
+    EXT_EFUSE_XO_PPM_1_ID,
+    EXT_EFUSE_XO_PPM_2_ID,
+    EXT_EFUSE_XO_PPM_TEMPERATURE_1_ID,
+    EXT_EFUSE_XO_PPM_TEMPERATURE_2_ID,
+    EXT_EFUSE_11B_HIGN_1_ID,
+    EXT_EFUSE_11B_LOW_1_ID,
+    EXT_EFUSE_OFDM_20M_HIGN_1_ID,
+    EXT_EFUSE_OFDM_20M_LOW_1_ID,
+    EXT_EFUSE_OFDM_40M_HIGN_1_ID,
+    EXT_EFUSE_OFDM_40M_LOW_1_ID,
+    EXT_EFUSE_11B_HIGN_2_ID,
+    EXT_EFUSE_11B_LOW_2_ID,
+    EXT_EFUSE_OFDM_20M_HIGN_2_ID,
+    EXT_EFUSE_OFDM_20M_LOW_2_ID,
+    EXT_EFUSE_OFDM_40M_HIGN_2_ID,
+    EXT_EFUSE_OFDM_40M_LOW_2_ID,
+    EXT_EFUSE_RSSI_BAND1_1_ID,
+    EXT_EFUSE_RSSI_BAND2_1_ID,
+    EXT_EFUSE_RSSI_BAND3_1_ID,
+    EXT_EFUSE_RSSI_BAND1_2_ID,
+    EXT_EFUSE_RSSI_BAND2_2_ID,
+    EXT_EFUSE_RSSI_BAND3_2_ID,
+    EXT_EFUSE_IPV4_MAC_ADDR_01_ID,
+    EXT_EFUSE_IPV4_MAC_ADDR_02_ID,
+    EXT_EFUSE_IPV4_MAC_ADDR_03_ID,
+    EXT_EFUSE_TX_CAL_FB_GAIN_H_ID,
+    EXT_EFUSE_TX_CAL_FB_GAIN_L_ID,
+    EXT_EFUSE_RX_GAIN_ID,
+    EXT_EFUSE_SLE_EFUSE_ID
+};
+
+typedef struct {
+    osal_u8 xo_trim_cnt;
+    osal_u8 wifi_power_cnt;
+    osal_u8 wifi_rssi_cnt;
+    osal_u8 wifi_mac_cnt;
+    osal_u8 bsle_power_cnt;
+    osal_u8 sle_mac_cnt;
+    osal_u8 resv[2];
+} efuse_times_left_stru;
+efuse_times_left_stru g_efuse_times_left;
+
+osal_void uapi_ccpriv_get_efuse_times(osal_u8 efuse_lockid[], osal_u8 efuse_lockid_num, osal_u64 state, osal_u8 *efuse_times_cnt)
+{
+    osal_u8 i;
+
+    for (i = 0; i < efuse_lockid_num; i++) {
+        if ((((osal_u64)1 << (efuse_lockid[i] - EXT_EFUSE_LOCK_CHIP_ID)) & state) != 0) {
+            (*efuse_times_cnt)++;
+        }
+    }
+}
+
+
+osal_void uapi_ccpriv_print_wifi_calidata(efuse_mfg_cali_data_stru mfg_data, osal_u64 state)
+{
+    osal_u8 i;
+    osal_u8 rssi_offset_0 = 0, rssi_offset_1 = 0, rssi_offset_2 = 0;
+    osal_u8 wifi_power_lockid[] = {EXT_EFUSE_LOCK_11B_HIGN_1_ID, EXT_EFUSE_LOCK_11B_HIGN_2_ID};
+    osal_u8 wifi_rssi_lockid[] = {EXT_EFUSE_LOCK_RSSI_BAND1_1_ID, EXT_EFUSE_LOCK_RSSI_BAND1_2_ID};
+    osal_u8 wifi_mac_lockid[] = {EXT_EFUSE_LOCK_IPV4_MAC_ADDR_01_ID, EXT_EFUSE_LOCK_IPV4_MAC_ADDR_02_ID,
+                                 EXT_EFUSE_LOCK_IPV4_MAC_ADDR_03_ID};
+
+    uapi_ccpriv_get_efuse_times(wifi_power_lockid, sizeof(wifi_power_lockid) / sizeof(wifi_power_lockid[0]),
+                                state, &g_efuse_times_left.wifi_power_cnt);
+    oal_print_production_info("WiFi Power Param:  times left: %d\r\n",
+                              EFUSE_XO_TRIM_GREOUP_NUM - g_efuse_times_left.wifi_power_cnt);
+    for (i = 0; i < EFUSE_XO_TRIM_GREOUP_NUM; i++) {
+        oal_print_production_info("    [%d] %4d %4d %4d %4d %4d %4d\r\n", i,
+            (osal_s16)(mfg_data.wifi_pwr_offset[i].dsss_11b_high), (osal_s16)(mfg_data.wifi_pwr_offset[i].dsss_11b_low),
+            (osal_s16)(mfg_data.wifi_pwr_offset[i].ofdm_20m_high), (osal_s16)(mfg_data.wifi_pwr_offset[i].ofdm_20m_low),
+            (osal_s16)(mfg_data.wifi_pwr_offset[i].ofdm_40m_high), (osal_s16)(mfg_data.wifi_pwr_offset[i].ofdm_40m_low));
+    }
+
+    uapi_ccpriv_get_efuse_times(wifi_rssi_lockid, sizeof(wifi_rssi_lockid) / sizeof(wifi_rssi_lockid[0]),
+                                state, &g_efuse_times_left.wifi_rssi_cnt);
+    oal_print_production_info("WiFi Rssi Param:  times left: %d\r\n",
+                              EFUSE_XO_TRIM_GREOUP_NUM - g_efuse_times_left.wifi_rssi_cnt);
+    for (i = 0; i < EFUSE_XO_TRIM_GREOUP_NUM; i++) {
+        rssi_offset_0 = mfg_data.wifi_rssi_offset[i].rssi_offset_0 & 0x1F;
+        rssi_offset_1 = mfg_data.wifi_rssi_offset[i].rssi_offset_1 & 0x1F;
+        rssi_offset_2 = mfg_data.wifi_rssi_offset[i].rssi_offset_2 & 0x1F;
+        oal_print_production_info("    [%d] %4d %4d %4d\r\n", i,
+            (rssi_offset_0 & 0x10 ? (osal_s8)(rssi_offset_0 | 0xE0) : (osal_s8)rssi_offset_0),
+            (rssi_offset_1 & 0x10 ? (osal_s8)(rssi_offset_1 | 0xE0) : (osal_s8)rssi_offset_1),
+            (rssi_offset_2 & 0x10 ? (osal_s8)(rssi_offset_2 | 0xE0) : (osal_s8)rssi_offset_2)); /* 5bit无符号数转换为有符号数 */
+    }
+
+    uapi_ccpriv_get_efuse_times(wifi_mac_lockid, sizeof(wifi_mac_lockid) / sizeof(wifi_mac_lockid[0]),
+                                state, &g_efuse_times_left.wifi_mac_cnt);
+    oal_print_production_info("WiFi Mac Addr:  times left: %d\r\n",
+                              EFUSE_WIFI_MAC_GREOUP_NUM - g_efuse_times_left.wifi_mac_cnt);
+    for (i = 0; i < EFUSE_WIFI_MAC_GREOUP_NUM; i++) {
+        oal_print_production_info("    [%d] %02x:%02x:%02x:%02x:%02x:%02x\r\n", i, mfg_data.wifi_mac[i].mac_addr[0],
+            mfg_data.wifi_mac[i].mac_addr[1], mfg_data.wifi_mac[i].mac_addr[2], mfg_data.wifi_mac[i].mac_addr[3], /* mac 1/2/3位 */
+            mfg_data.wifi_mac[i].mac_addr[4], mfg_data.wifi_mac[i].mac_addr[5]); /* mac 4/5位 */
+    }
+}
+
+osal_void uapi_ccpriv_print_all_calidata(efuse_mfg_cali_data_stru mfg_data)
+{
+    osal_u8 i;
+    osal_u64 state = 0;
+    int16_t bsle_c_offset = 0;
+    osal_u8 xo_trim_lockid[] = {EXT_EFUSE_LOCK_CMU_XO_TRIM_COARSE_ID, EXT_EFUSE_LOCK_XO_PPM_1_ID};
+
+    (osal_void)memset_s(&g_efuse_times_left, sizeof(g_efuse_times_left), 0, sizeof(g_efuse_times_left));
+
+    if (uapi_efuse_get_lockstat(&state) != OAL_SUCC) {
+        oal_print_err("uapi_ccpriv_print_all_calidata: uapi_efuse_get_lockstat fail\n");
+        return;
+    }
+
+    uapi_ccpriv_get_efuse_times(xo_trim_lockid, sizeof(xo_trim_lockid) / sizeof(xo_trim_lockid[0]),
+                                state, &g_efuse_times_left.xo_trim_cnt);
+    oal_print_production_info("Freq Param:  times left: %d\r\n",
+                              EFUSE_XO_TRIM_GREOUP_NUM - g_efuse_times_left.xo_trim_cnt);
+    for (i = 0; i < EFUSE_XO_TRIM_GREOUP_NUM; i++) {
+        oal_print_production_info("    [%d] %4d %4d %4d\r\n", i,
+            (mfg_data.xo_trim[i].xo_coarse & 0xF), mfg_data.xo_trim[i].xo_fine, mfg_data.xo_trim[i].xo_temp);
+    }
+
+    uapi_ccpriv_print_wifi_calidata(mfg_data, state);
+
+    if ((((osal_u64)1 << (EXT_EFUSE_LOCK_TX_CAL_FB_GAIN_H_ID - EXT_EFUSE_LOCK_CHIP_ID)) & state) == 0) {
+        if ((mfg_data.bsle_pwr_offset.c_offset_high | mfg_data.bsle_pwr_offset.c_offset_low) == 0) {
+            g_efuse_times_left.bsle_power_cnt = 2; // 第一组没写，则还有2次efuse写机会
+        } else {
+            g_efuse_times_left.bsle_power_cnt = 1; // 第一组写了，则剩下第二组1次efuse写机会
+        }
+    } else {
+        g_efuse_times_left.bsle_power_cnt = 0;
+    }
+    bsle_c_offset =
+            (int16_t)((mfg_data.bsle_pwr_offset.c_offset_high << SIZE_8_BITS) | mfg_data.bsle_pwr_offset.c_offset_low);
+    oal_print_production_info("BSLE Power Param:  times left: %d\r\n", g_efuse_times_left.bsle_power_cnt);
+    oal_print_production_info("    [0] 0x%x\r\n", bsle_c_offset);
+    oal_print_production_info("    [1] 0x%x\r\n", (int16_t)(mfg_data.bsle_pwr_offset.bsle_c_offset));
+
+    oal_print_production_info("SLE Mac Addr: %02x:%02x:%02x:%02x:%02x:%02x\r\n", mfg_data.sle_mac.mac_addr[0],
+        mfg_data.sle_mac.mac_addr[1], mfg_data.sle_mac.mac_addr[2], mfg_data.sle_mac.mac_addr[3], /* mac 1/2/3位 */
+        mfg_data.sle_mac.mac_addr[4], mfg_data.sle_mac.mac_addr[5]); /* mac 4/5位 */
+}
+
+OAL_STATIC osal_u32 uapi_ccpriv_get_all_calidata(osal_s8 *param)
+{
+    osal_u32 ret;
+    efuse_mfg_cali_data_stru mfg_data = {0};
+    efuse_mfg_cali_data_status ptr[] = {
+        {(osal_u8 *)&mfg_data.xo_trim[0].xo_coarse, sizeof(mfg_data.xo_trim[0].xo_coarse)},
+        {(osal_u8 *)&mfg_data.xo_trim[0].xo_fine, sizeof(mfg_data.xo_trim[0].xo_fine)},
+        {(osal_u8 *)&mfg_data.xo_trim[1].xo_coarse, sizeof(mfg_data.xo_trim[1].xo_coarse)},
+        {(osal_u8 *)&mfg_data.xo_trim[1].xo_fine, sizeof(mfg_data.xo_trim[1].xo_fine)},
+        {(osal_u8 *)&mfg_data.xo_trim[0].xo_temp, sizeof(mfg_data.xo_trim[0].xo_temp)},
+        {(osal_u8 *)&mfg_data.xo_trim[1].xo_temp, sizeof(mfg_data.xo_trim[1].xo_temp)},
+
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[0].dsss_11b_high, sizeof(mfg_data.wifi_pwr_offset[0].dsss_11b_high)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[0].dsss_11b_low, sizeof(mfg_data.wifi_pwr_offset[0].dsss_11b_low)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[0].ofdm_20m_high, sizeof(mfg_data.wifi_pwr_offset[0].ofdm_20m_high)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[0].ofdm_20m_low, sizeof(mfg_data.wifi_pwr_offset[0].ofdm_20m_low)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[0].ofdm_40m_high, sizeof(mfg_data.wifi_pwr_offset[0].ofdm_40m_high)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[0].ofdm_40m_low, sizeof(mfg_data.wifi_pwr_offset[0].ofdm_40m_low)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[1].dsss_11b_high, sizeof(mfg_data.wifi_pwr_offset[1].dsss_11b_high)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[1].dsss_11b_low, sizeof(mfg_data.wifi_pwr_offset[1].dsss_11b_low)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[1].ofdm_20m_high, sizeof(mfg_data.wifi_pwr_offset[1].ofdm_20m_high)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[1].ofdm_20m_low, sizeof(mfg_data.wifi_pwr_offset[1].ofdm_20m_low)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[1].ofdm_40m_high, sizeof(mfg_data.wifi_pwr_offset[1].ofdm_40m_high)},
+        {(osal_u8 *)&mfg_data.wifi_pwr_offset[1].ofdm_40m_low, sizeof(mfg_data.wifi_pwr_offset[1].ofdm_40m_low)},
+
+        {(osal_u8 *)&mfg_data.wifi_rssi_offset[0].rssi_offset_0, sizeof(mfg_data.wifi_rssi_offset[0].rssi_offset_0)},
+        {(osal_u8 *)&mfg_data.wifi_rssi_offset[0].rssi_offset_1, sizeof(mfg_data.wifi_rssi_offset[0].rssi_offset_1)},
+        {(osal_u8 *)&mfg_data.wifi_rssi_offset[0].rssi_offset_2, sizeof(mfg_data.wifi_rssi_offset[0].rssi_offset_2)},
+        {(osal_u8 *)&mfg_data.wifi_rssi_offset[1].rssi_offset_0, sizeof(mfg_data.wifi_rssi_offset[1].rssi_offset_0)},
+        {(osal_u8 *)&mfg_data.wifi_rssi_offset[1].rssi_offset_1, sizeof(mfg_data.wifi_rssi_offset[1].rssi_offset_1)},
+        {(osal_u8 *)&mfg_data.wifi_rssi_offset[1].rssi_offset_2, sizeof(mfg_data.wifi_rssi_offset[1].rssi_offset_2)},
+
+        {(osal_u8 *)mfg_data.wifi_mac[0].mac_addr, sizeof(mfg_data.wifi_mac[0].mac_addr)},
+        {(osal_u8 *)mfg_data.wifi_mac[1].mac_addr, sizeof(mfg_data.wifi_mac[1].mac_addr)},
+        {(osal_u8 *)mfg_data.wifi_mac[2].mac_addr, sizeof(mfg_data.wifi_mac[2].mac_addr)},
+
+        {(osal_u8 *)&mfg_data.bsle_pwr_offset.c_offset_high, sizeof(mfg_data.bsle_pwr_offset.c_offset_high)},
+        {(osal_u8 *)&mfg_data.bsle_pwr_offset.c_offset_low, sizeof(mfg_data.bsle_pwr_offset.c_offset_low)},
+        {(osal_u8 *)&mfg_data.bsle_pwr_offset.bsle_c_offset, sizeof(mfg_data.bsle_pwr_offset.bsle_c_offset)},
+
+        {(osal_u8 *)mfg_data.sle_mac.mac_addr, sizeof(mfg_data.sle_mac.mac_addr)},
+    };
+
+    osal_u8 idex;
+    for (idex = 0; idex < sizeof(g_mfg_efuse_id) / sizeof(g_mfg_efuse_id[0]); idex++) {
+        if (ptr[idex].data == NULL) {
+            continue;
+        }
+        ret = uapi_efuse_read(g_mfg_efuse_id[idex], ptr[idex].data, ptr[idex].len);
+        if (ret != OAL_SUCC) {
+            oal_print_err("uapi_ccpriv_get_all_calidata: efuse read fail\n");
+            return ret;
+        }
+    }
+
+    uapi_ccpriv_print_all_calidata(mfg_data);
+
+    return OAL_SUCC;
+}
+#endif
+
+#ifdef CONFIG_HCC_SUPPORT_UART
+static plat_msg_ctl_struct g_temp_ctl_struct = {
+    .data_size = 0,
+    .wait_cond = OSAL_FALSE,
+};
+OAL_STATIC td_u32 plat_get_temp_callback(td_u8 *data, td_u16 len)
+{
+    return plat_d2h_msg_callback(&g_temp_ctl_struct, data, len);
+}
+
+plat_msg_ctl_struct *plat_get_temp_ctl_ptr(osal_void)
+{
+    return &g_temp_ctl_struct;
+}
 #endif
 
 OAL_STATIC osal_u32 uapi_ccpriv_get_temp(osal_s8 *param)
@@ -698,6 +1028,120 @@ OAL_STATIC osal_u32 uapi_ccpriv_get_temp(osal_s8 *param)
     return OAL_SUCC;
 }
 
+#if defined(CONFIG_PLAT_SUPPORT_DFR) && (CONFIG_PLAT_SUPPORT_DFR != 0)
+#if defined(CONFIG_PLAT_SUPPORT_DFR_TRIGGER) && (CONFIG_PLAT_SUPPORT_DFR_TRIGGER != 0)
+OAL_STATIC osal_u32 uapi_ccpriv_trigger_dfr(osal_s8 *param)
+{
+    osal_u32 ret;
+
+    ret = plat_dfr_trigger_panic();
+    if (ret != OAL_SUCC) {
+        oal_print_production_info("Trigger DFR fail, ret=[%u]\r\n", ret);
+    }
+    oal_print_production_info("Trigger DFR succ!\r\n");
+    return ret;
+}
+#endif
+#endif
+
+#if defined(CONFIG_SUPPORT_UART_DEVICE_DETECT) && (CONFIG_SUPPORT_UART_DEVICE_DETECT != 0)
+OAL_STATIC osal_u32 uapi_ccpriv_detect_device(osal_s8 *param)
+{
+    osal_u32 ret;
+
+    ret = (osal_u32)uapi_pm_device_detect();
+    if (ret != OAL_SUCC) {
+        oal_print_err("ERROR\r\n");
+        return ret;
+    }
+    oal_print_production_info("OK\r\n");
+    return OAL_SUCC;
+}
+#endif
+
+td_u32 plat_suspend_system(td_void);
+td_u32 plat_resume_system(td_void);
+osal_u32 uapi_ccpriv_suspend_system(osal_s8 *pc_param)
+{
+    osal_u32 ret;
+
+#ifdef CONFIG_HCC_SUPPORT_USB
+    hcc_set_exception_status(OSAL_TRUE);
+#endif
+    ret = plat_suspend_system();
+    if (ret == EXT_ERR_SUCCESS) {
+        pm_resume_flag_set(OSAL_TRUE);
+    }
+    return ret;
+}
+
+osal_u32 uapi_ccpriv_resume_system(osal_s8 *pc_param)
+{
+    osal_u32 ret;
+
+    ret = plat_resume_system();
+#ifdef CONFIG_HCC_SUPPORT_USB
+    hcc_set_exception_status(OSAL_FALSE);
+#endif
+    return ret;
+}
+
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+EXPORT_SYMBOL(uapi_ccpriv_suspend_system);
+EXPORT_SYMBOL(uapi_ccpriv_resume_system);
+#endif
+
+#if defined(CONFIG_DIAG_SUPPORT_LOCAL_LOG)
+#include "zdiag_local_log.h"
+#define CONVERT_TO_DEC 10
+OAL_STATIC osal_u32  uapi_ccpriv_cfg_local_diag(osal_s8 *param)
+{
+    osal_u32 arg_ret;
+    osal_u32 off_set;
+    osal_u8 arg1[CONVERT_TO_DEC] = {0};
+    osal_u8 arg2[CONVERT_TO_DEC] = {0};
+    osal_u8 arg3[CCPRIV_CMD_NAME_MAX_LEN] = {0};
+    osal_char *path;
+    osal_u8 enable;
+    osal_u8 level;
+
+    arg_ret = plat_get_cmd_one_arg(param, arg1, sizeof(arg1), &off_set);
+    if (arg_ret != OAL_SUCC) {
+        oal_print_err("plat_get_cmd_one_arg return err_code [%d]!\r\n", arg_ret);
+        return OAL_FAIL;
+    }
+    enable = (osal_u8)osal_strtol(arg1, OAL_PTR_NULL, CONVERT_TO_DEC);
+
+    param += off_set;
+    arg_ret = plat_get_cmd_one_arg(param, arg2, sizeof(arg2), &off_set);
+    if (arg_ret != OAL_SUCC) {
+        oal_print_err("plat_get_cmd_one_arg return err_code [%d]!\r\n", arg_ret);
+        return OAL_FAIL;
+    }
+    level = (osal_u8)osal_strtol(arg2, OAL_PTR_NULL, CONVERT_TO_DEC);
+    if (level >= OAM_LOG_LEVEL_MAX) {
+        oal_print_err("uapi_ccpriv_cfg_local_diag, err level[%d] range[0-7]\r\n", level);
+        return OAL_FAIL;
+    }
+
+    param += off_set;
+    arg_ret = plat_get_cmd_one_arg(param, arg3, sizeof(arg3), &off_set);
+    if (arg_ret != OAL_SUCC) {
+        oal_print_err("plat_get_cmd_one_arg return err_code [%d]!\r\n", arg_ret);
+        return OAL_FAIL;
+    }
+    if (strlen(arg3) >= OAM_FILE_MAX_NAME_LEN - 1) {
+        oal_print_err("uapi_ccpriv_cfg_local_diag, err path'len max [%d]!\r\n", OAM_FILE_MAX_NAME_LEN);
+        return OAL_FAIL;
+    }
+    path = (osal_char *)arg3;
+
+    oal_print_production_info("uapi_ccpriv_cfg_local_diag, open:%hhu, level:%hhu[err:3, warn:4,info:6], path:%s \r\n",
+        enable, level, path);
+    return zdiag_local_log_set_cfg(enable, level, path);
+}
+#endif
+
 OAL_STATIC OAL_CONST plat_ccpriv_cmd_entry_stru g_ast_ccpriv_cmd[] = {
 #ifdef _PRE_WLAN_FEATURE_MFG_TEST
             {"set_efuse_mac", uapi_ccpriv_setmac}, // "set_efuse_mac 11,22,33,44,55,66;"
@@ -709,12 +1153,27 @@ OAL_STATIC OAL_CONST plat_ccpriv_cmd_entry_stru g_ast_ccpriv_cmd[] = {
             {"get_vid_pid", uapi_ccpriv_getvidpid},    // "get_vid_pid"
             {"set_customer_efuse", uapi_ccpriv_setcustom_reserved_bit},    // "set_customer_efuse 0x11111111"
             {"get_customer_efuse", uapi_ccpriv_getcustom_reserved_bit},    // "get_customer_efuse"
+            {"efuse_read_cali_info", uapi_ccpriv_get_all_calidata},
 #endif
             {"get_version", uapi_ccpriv_get_version},  // "get_version"
+            {"get_chip_type", uapi_ccpriv_get_chip_type},  // "get_chip_type"
             {"efuse_read_mac", uapi_ccpriv_read_mac_efuse}, // "efuse_read_mac"
             {"efuse_read_sle_mac", uapi_ccpriv_read_sparkmac_efuse}, // "efuse_read_sle_mac"
             {"get_ble_mac", uapi_ccpriv_read_blemac},    // "get_ble_mac"
             {"get_temp", uapi_ccpriv_get_temp}, // "get_temp"
+#if defined(CONFIG_PLAT_SUPPORT_DFR) && (CONFIG_PLAT_SUPPORT_DFR != 0)
+#if defined(CONFIG_PLAT_SUPPORT_DFR_TRIGGER) && (CONFIG_PLAT_SUPPORT_DFR_TRIGGER != 0)
+            {"trigger_dfr", uapi_ccpriv_trigger_dfr}, // "trigger_dfr"
+#endif
+#endif
+#if defined(CONFIG_SUPPORT_UART_DEVICE_DETECT) && (CONFIG_SUPPORT_UART_DEVICE_DETECT != 0)
+            {"detect_device", uapi_ccpriv_detect_device}, // "detect_device"
+#endif
+            {"suspend_system", uapi_ccpriv_suspend_system},
+            {"resume_system", uapi_ccpriv_resume_system},
+#if defined(CONFIG_DIAG_SUPPORT_LOCAL_LOG)
+            {"diag_log", uapi_ccpriv_cfg_local_diag},
+#endif
 };
 OAL_STATIC osal_u32 plat_ccpriv_find_cmd(const osal_s8 *cmd_name, plat_ccpriv_cmd_entry_stru **cmd_id)
 {
@@ -766,7 +1225,7 @@ OAL_STATIC osal_u32 wal_ccpriv_parse_cmd_etc(osal_s8 *pc_cmd)
     return CMD_NOT_SUPPORT;
 }
 
-typedef ssize_t     oal_ssize_t;    /* hi1102-cb for sys interface  51/02 */
+typedef ssize_t     oal_ssize_t;
 typedef size_t      oal_size_t;
 typedef struct device_attribute     oal_device_attribute_stru;
 typedef struct device               oal_device_stru;
@@ -891,6 +1350,65 @@ OAL_STATIC struct attribute *ccpriv_sysfs_entries[] = {
 OAL_STATIC struct attribute_group ccpriv_attribute_group = {
     .attrs = ccpriv_sysfs_entries
 };
+
+#if defined(CONFIG_PLAT_SUPPORT_DFR) && (CONFIG_PLAT_SUPPORT_DFR != 0)
+#if defined(CONFIG_PLAT_SUPPORT_DFR_TRIGGER) && (CONFIG_PLAT_SUPPORT_DFR_TRIGGER != 0)
+#define DFR_STATE_STR_LEN 10
+
+#ifdef CONTROLLER_CUSTOMIZATION
+OAL_STATIC oal_ssize_t uapi_dfr_state_sys_read(struct kobject *dev, struct kobj_attribute *attr, char *pc_buffer)
+#else
+OAL_STATIC oal_ssize_t uapi_dfr_state_sys_read(oal_device_stru *dev, oal_device_attribute_stru *attr, char *pc_buffer)
+#endif
+{
+    osal_u32 buff_len = 0;
+
+    oal_print_err("uapi_dfr_state_sys_read enter!\r\n");
+    buff_len += snprintf_s(pc_buffer, DFR_STATE_STR_LEN, DFR_STATE_STR_LEN, "%d\n", plat_dfr_status_get());
+    return buff_len;
+}
+
+OAL_STATIC OAL_DEVICE_ATTR(dfr_state, OAL_S_IRUGO, uapi_dfr_state_sys_read, NULL);
+OAL_STATIC struct attribute *dfr_state_sysfs_entries[] = {
+    &dev_attr_dfr_state.attr,
+    NULL
+};
+
+OAL_STATIC struct attribute_group dfr_state_attribute_group = {
+    .attrs = dfr_state_sysfs_entries
+};
+#endif
+#endif
+
+#if defined(CONFIG_SUPPORT_UART_DEVICE_DETECT) && (CONFIG_SUPPORT_UART_DEVICE_DETECT != 0)
+#define DEVICE_DETECT_SUCC      0
+#define DEVICE_DETECT_FAIL      1
+#define DEVICE_DETECT_STR_LEN   10
+#ifdef CONTROLLER_CUSTOMIZATION
+OAL_STATIC oal_ssize_t uapi_device_detect_sys_read(struct kobject *dev, struct kobj_attribute *attr, char *pc_buffer)
+#else
+OAL_STATIC oal_ssize_t uapi_device_detect_sys_read(oal_device_stru *dev, oal_device_attribute_stru *attr,
+                                                   char *pc_buffer)
+#endif
+{
+    osal_u32 ret, val;
+    osal_u32 buff_len = 0;
+    ret = uapi_pm_device_detect();
+    val = (ret == OAL_SUCC) ? DEVICE_DETECT_SUCC : DEVICE_DETECT_FAIL;
+    buff_len += snprintf_s(pc_buffer, DEVICE_DETECT_STR_LEN, DEVICE_DETECT_STR_LEN, "%d\n", val);
+    return buff_len;
+}
+
+OAL_STATIC OAL_DEVICE_ATTR(device_detect, OAL_S_IRUGO, uapi_device_detect_sys_read, NULL);
+OAL_STATIC struct attribute *device_detect_sysfs_entries[] = {
+    &dev_attr_device_detect.attr,
+    NULL
+};
+
+OAL_STATIC struct attribute_group device_detect_attribute_group = {
+    .attrs = device_detect_sysfs_entries
+};
+#endif
 #endif
 
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3,0,0))
@@ -959,7 +1477,6 @@ OAL_STATIC osal_s32 wal_ccpriv_proc_wr(oal_file_stru *file, const osal_s8 *pc_bu
     修改内容   : 新生成函数
 
 *****************************************************************************/
-typedef struct proc_dir_entry       oal_proc_dir_entry_stru;
 OAL_STATIC oal_proc_dir_entry_stru *g_pst_proc_entry = OAL_PTR_NULL;
 osal_u32 wal_ccpriv_create_proc_etc(osal_void *p_proc_arg)
 {
@@ -998,6 +1515,24 @@ osal_u32 wal_ccpriv_create_proc_etc(osal_void *p_proc_arg)
         oal_print_err("ccpriv_attribute_group create failed!\r\n");
         return OAL_ERR_CODE_PTR_NULL;
     }
+
+#if defined(CONFIG_PLAT_SUPPORT_DFR) && (CONFIG_PLAT_SUPPORT_DFR != 0)
+#if defined(CONFIG_PLAT_SUPPORT_DFR_TRIGGER) && (CONFIG_PLAT_SUPPORT_DFR_TRIGGER != 0)
+    ret = (osal_u32)oal_debug_sysfs_create_group(gp_sys_kobject_etc, &dfr_state_attribute_group);
+    if (ret) {
+        oal_print_err("dfr_state_attribute_group create failed!\r\n");
+        return OAL_ERR_CODE_PTR_NULL;
+    }
+#endif
+#endif
+
+#if defined(CONFIG_SUPPORT_UART_DEVICE_DETECT) && (CONFIG_SUPPORT_UART_DEVICE_DETECT != 0)
+    ret = (osal_u32)oal_debug_sysfs_create_group(gp_sys_kobject_etc, &device_detect_attribute_group);
+    if (ret) {
+        oal_print_err("device_detect_attribute_group create failed!\r\n");
+        return OAL_ERR_CODE_PTR_NULL;
+    }
+#endif
 #endif
 
     return OAL_SUCC;
@@ -1021,6 +1556,14 @@ osal_u32 wal_ccpriv_remove_proc_etc(void)
     /* 卸载时删除sysfs */
 #ifdef _PRE_CONFIG_CONN_EXT_SYSFS_SUPPORT
     if (NULL != gp_sys_kobject_etc) {
+#if defined(CONFIG_SUPPORT_UART_DEVICE_DETECT) && (CONFIG_SUPPORT_UART_DEVICE_DETECT != 0)
+        oal_debug_sysfs_remove_group(gp_sys_kobject_etc, &device_detect_attribute_group);
+#endif
+#if defined(CONFIG_PLAT_SUPPORT_DFR) && (CONFIG_PLAT_SUPPORT_DFR != 0)
+#if defined(CONFIG_PLAT_SUPPORT_DFR_TRIGGER) && (CONFIG_PLAT_SUPPORT_DFR_TRIGGER != 0)
+        oal_debug_sysfs_remove_group(gp_sys_kobject_etc, &dfr_state_attribute_group);
+#endif
+#endif
         oal_debug_sysfs_remove_group(gp_sys_kobject_etc, &ccpriv_attribute_group);
     }
 #endif
@@ -1032,6 +1575,37 @@ osal_u32 wal_ccpriv_remove_proc_etc(void)
 
     oal_put_sysfs_root_object_etc();
     return OAL_SUCC;
+}
+
+#define UNIUQE_CODE_LENGTH 6
+static plat_msg_ctl_struct g_unique_code_ctl_struct = {
+    .data_size = 0,
+    .wait_cond = OSAL_FALSE,
+};
+
+td_u32 uapi_get_unique_code(td_u8 *unique_code)
+{
+    td_u32 ret;
+    osal_u8 in_data = 0;
+    plat_data_len_struct input_data = {.data = &in_data, .data_len = sizeof(in_data)};
+    plat_data_len_struct output_data = {.data = unique_code, .data_len = UNIUQE_CODE_LENGTH};
+
+    if (unique_code == TD_NULL) {
+        return EXT_ERR_FAILURE;
+    }
+    ret = send_message_to_device(&input_data, H2D_PLAT_CFG_MSG_GET_UNIQUE_CODE, &g_unique_code_ctl_struct,
+        &output_data);
+    if (ret != EXT_ERR_SUCCESS) {
+        oal_print_err("{plat_get_unique_code failed!}\r\n");
+        return ret;
+    }
+
+    return EXT_ERR_SUCCESS;
+}
+
+td_u32 plat_get_unique_code_msg_callback(td_u8 *data, td_u16 len)
+{
+    return plat_d2h_msg_callback(&g_unique_code_ctl_struct, data, len);
 }
 #endif
 
@@ -1053,6 +1627,9 @@ td_void plat_misc_init(td_void)
     }
 #ifdef CONFIG_HCC_SUPPORT_UART
     efuse_wait_init();
+    if (osal_wait_init(&g_temp_ctl_struct.wait_r) != OSAL_SUCCESS) {
+        oal_print_err("g_unique_code_ctl_struct wait_read failed\n");
+    }
 #endif
 #ifdef _PRE_WLAN_FEATURE_MFG_TEST
     if (osal_wait_init(&g_gpio_test_ctl_struct.wait_r) != OSAL_SUCCESS) {
@@ -1062,14 +1639,23 @@ td_void plat_misc_init(td_void)
     if (osal_wait_init(&g_get_version_ctl_struct.wait_r) != OSAL_SUCCESS) {
         oal_print_err("g_gpio_test_ctl_struct wait_read failed\n");
     }
+    if (osal_wait_init(&g_get_chip_type_ctl_struct.wait_r) != OSAL_SUCCESS) {
+        oal_print_err("g_gpio_test_ctl_struct wait_read failed\n");
+    }
+    if (osal_wait_init(&g_unique_code_ctl_struct.wait_r) != OSAL_SUCCESS) {
+        oal_print_err("g_unique_code_ctl_struct wait_read failed\n");
+    }
 #ifdef _PRE_WLAN_FEATURE_MFG_TEST
     hcc_plat_msg_register(D2H_PLAT_CFG_MSG_GPIO_TEST_COMPLETE, (hcc_plat_msg_callbck)plat_do_gpio_test_callback);
 #endif
     hcc_plat_msg_register(D2H_PLAT_CFG_MSG_GET_VERSION_COMPLETE, (hcc_plat_msg_callbck)plat_get_version_test_callback);
+    hcc_plat_msg_register(D2H_PLAT_CFG_MSG_GET_CHIP_TYPE_COMPLETE, (hcc_plat_msg_callbck)plat_get_chip_type_callback);
 #ifdef CONFIG_HCC_SUPPORT_UART
     hcc_plat_msg_register(D2H_PLAT_CFG_MSG_READ_EFUSE_COMPLETE, (hcc_plat_msg_callbck)plat_efuse_get_read_data_saved);
     hcc_plat_msg_register(D2H_PLAT_CFG_MSG_WRITE_EFUSE_COMPLETE, (hcc_plat_msg_callbck)plat_efuse_get_write_data_saved);
+    hcc_plat_msg_register(D2H_PLAT_CFG_MSG_GET_TEMP, (hcc_plat_msg_callbck)plat_get_temp_callback);
 #endif
+    hcc_plat_msg_register(D2H_PLAT_CFG_MSG_GET_UNIQUE_CODE, (hcc_plat_msg_callbck)plat_get_unique_code_msg_callback);
 #endif
     hcc_plat_msg_register(D2H_PLAT_CFG_MSG_SEND_TRNG, (hcc_plat_msg_callbck)plat_trng_get_random_saved);
 }
@@ -1083,9 +1669,12 @@ td_void plat_misc_exit(td_void)
 #ifdef _PRE_WLAN_FEATURE_MFG_TEST
     osal_wait_destroy(&g_gpio_test_ctl_struct.wait_r);
 #endif
+    osal_wait_destroy(&g_get_chip_type_ctl_struct.wait_r);
     osal_wait_destroy(&g_get_version_ctl_struct.wait_r);
+    osal_wait_destroy(&g_unique_code_ctl_struct.wait_r);
 #ifdef CONFIG_HCC_SUPPORT_UART
     efuse_wait_destroy();
+    osal_wait_destroy(&g_temp_ctl_struct.wait_r);
 #endif
     wal_ccpriv_remove_proc_etc();
 #endif

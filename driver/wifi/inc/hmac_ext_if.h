@@ -168,8 +168,8 @@ typedef struct {
     osal_u32 netdev_num;
     osal_u32 bit_device_reset_process_flag : 1; /* device挂死异常复位操作启动 */
     osal_u32 bit_ready_to_recovery_flag : 1;
-    osal_u32 bit_dfr_excp_process_flag : 1; /* 在异常处理流程,此流程不往device下命令 */
-    osal_u32 bit_resv : 29;
+    osal_u32 dfr_status : 3; /* WiFi DFR状态: wal_dfr_status_enum */
+    osal_u32 bit_resv : 27;
     osal_u32 dfr_num;   /* DFR 挂死次数 */
 } hmac_dfr_info_stru;
 #endif  // _PRE_WLAN_FEATURE_DFR
@@ -245,12 +245,12 @@ typedef struct {
 
 /* 上报接收到管理帧事件的数据结构 */
 typedef struct {
-    osal_u8                  *buf;
     osal_u16                  len;
     osal_u8                   rssi;        /* 已经在驱动加上HMAC_FBT_RSSI_ADJUST_VALUE将负值转成正值 */
     osal_u8                   rsv[1];
     osal_s32                   l_freq;
     osal_s8                    ac_name[OAL_IF_NAME_SIZE];
+    osal_u8                  buf[0];
 } hmac_rx_mgmt_event_stru;
 
 /* 上报监听超时数据结构 */
@@ -322,7 +322,6 @@ typedef struct {
 /*****************************************************************************
     函数声明
 *****************************************************************************/
-extern void  hmac_board_get_instance_etc(mac_board_stru **ppst_hmac_board);
 extern osal_s32  hmac_main_init_etc(void);
 extern void  hmac_main_exit_etc(void);
 extern osal_s32 hmac_tx_wlan_to_wlan_ap_etc(hmac_vap_stru *hmac_vap, frw_msg *msg);
@@ -435,7 +434,6 @@ extern osal_u32 hmac_config_11i_add_wep_entry_etc(hmac_vap_stru *hmac_vap, const
 
 extern osal_s32  hmac_config_get_assoc_req_ie_etc(hmac_vap_stru *hmac_vap, frw_msg *msg);
 
-extern osal_s32  hmac_config_get_amsdu_tx_on(hmac_vap_stru *hmac_vap, frw_msg *msg);
 extern osal_s32  hmac_config_get_country_etc(hmac_vap_stru *hmac_vap, frw_msg *msg);
 extern osal_u32 hmac_config_set_app_ie_to_vap_etc(hmac_vap_stru *hmac_vap, oal_app_ie_stru *app_ie,
     app_ie_type_uint8 type);
@@ -449,7 +447,7 @@ extern osal_u32  hmac_config_set_pm_by_module_etc(hmac_vap_stru *hmac_vap, mac_p
     mac_pm_switch_enum pm_enable);
 #endif
 
-extern osal_void hmac_tx_report_eth_frame_etc(const hmac_vap_stru *hmac_vap, oal_netbuf_stru *pst_netbuf);
+extern osal_void hmac_tx_report_eth_frame_etc(hmac_vap_stru *hmac_vap, oal_netbuf_stru *pst_netbuf);
 
 osal_s32 hmac_config_fbt_kick_user(hmac_vap_stru *hmac_vap, frw_msg *msg);
 #ifdef _PRE_WLAN_FEATURE_ISOLATION

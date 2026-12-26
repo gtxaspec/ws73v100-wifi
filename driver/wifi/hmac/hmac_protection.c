@@ -246,6 +246,11 @@ osal_s32 hmac_protection_sync(hmac_vap_stru *hmac_vap, wlan_prot_mode_enum_uint8
     frw_msg msg_info = {0};
     osal_s32 ret = OAL_SUCC;
 
+    /* AP模式下关闭ERP功能，防止出现兼容性问题 */
+    if (hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_AP) {
+        return OAL_SUCC;
+    }
+
     protection.erp_mode = (mode == WLAN_PROT_ERP) ? OSAL_TRUE : OSAL_FALSE;
 
     frw_msg_init((osal_u8 *)&protection, sizeof(mac_protection_sync_stru), OSAL_NULL, 0, &msg_info);

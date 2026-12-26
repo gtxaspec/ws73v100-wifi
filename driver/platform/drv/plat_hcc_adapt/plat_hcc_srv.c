@@ -13,7 +13,7 @@
 
 static td_u8* plat_msg_alloc(td_u8 *buf, td_u16 len, td_u16 hcc_msg_id, td_u16 *len_align)
 {
-    td_u32 ret;
+    td_s32 ret;
     td_u8 *data;
     hcc_header *hcc_head;
     hcc_plat_cfg_msg_header *plat_msg;
@@ -28,7 +28,7 @@ static td_u8* plat_msg_alloc(td_u8 *buf, td_u16 len, td_u16 hcc_msg_id, td_u16 *
     }
 #endif
     real_len = oal_round_up(real_len, HCC_DMA_DATA_ALIGN);
-    data = osal_kmalloc(real_len, OSAL_GFP_KERNEL);
+    data = osal_kmalloc(real_len, OSAL_GFP_ATOMIC);
     if (data == OSAL_NULL) {
         hcc_printf_err_log("osal_kmalloc failed\n");
         return OSAL_NULL;

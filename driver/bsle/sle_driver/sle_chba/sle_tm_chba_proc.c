@@ -4,7 +4,6 @@
 
 #include "sle_tm_chba_proc.h"
 #include "oal_schedule.h"
-#include "sle_chan_kernel.h"
 
 int (*g_tm_chba_recv_func)(uint8_t *, uint16_t) = NULL;
 
@@ -24,13 +23,6 @@ void sle_tm_data_pre_proc(uint8_t *data, uint16_t data_len)
 void sle_tm_register_chba_recv_interface(int (*recv)(uint8_t *, uint16_t))
 {
     g_tm_chba_recv_func = recv;
-}
-
-uint32_t sle_tm_recv_from_chba(uint8_t *data, uint16_t data_len)
-{
-    sle_tm_chan_recv_frame(data, data_len);
-    oal_print_err("recv sle tm msg from CHBA, len is %d\n", data_len);
-    return EXT_ERR_SUCCESS;
 }
 
 uint32_t sle_tm_send_to_chba(uint8_t *data, uint16_t data_len)

@@ -216,7 +216,7 @@ OAL_STATIC osal_u32 hmac_scan_obss_timeout_fn(osal_void *arg)
     /* 进入扫描入口，执行obss扫描 */
     if (scan_now == OSAL_TRUE) {
         if (g_obss_sta_scan_disable == OSAL_TRUE) {
-            wifi_printf("OBSS SCAN ABORT\r\n");
+            oam_warning_log0(0, OAM_SF_SCAN, "{hmac_scan_obss_timeout_fn::OBSS SCAN ABORT}");
             return OAL_SUCC;
         }
         /* 准备OBSS扫描参数，准备发起扫描 */

@@ -19,9 +19,6 @@ extern "C" {
 
 extern osal_s32  oal_main_init_etc(osal_void);
 extern osal_void  oal_main_exit_etc(osal_void);
-extern osal_u32 oal_chip_get_version_etc(osal_void);
-extern osal_u8 oal_chip_get_device_num_etc(osal_u32 chip_ver);
-extern osal_u8 oal_board_get_service_vap_start_id(osal_void);
 
 #ifdef __cplusplus
     #if __cplusplus

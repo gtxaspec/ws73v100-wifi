@@ -9,6 +9,9 @@
 #define __INI_H__
 
 #include "soc_osal.h"
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#include <linux/version.h>
+#endif
 
 #define INI_KERNEL_READ_LEN             (512)
 
@@ -34,7 +37,6 @@
 #define INI_MODU_JP_NVRAM (0x10F)
 #define INI_MODU_CE_NVRAM (0x110)
 
-
 #define CUST_MODU_NVRAM         (0x200)
 
 #define INI_MODU_POWER_FCC      (0xe1)
@@ -57,13 +59,15 @@
 #define INI_STR_WIFI_CE_NVRAM ("[HOST_WIFI_CE_NVRAM]")
 
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-#define ini_init_mutex(mutex)   mutex_init(mutex)
-#define ini_mutex_lock(mutex)   mutex_lock(mutex)
-#define ini_mutex_unlock(mutex) mutex_unlock(mutex)
+#define ini_init_mutex(mutex)       mutex_init(mutex)
+#define ini_destroy_mutex(mutex)    mutex_destroy(mutex)
+#define ini_mutex_lock(mutex)       mutex_lock(mutex)
+#define ini_mutex_unlock(mutex)     mutex_unlock(mutex)
 #elif defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
-#define ini_init_mutex(mutex)   osal_mutex_init(mutex)
-#define ini_mutex_lock(mutex)   osal_mutex_lock(mutex)
-#define ini_mutex_unlock(mutex) osal_mutex_unlock(mutex)
+#define ini_init_mutex(mutex)       osal_mutex_init(mutex)
+#define ini_destroy_mutex(mutex)    osal_mutex_destroy(mutex)
+#define ini_mutex_lock(mutex)       osal_mutex_lock(mutex)
+#define ini_mutex_unlock(mutex)     osal_mutex_unlock(mutex)
 #endif
 
 #define INI_STR_MODU_LEN        (40)
@@ -82,8 +86,43 @@
 #define INI_FILE_TIMESPEC_UNRECONFIG (0)
 #define INI_FILE_TIMESPEC_RECONFIG   (BIT0)
 #define INI_NVRAM_RECONFIG           (BIT1)
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0))
+#define inf_file_get_ctime(file_dentry) ((file_dentry)->d_inode->__i_ctime.tv_sec)
+#else
 #define inf_file_get_ctime(file_dentry) ((file_dentry)->d_inode->i_ctime.tv_sec)
+#endif
+#else
+#define inf_file_get_ctime(file_dentry) ((file_dentry)->d_inode->i_ctime.tv_sec)
+#endif /* end of LINUX_VERSION_CODE */
 
+
+#define CONFIG_INI_PLAT_KERNEL_LOG_LEVEL 7
+#define CONFIG_INI_PLAT_REBOOT_TYPE 0
+ 
+#define CONFIG_INI_POWER_GPIO (-1)
+#define CONFIG_INI_POWER_ON_GPIO_LEVEL 0
+#define CONFIG_INI_WKUP_GPIO (-1)
+#define CONFIG_INI_WKUP_GPIO_LEVEL 1
+
+/* 总线聚合度 */
+#define CONFIG_INI_BUS_D2H_SCHED_COUNT 8
+#define CONFIG_INI_BUS_H2D_SCHED_COUNT 12
+/* device平台低功耗使能 */
+#define CONFIG_INI_DEVICE_PLT_PM_ENABLE 1
+/* device唤醒host的GPIO配置 */
+#define CONFIG_INI_DEVICE_AWAKE_HOST_GPIO_IDX 10
+#define CONFIG_INI_DEVICE_AWAKE_HOST_GPIO_LEVEL 1
+
+#define CONFIG_INI_DEVICE_AWAKE_HOST_LEVEL_TIME_MS 20
+
+#define CONFIG_INI_CMU_XO_TRIM 0x83c
+ 
+#define CONFIG_INI_XO_TRIM_TEMP_COMP_SW 0   // 频偏温补开关
+
+#define CONFIG_INI_ZDIAG_FILE_DIR "/tmp/diag_log"
+#define CONFIG_INI_ZDIAG_FILE_MAX_CNT 5
+#define CONFIG_INI_ZDIAG_FILE_MAX_SIZE 131072
 /*
  * 4 Message Header Definition
  */

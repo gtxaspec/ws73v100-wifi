@@ -50,7 +50,7 @@ def refresh_ini(config_path, ini_map_file, ini_file):
             new_lines.append(line_sp)
             continue
         k, v = [i.strip() for i in line.split("=")]
-        if not k or not v or k.startswith("#") or k not in ini_re_mapping:
+        if not k or k.startswith("#") or k not in ini_re_mapping:
             new_lines.append(line_sp)
             continue
         if ini_re_mapping[k].config_name not in conf_dict:

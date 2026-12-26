@@ -616,9 +616,9 @@ osal_u32  hmac_user_del_etc(hmac_vap_stru *hmac_vap, hmac_user_stru *hmac_user)
 
     frw_util_notifier_notify(WLAN_UTIL_NOTIFIER_EVENT_DEL_USER, hmac_user);
 
-    oam_warning_log2(0, OAM_SF_UM, "{hmac_user_del_etc:del user[%d],is multi user[%d]}",
+    oam_notice_log2(0, OAM_SF_UM, "{hmac_user_del_etc:del user[%d],is multi user[%d]}",
         hmac_user->assoc_id, hmac_user->is_multi_user);
-    oam_warning_log4(0, OAM_SF_UM, "{user mac:%02X:%02X:%02X:%02X:XX:XX}",
+    oam_notice_log4(0, OAM_SF_UM, "{user mac:%02X:%02X:%02X:%02X:XX:XX}",
         /* 0 1 2 3:MAC索引值 */
         hmac_user->user_mac_addr[0], hmac_user->user_mac_addr[1], /* 打印第 0, 1 位mac */
         hmac_user->user_mac_addr[2], hmac_user->user_mac_addr[3]); /* 打印第 2, 3 位mac */
@@ -686,7 +686,7 @@ osal_u32  hmac_user_del_etc(hmac_vap_stru *hmac_vap, hmac_user_stru *hmac_user)
 #ifdef _PRE_WLAN_FEATURE_20_40_80_COEXIST_AP
     hmac_chan_update_40m_intol_user_etc(hmac_vap);
 #endif
-
+    frw_util_notifier_notify(WLAN_UTIL_NOTIFIER_EVENT_DEL_USER_COMPLETE, hmac_vap);
     if (hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_STA) {
         hmac_fsm_change_state_etc(hmac_vap, MAC_VAP_STATE_STA_FAKE_UP);
     }
@@ -720,14 +720,14 @@ OAL_STATIC osal_u32 hmac_user_add_check(hmac_vap_stru *hmac_vap, osal_u8 *mac_ad
 
     /* vap现有下挂设备数量不能达到vap接入数量限制 */
     if (hmac_vap->user_nums >= mac_mib_get_MaxAssocUserNums(hmac_vap)) {
-        oam_warning_log3(0, OAM_SF_UM,
+        oam_notice_log3(0, OAM_SF_UM,
             "vap_id[%d] {hmac_user_add_check::invalid vap_user_nums[%d], user_nums_max[%d].}",
             hmac_vap->vap_id, hmac_vap->user_nums, mac_mib_get_MaxAssocUserNums(hmac_vap));
         return OAL_ERR_CODE_CONFIG_EXCEED_SPEC;
     }
     /* 整个芯片现有下挂设备数量不能达到芯片接入数量限制 */
     if (hmac_vap->hal_device->assoc_user_nums >= mac_chip_get_max_asoc_user(hmac_vap->chip_id)) {
-        oam_warning_log3(0, OAM_SF_UM,
+        oam_notice_log3(0, OAM_SF_UM,
             "vap_id[%d] {hmac_user_add_check::invalid chip_user_nums[%d], user_nums_max[%d].}",
             hmac_vap->vap_id, hmac_vap->hal_device->assoc_user_nums, mac_chip_get_max_asoc_user(hmac_vap->chip_id));
         return OAL_ERR_CODE_CONFIG_EXCEED_SPEC;
@@ -937,10 +937,10 @@ osal_u32 hmac_user_add_etc(hmac_vap_stru *hmac_vap, osal_u8 *mac_addr, osal_u16 
     oam_warning_log4(0, OAM_SF_UM, "{mac:%02X:%02X:%02X:%02X:XX:XX}",
         mac_addr[0], mac_addr[1], mac_addr[2], mac_addr[3]); /* 0 1 2 3:MAC地址 */
 
-    oam_warning_log3(0, OAM_SF_CFG,
+    oam_notice_log3(0, OAM_SF_CFG,
         "{hmac_user_add_handler::add user[%d] SUCC! vap user nums[%d],hal device user nums[%d].}",
         user_idx, hmac_vap->user_nums, hmac_vap->hal_device->assoc_user_nums);
-    oam_warning_log3(0, OAM_SF_CFG,
+    oam_notice_log3(0, OAM_SF_CFG,
         "{hmac_user_add_etc:bw[%d]ap_type[%d]lut idx[%d]}", hmac_user->bandwidth_cap, ap_type, hmac_user->lut_index);
 
     return OAL_SUCC;
@@ -1626,13 +1626,13 @@ osal_u32 hmac_user_keepalive_timer(osal_void *arg)
             oam_warning_log1(0, OAM_SF_KEEPALIVE, "vap_id[%d] {hmac_vap null.}", hmac_device->vap_id[vap_idx]);
             return OAL_ERR_CODE_PTR_NULL;
         }
-        /* 如果keepalive 开关已关, 此时定时器还是开启的话就关闭定时器 */
-        if ((hmac_vap->cap_flag.keepalive == OSAL_FALSE) && (hmac_device->keepalive_timer.is_registerd == OSAL_TRUE)) {
-            frw_destroy_timer_entry(&(hmac_device->keepalive_timer));
+         /* 用户老化只针对AP模式，非AP模式则跳过 */
+        if (hmac_vap->vap_mode != WLAN_VAP_MODE_BSS_AP) {
+            continue;
         }
 
-        /* 用户老化只针对AP模式，非AP模式则跳出 或没有keepalive能力则跳出 */
-        if ((hmac_vap->vap_mode != WLAN_VAP_MODE_BSS_AP) || (hmac_vap->cap_flag.keepalive == OSAL_FALSE)) {
+        /* 如果AP模式的VAP keepalive 开关已关，也直接跳过 */
+        if ((hmac_vap->cap_flag.keepalive == OSAL_FALSE) && (hmac_device->keepalive_timer.is_registerd == OSAL_TRUE)) {
             continue;
         }
         /* 置位keepalive flag 表示此时存在AP类vap打开了keepalive能力 */
@@ -1796,7 +1796,10 @@ OSAL_STATIC osal_u32 hmac_user_add_prep(hmac_vap_stru *hmac_vap, hmac_user_stru 
 
     /* 初始化linkloss的状态 */
     hmac_vap_linkloss_clean(hmac_vap);
-
+    /* AP类vap有用户加入时，开启keepalive能力 */
+    if (hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_AP && hmac_vap->user_nums == 0) {
+        hmac_vap->cap_flag.keepalive = OSAL_TRUE;
+    }
     /* AP类vap启用keepalive定时器, 若定时器已开启, 则不用再开启 */
     if ((hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_AP) && (hmac_device->keepalive_timer.is_registerd == OSAL_FALSE) &&
         (hmac_vap->cap_flag.keepalive == OSAL_TRUE)) {
@@ -1944,7 +1947,7 @@ static osal_u32 hmac_psm_overrun_throw_half(hmac_user_stru *hmac_user, osal_u32 
 /*****************************************************************************
  函 数 名  : hmac_multi_user_ps_queue_overrun_notify
  功能描述  : 遍历用户，如果连续5个dtim周期用户节能队列中都有包，且此时包的数目大于128，
-             返回HI_TRUE，否则，返回HI_FALSE。
+             返回TRUE，否则，返回FALSE。
 *****************************************************************************/
 osal_void hmac_user_ps_queue_overrun_notify(const hmac_vap_stru *hmac_vap)
 {
@@ -2209,9 +2212,6 @@ static osal_void hmac_user_del_reset_settings(hmac_vap_stru *hmac_vap, hmac_user
 
     /* 删除用户，更新hal device下用户数统计，做-- */
     hal_device_dec_assoc_user_nums(hmac_vap->hal_device);
-
-    frw_util_notifier_notify(WLAN_UTIL_NOTIFIER_EVENT_DEL_USER_RESET, hmac_vap);
-
 #ifdef _PRE_WLAN_FEATURE_M2S
     hmac_config_m2s_disassoc_state_syn(hmac_vap);
 #endif

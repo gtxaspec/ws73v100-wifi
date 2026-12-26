@@ -203,9 +203,9 @@ osal_void hh503_reset_mac_logic_all(osal_void)
     hal_reg_write_tbl(mac_vap_reg_tbl, len);
     for (index = 0; index < HAL_MAX_VAP_NUM; index++) {
         rpt_vap0_rx_bcn_param.u32 = hal_reg_read(mac_ptr_vap_rx_bcn_param[index]);
-        vap0_dtim_count_update.bits._6NgwqGuywFLBSwTwqGo_ = rpt_vap0_rx_bcn_param.bits._qGuywFLBSw6d__w6hL_;
+        vap0_dtim_count_update.bits.x6NgwqGuywFLBSwTwqGo_ = rpt_vap0_rx_bcn_param.bits.xqGuywFLBSw6d__w6hL_;
         hal_reg_write(mac_vap_dtim_count_update[index], vap0_dtim_count_update.u32);
-        vap0_listen_interval_timer_update.bits._Ct2OPzG3OxlsRmoOqOPzx_ = rpt_vap0_rx_bcn_param.bits._PzG3OxlsRmoOCoR_;
+        vap0_listen_interval_timer_update.bits.xCt2OPzG3OxlsRmoOqOPzx_ = rpt_vap0_rx_bcn_param.bits.xPzG3OxlsRmoOCoR_;
         hal_reg_write(mac_vap_listen_interval_timer_update[index], vap0_listen_interval_timer_update.u32);
     }
 }

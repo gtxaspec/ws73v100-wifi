@@ -46,7 +46,7 @@ hmac-objs := hmac_main.o hmac_user.o hmac_vap.o hmac_mgmt_bss_comm.o hmac_mgmt_c
 hmac-objs += hmac_fsm.o hmac_mgmt_ap.o hmac_mgmt_sta.o hmac_encap_frame_ap.o hmac_encap_frame_sta.o hmac_encap_frame.o hmac_sme_sta.o
 hmac-objs += hmac_11i.o hmac_11w.o hmac_config.o hmac_alg_config.o hmac_protection.o hmac_crypto_tkip.o hmac_chan_mgmt.o hmac_keep_alive.o
 hmac-objs += hmac_smps.o hmac_opmode.o hmac_data_acq.o hmac_rx_filter.o hmac_proxy_arp.o hmac_reset.o hmac_scan.o
-hmac-objs += hmac_p2p.o hmac_device.o hmac_resource.o hmac_cali_mgmt.o hmac_scan.o
+hmac-objs += hmac_p2p.o hmac_device.o hmac_resource.o hmac_cali_mgmt.o
 hmac-objs += hmac_blockack.o hmac_ampdu_config.o hmac_dfs.o hmac_psm_ap.o hmac_arp_offload.o hmac_dhcp_offload.o hmac_rekey_offload.o hmac_tcp_opt.o hmac_stat.o
 hmac-objs += hmac_isolation.o hmac_obss_ap.o hmac_obss_sta.o
 hmac-objs += hmac_chr.o hmac_feature_dft.o hmac_ftm.o hmac_m2s.o hmac_dfr.o
@@ -56,7 +56,7 @@ hmac-objs += hmac_hook.o hmac_sigma_traffic_stat.o
 
 hal-ram-objs := hal_chip.o hal_device_fsm.o hal_device.o hal_init.o hal_main.o hal_reg_opt.o
 hal-hh503-ram-objs := hal_alg_cca.o hal_alg_rts.o hal_alg_tpc.o hal_alg_txbf.o hal_anti_intf.o hal_ce.o hal_chan_mgmt.o
-hal-hh503-ram-objs += hal_coex_reg.o hal_dft.o hal_edca.o hal_ftm.o hal_gp_reg.o hal_mac.o hal_mfg.o hal_phy.o hal_pm.o hal_power.o hal_psd.o hal_reset.o
+hal-hh503-ram-objs += hal_edca.o hal_ftm.o hal_gp_reg.o hal_mac.o hal_mfg.o hal_phy.o hal_pm.o hal_power.o hal_psd.o hal_reset.o
 hal-hh503-ram-objs += hal_rf.o hal_rx_filter.o hal_sr.o hal_tbtt.o hal_tpc.o hal_vap.o
 #wow compile before mfg
 ifeq ($(WIFI_WOW),y)
@@ -67,6 +67,21 @@ endif
 
 ifeq ($(_PRE_WLAN_DFT_STAT),y)
 hmac-objs += hmac_dfx.o
+hal-hh503-ram-objs += hal_dft.o
+endif
+
+ifeq ($(WIFI_WLAN_INFO_REPORT),y)
+hmac-objs += hmac_wlan_info_report.o
+COPTS +=-D_PRE_WLAN_INFO_REPORT
+endif
+
+ifeq ($(WIFI_LITE_EXTREME),y)
+COPTS +=-D_PRE_WLAN_ANDROID_CROP
+COPTS +=-D_PRE_WLAN_NO_SUPPORT_INI
+else
+#信道评分特性宏与hmac_sta_channel_scoring.c文件编译必须同时开启或关闭
+COPTS +=-D_PRE_WLAN_FEATURE_STA_CHANNEL_SCORING
+hmac-objs += hmac_sta_channel_scoring.o
 endif
 
 #产测开，常发常收必开；产测关，可以根据选择决定常发常收是否要开
@@ -121,6 +136,7 @@ COPTS +=-D_PRE_WLAN_FEATURE_ROAM
 feature-objs += hmac_roam_alg.o hmac_roam_connect.o hmac_roam_main.o
 endif
 ifeq ($(WIFI_AUTO_ADJUST_FREQ),y)
+COPTS +=-D_PRE_WLAN_FEATURE_AUTO_ADJUST_FREQ
 feature-objs += hmac_auto_adjust_freq.o
 hal-hh503-ram-objs += hal_auto_adjust_freq.o
 endif
@@ -138,15 +154,19 @@ COPTS +=-D_PRE_WLAN_FEATURE_M2U
 feature-objs += hmac_m2u.o
 endif
 ifeq ($(WIFI_BLACKLIST),y)
+COPTS +=-D_PRE_WLAN_FEATURE_BLACKLIST
 feature-objs += hmac_blacklist.o
 endif
 ifeq ($(WIFI_WAPI),y)
+COPTS +=-D_PRE_WLAN_FEATURE_WAPI
 feature-objs += hmac_wapi.o hmac_wapi_sms4.o hmac_wapi_wpi.o
 endif
 ifeq ($(WIFI_SDP),y)
+COPTS +=-D_PRE_WLAN_FEATURE_SDP
 feature-objs += hmac_sdp.o hmac_sdp_test.o
 endif
 ifeq ($(WIFI_WPS),y)
+COPTS +=-D_PRE_WLAN_FEATURE_WPS
 feature-objs += hmac_wps.o
 endif
 ifeq ($(WIFI_LATENCY_STAT),y)
@@ -154,9 +174,11 @@ COPTS +=-D_PRE_WLAN_LATENCY_STAT
 feature-objs += hmac_latency_stat.o
 endif
 ifeq ($(WIFI_PROMISC),y)
+COPTS +=-D_PRE_WLAN_FEATURE_PROMISC
 feature-objs += hmac_promisc.o
 endif
 ifeq ($(WIFI_TX_AMSDU),y)
+COPTS +=-D_PRE_WLAN_FEATURE_TX_AMSDU
 feature-objs += hmac_tx_amsdu.o
 endif
 ifeq ($(WIFI_UAPSD),y)
@@ -174,9 +196,12 @@ COPTS +=-D_PRE_WLAN_FEATURE_PSD
 feature-objs += hmac_psd.o
 endif
 ifeq ($(WIFI_BTCOEX),y)
+COPTS +=-D_PRE_WLAN_FEATURE_BTCOEX
 feature-objs += hmac_btcoex.o hmac_btcoex_ba.o hmac_btcoex_btsta.o hmac_btcoex_m2s.o hmac_btcoex_notify.o hmac_btcoex_ps.o
+hal-hh503-ram-objs += hal_coex_reg.o
 endif
 ifeq ($(WIFI_DNB),y)
+COPTS +=-D_PRE_WLAN_FEATURE_DNB
 feature-objs += hmac_dnb_sta.o
 endif
 ifeq ($(WIFI_BSRP_NFRP),y)
@@ -191,6 +216,10 @@ ifeq ($(WIFI_SR_STA),y)
 COPTS +=-D_PRE_WLAN_FEATURE_SR
 feature-objs += hmac_sr_sta.o
 endif
+ifeq ($(WIFI_NET_DIAGNOSIS),y)
+COPTS +=-D_PRE_WLAN_FEATURE_NET_DIAGNOSIS
+feature-objs += hmac_net_diagnosis.o
+endif
 ifeq ($(WIFI_DEBUG),y)
 COPTS +=-D_PRE_WIFI_DEBUG
 COPTS +=-D_PRE_WLAN_CFGID_DEBUG
@@ -204,7 +233,16 @@ ifeq ($(WIFI_TCP_ACK_FILTER),y)
 COPTS +=-D_PRE_WLAN_TCP_OPT
 COPTS +=-D_PRE_WLAN_FEATURE_OFFLOAD_FLOWCTL
 endif
-
+ifeq ($(WIFI_FORWARD_LAYER),y)
+COPTS +=-D_PRE_WLAN_FEATURE_FORWARD_LAYER
+feature-objs += hmac_forward_layer.o
+endif
+ifeq ($(WIFI_SUPPORT_SCHED_KWORKER),y)
+COPTS +=-D_PRE_SUPPORT_SCHED_KWORKER
+endif
+ifeq ($(CONTROLLER_CUSTOMIZATION),y)
+COPTS +=-D_PRE_WLAN_ANDROID_SUPPORT
+endif
 feature-objs := $(addprefix $(REL_FEATURE_DIR)/,$(feature-objs))
 
 feature-interface-objs := hmac_feature_interface.o hmac_ccpriv.o
@@ -216,15 +254,25 @@ mac-objs := $(addprefix $(REL_MAC_DIR)/,$(mac-objs))
 wal-common-objs := wal_utils.o wal_common.o wal_ccpriv_common.o
 wal-common-objs := $(addprefix $(REL_WAL_DIR)/common/,$(wal-common-objs))
 
-common-objs := common_dft_rom.o wlan_util_common_rom.o
+common-objs := wlan_util_common_rom.o
+
+ifeq ($(_PRE_WLAN_DFT_STAT),y)
+common-objs += common_dft_rom.o
+endif
 
 common-objs := $(addprefix $(REL_WIFI_DEVICE_DIR)/source/common/romable/,$(common-objs))
 
 
 wal-objs := wal_config.o wal_config_debug.o wal_main.o wal_linux_util.o wal_linux_scan.o wal_linux_rx_rsp.o wal_regdb.o wal_config_acs.o
 wal-objs += wal_linux_ioctl.o wal_linux_ioctl_debug.o wal_linux_cfg80211.o wal_linux_cfgvendor.o
-wal-objs += wal_linux_11d.o wal_linux_iwhandler.o wal_linux_ccpriv.o wal_linux_netdev.o wal_linux_vap_proc.o wal_linux_android_cmd.o
+wal-objs += wal_linux_11d.o wal_linux_iwhandler.o wal_linux_ccpriv.o wal_linux_netdev.o wal_linux_vap_proc.o
 wal-objs += wal_linux_witp_cmd.o wal_config_sdp.o wal_linux_psd.o wal_linux_dfx.o wal_linux_iwlist.o
+ifneq ($(_PRE_WLAN_ANDROID_CROP), y)
+wal-objs += wal_linux_android_cmd.o
+endif
+ifeq ($(WIFI_WLAN_INFO_REPORT),y)
+wal-objs += wal_linux_wlan_info_report.o
+endif
 wal-objs := $(addprefix $(REL_WAL_DIR)/release/linux/,$(wal-objs))
 
 frw-objs := frw_main.o frw_timer.o frw_util_notifier.o
@@ -448,7 +496,7 @@ endif
 EXTRA_CFLAGS = $(_INCLUDES) $(COPTS)
 EXTRA_CFLAGS += $(COPTS)
 EXTRA_CFLAGS += $(COMM_COPTS)
-# EXTRA_CFLAGS += -Werror
+EXTRA_CFLAGS += -Werror
 EXTRA_CFLAGS += -fno-pic -Os
 EXTRA_CFLAGS += -DDMAC_ON_HOST
 MODFLAGS = -fno-pic

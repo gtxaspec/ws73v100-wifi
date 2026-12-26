@@ -41,7 +41,7 @@ modules:
 	$(STRIP) --strip-unneeded bp_test.ko
 
 clean:
-	rm -f *.o *.ko *.mod.c *.cmd .*.*.cmd *.mod *.symvers *.order *.tmp_versions
+	rm -f *.o *.ko *.mod.c *.o.cmd .*.o.cmd .*.ko.cmd .*.mod.o.cmd *.symvers *.order *.tmp_versions
 	rm -f bsle_dft_socket/*.o
 	rm -f bsle_dft_socket/.*.o.cmd
 	rm -f bsle_dft_hcc/*.o

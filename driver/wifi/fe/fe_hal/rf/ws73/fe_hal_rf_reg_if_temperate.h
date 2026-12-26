@@ -15,7 +15,7 @@ enum {
     TEMP_CODE_COMP_BANK_SEL_1 = 1,  // 温度码补偿使用bank1
     TEMP_CODE_COMP_BANK_SEL_BUTT
 };
-osal_void hal_rf_set_abb127_d_wb_rf_temp_code_bank_sel(osal_u16 _4OqyOwtORmIGOCv4mOyzodOsmx_);
+osal_void hal_rf_set_abb127_d_wb_rf_temp_code_bank_sel(osal_u16 x4OqyOwtORmIGOCv4mOyzodOsmx_);
 osal_u16 hal_rf_get_abb127_d_wb_rf_temp_code_bank_sel(osal_void);
 #ifdef __cplusplus
 #if __cplusplus

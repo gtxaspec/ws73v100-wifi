@@ -14,6 +14,10 @@
 #include "hmac_alg_notify.h"
 #include "hal_ext_if.h"
 #include "alg_gla.h"
+#ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
+#include "soc_customize_wifi.h"
+#include "hal_power.h"
+#endif
 
 #undef THIS_FILE_ID
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_HOST_ALG_TEMP_PROTECT_C
@@ -90,6 +94,10 @@ hmac_temp_pri_custom_stru g_dmac_temp_protect_pri_custom = {
     HMAC_TEMP_PROTECT_ENABLE,
     /* 过温保护过程中是否需要降低功率 */
     HMAC_TEMP_PROTECT_REDUCE_ENABLE,
+    /* 过温保护过程中是否需要减少调度 */
+    HMAC_TEMP_PROTECT_REDUCE_SCHEDULE_ENABLE,
+    /* 过温保护过程中是否需要限制MCS及重传次数 */
+    HMAC_TEMP_PROTECT_LIMIT_MCS_RETRY_ENABLE,
     0, /* reserve */
     /* 过温保护的恢复安全水线 */
     HMAC_TEMP_PROTECT_RECOVER_TH,
@@ -101,8 +109,6 @@ hmac_temp_pri_custom_stru g_dmac_temp_protect_pri_custom = {
   4 全局变量定义
 ******************************************************************************/
 alg_temp_protect_stru g_hmac_temp_protect;
-
-/* 鍚勭姸鎬佸叆鍙ｅ嚭鍙ｅ嚱鏁? */
 
 static oal_fsm_state_info  g_alg_temp_protect_fsm_info[] = {
     {
@@ -214,6 +220,7 @@ osal_void alg_temp_stat_record(alg_temp_protect_state cur_state, osal_u32 cur_du
     temp_protect->stat_record[idx].schedule_reduce = temp_protect->schedule_reduce;
     temp_protect->stat_record[idx].pre_set_duty_cyc = temp_protect->pre_set_duty_cyc;
     temp_protect->stat_record[idx].reduce_pwr_enable = temp_protect->reduce_pwr_enable;
+    temp_protect->stat_record[idx].limit_mcs_retry = temp_protect->limit_mcs_retry;
 
     temp_protect->stat_record[idx].temp_pro_aggr_size = temp_protect->temp_pro_aggr_size;
     temp_protect->stat_record[idx].times_th = temp_protect->times_th;
@@ -357,6 +364,46 @@ osal_u32 alg_temp_protect_send_msg(osal_u8 flag, osal_u16 msg_id)
     return ret;
 }
 
+OSAL_STATIC osal_void alg_temp_protect_softap_act(alg_temp_protect_stru *temp_protect, osal_u8 need_limit)
+{
+    hmac_vap_stru *hmac_vap = OSAL_NULL;
+    osal_u8 vap_index;
+    osal_u8 vap_num;
+    osal_u8 mac_vap_id[WLAN_SERVICE_VAP_MAX_NUM_PER_DEVICE] = {0};
+    hal_to_dmac_device_stru *hal_device = hal_chip_get_hal_device();
+    hmac_temp_pri_custom_stru *temp_pri_custom = hmac_get_pri_custom();
+    osal_u8 is_softap_exist = OSAL_FALSE;
+
+    if (temp_pri_custom->limit_mcs_retry_enable == OSAL_FALSE) {
+        return;
+    }
+
+    if (temp_protect->limit_mcs_retry == need_limit) {
+        return;
+    }
+
+    vap_num = hal_device_find_all_up_vap(hal_device, mac_vap_id, WLAN_SERVICE_VAP_MAX_NUM_PER_DEVICE);
+    for (vap_index = 0; vap_index < vap_num; vap_index++) {
+        hmac_vap = (hmac_vap_stru *)mac_res_get_hmac_vap(mac_vap_id[vap_index]);
+        if (hmac_vap == OSAL_NULL) {
+            continue;
+        }
+
+        if (hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_AP) {
+            is_softap_exist = OSAL_TRUE;
+        }
+    }
+
+    if (is_softap_exist == OSAL_FALSE) {
+        return;
+    }
+
+    /* 限制MCS及重传次数 */
+    temp_protect->limit_mcs_retry = need_limit;
+    alg_temp_protect_send_msg(need_limit, WLAN_MSG_H2D_C_CFG_DEVICE_TEMP_LIMIT_MCS_RETRY);
+    oam_warning_log1(0, OAM_SF_ANY, "{alg_temp_protect_over_sta_act::limit_mcs_retry[%d]}", need_limit);
+}
+
 /******************************************************************************
  函 数 名  : alg_temp_protect_safe_entry
  功能描述  : safe状态的ENTRY
@@ -381,6 +428,8 @@ osal_void alg_temp_protect_safe_entry(osal_void *ctx)
     temp_protect->reduce_pwr_enable = OSAL_FALSE;
     alg_temp_protect_send_msg(OSAL_FALSE, WLAN_MSG_H2D_C_CFG_DEVICE_TEMP_REDUCE_SCHEDULE);
     alg_temp_protect_send_msg(OSAL_FALSE, WLAN_MSG_H2D_C_CFG_DEVICE_TEMP_REDUCE_TPC);
+    /* softAP模式下恢复最低MCS及重传次数限制 */
+    alg_temp_protect_softap_act(temp_protect, OSAL_FALSE);
     temp_protect->pre_set_duty_cyc = ALG_TEMP_PROTECT_DUTY_CYC_MIN;
 
     return;
@@ -448,14 +497,12 @@ osal_void alg_temp_protect_safe_sta_act(alg_temp_protect_stru *temp_protect, osa
 
     /* 当前占空比大于预设值，减少聚合个数 */
     if (cur_duty_cyc > temp_protect->pre_set_duty_cyc) {
-        /* 区分开写是因为 1 - 2 小于0 聚合度是无符号数 */
+        /* 区分开写是为防止出现小于0的情况 聚合度是无符号数 */
         if (temp_protect->temp_pro_aggr_size >=
-            ALG_TEMP_PROTECT_MIN_AGGR_SIZE + ALG_TEMP_PROTECT_AGGR_SIZE_STEP) {
-            /* 原聚合度 >= 3 */
+            temp_protect->temp_pro_min_aggr_size + ALG_TEMP_PROTECT_AGGR_SIZE_STEP) {
             temp_protect->temp_pro_aggr_size -= ALG_TEMP_PROTECT_AGGR_SIZE_STEP;
         } else {
-            /* 原聚合度 < 3 进入 减少到 1 */
-            temp_protect->temp_pro_aggr_size = ALG_TEMP_PROTECT_MIN_AGGR_SIZE;
+            temp_protect->temp_pro_aggr_size = temp_protect->temp_pro_min_aggr_size;
         }
         /* 聚合度改变后 发消息给device侧 */
         alg_temp_protect_send_msg(temp_protect->temp_pro_aggr_size,
@@ -553,6 +600,9 @@ osal_void alg_temp_protect_over_entry(osal_void *ctx)
         temp_protect->temp_pro_aggr_size = (ALG_TEMP_PROTECT_MAX_AGGR_SIZE >> 1);
         alg_temp_protect_send_msg(temp_protect->temp_pro_aggr_size, WLAN_MSG_H2D_C_CFG_DEVICE_TEMP_AGGR_CHANGE);
     }
+
+    /* softAP模式下限制最低MCS及重传次数以防止功耗过大 */
+    alg_temp_protect_softap_act(temp_protect, OSAL_TRUE);
     return;
 }
 
@@ -607,7 +657,6 @@ osal_u32 alg_temp_protect_over_event(osal_void *ctx, osal_u16 event,
 ******************************************************************************/
 osal_void alg_temp_protect_over_sta_act(alg_temp_protect_stru *temp_protect, osal_u32 cur_duty_cyc)
 {
-    /* 获取当前的占空比 cur_duty_cyc */
     hmac_temp_pri_custom_stru *temp_pri_custom = OSAL_NULL;
 
     /* 每次进入该接口，预设占空比降低10%,直到降至10% */
@@ -625,7 +674,7 @@ osal_void alg_temp_protect_over_sta_act(alg_temp_protect_stru *temp_protect, osa
     /* 当前占空比小于预设值 , 聚合度按照步长 1 逐步加大 */
     if ((cur_duty_cyc < temp_protect->pre_set_duty_cyc) &&
         (temp_protect->temp_pro_aggr_size <= ALG_TEMP_PROTECT_MAX_AGGR_SIZE)) {
-        temp_protect->temp_pro_aggr_size += ALG_TEMP_PROTECT_MIN_AGGR_SIZE;
+        temp_protect->temp_pro_aggr_size += temp_protect->temp_pro_min_aggr_size;
         temp_protect->temp_pro_aggr_size =
             osal_min(temp_protect->temp_pro_aggr_size, ALG_TEMP_PROTECT_MAX_AGGR_SIZE);
         alg_temp_protect_send_msg(temp_protect->temp_pro_aggr_size, WLAN_MSG_H2D_C_CFG_DEVICE_TEMP_AGGR_CHANGE);
@@ -633,21 +682,23 @@ osal_void alg_temp_protect_over_sta_act(alg_temp_protect_stru *temp_protect, osa
     }
 
     /* 当前占空比大于预设 , 且聚合个数大于等于3，继续减少聚合个数 */
-    if (temp_protect->temp_pro_aggr_size >= (ALG_TEMP_PROTECT_MIN_AGGR_SIZE + ALG_TEMP_PROTECT_AGGR_SIZE_STEP)) {
+    if (temp_protect->temp_pro_aggr_size >= (temp_protect->temp_pro_min_aggr_size + ALG_TEMP_PROTECT_AGGR_SIZE_STEP)) {
         temp_protect->temp_pro_aggr_size >>= 1;
         alg_temp_protect_send_msg(temp_protect->temp_pro_aggr_size, WLAN_MSG_H2D_C_CFG_DEVICE_TEMP_AGGR_CHANGE);
         return;
     }
 
     /* 当前占空比大于预设 聚合个数小于3 设为最小聚合度 */
-    if (temp_protect->temp_pro_aggr_size > ALG_TEMP_PROTECT_MIN_AGGR_SIZE) {
-        temp_protect->temp_pro_aggr_size = ALG_TEMP_PROTECT_MIN_AGGR_SIZE;
+    if (temp_protect->temp_pro_aggr_size > temp_protect->temp_pro_min_aggr_size) {
+        temp_protect->temp_pro_aggr_size = temp_protect->temp_pro_min_aggr_size;
         alg_temp_protect_send_msg(temp_protect->temp_pro_aggr_size, WLAN_MSG_H2D_C_CFG_DEVICE_TEMP_AGGR_CHANGE);
         return;
     }
 
+    /* 不同状态温度门限获取 */
+    temp_pri_custom = hmac_get_pri_custom();
     /* aggr_size已经减到了1，则减少一次调度 */
-    if (temp_protect->schedule_reduce == OSAL_FALSE) {
+    if ((temp_protect->schedule_reduce == OSAL_FALSE) && (temp_pri_custom->temp_pro_reduce_sch_enable == OSAL_TRUE)) {
         temp_protect->schedule_reduce = OSAL_TRUE;
         /* 通知调度算法 */
         alg_temp_protect_send_msg(OSAL_TRUE, WLAN_MSG_H2D_C_CFG_DEVICE_TEMP_REDUCE_SCHEDULE);
@@ -658,11 +709,11 @@ osal_void alg_temp_protect_over_sta_act(alg_temp_protect_stru *temp_protect, osa
     }
 
     /* 等待一次10次采样后，恢复为3次 */
-    temp_protect->times_th = ALG_TEMP_PROTECT_TIMES_TH_OVER;
-    alg_temp_protect_data_clear();
+    if (temp_pri_custom->temp_pro_reduce_sch_enable == OSAL_TRUE) {
+        temp_protect->times_th = ALG_TEMP_PROTECT_TIMES_TH_OVER;
+        alg_temp_protect_data_clear();
+    }
 
-    /* 不同状态温度门限获取 */
-    temp_pri_custom = hmac_get_pri_custom();
     /* 减少tpc功率判断 */
     if ((temp_protect->reduce_pwr_enable == OSAL_FALSE) && (temp_pri_custom->temp_pro_reduce_pwr_enable == OSAL_TRUE)) {
         temp_protect->reduce_pwr_enable = OSAL_TRUE;
@@ -782,9 +833,19 @@ osal_u32 alg_temp_protect_pa_off_event(osal_void *ctx, osal_u16 event,
 osal_u32 alg_temp_protect_fsm_trans_to_state(alg_temp_protect_fsm_stru *temp_protect_fsm, osal_u8 state)
 {
     oal_fsm_stru *oal_fsm = &(temp_protect_fsm->oal_fsm);
+    alg_temp_protect_stru *temp_protect = (alg_temp_protect_stru *)(temp_protect_fsm->oal_fsm.p_oshandler);
+    hmac_temp_pri_custom_stru *temp_pri = hmac_get_pri_custom();
+    osal_u32 ret;
 
-    oam_warning_log1(0, OAM_SF_ANY, "{alg_temp_protect_fsm_trans_to_state %d}", state);
-    return oal_fsm_trans_to_state(oal_fsm, state);
+    wifi_printf_always("temp %d state %hhu th:%d %d %d opt:%hhu %hhu %hhu\r\n",
+        temp_protect->ave_temp, state, temp_pri->temp_pro_safe_th, temp_protect->over_th_set,
+        temp_pri->temp_pro_pa_off_th, temp_protect->reduce_pwr_enable, temp_protect->schedule_reduce,
+        temp_protect->is_pa_off);
+    ret = oal_fsm_trans_to_state(oal_fsm, state);
+#ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT_ACTION
+    hmac_alg_temp_protect_notify(temp_protect->ave_temp, state);
+#endif
+    return ret;
 }
 /******************************************************************************
  函 数 名  : alg_temp_protect_fsm_post_event
@@ -880,6 +941,26 @@ osal_void alg_temp_protect_fsm_detach(alg_temp_protect_stru *temp_protect)
     return;
 }
 
+#ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
+OSAL_STATIC osal_void alg_temp_protect_level_adjustment(alg_temp_protect_stru *temp_protect)
+{
+    osal_s32 temp_pro_level = ALG_TEMP_PROTECT_LEVEL_BUTT;
+    hmac_temp_pri_custom_stru *temp_pri_custom = hmac_get_pri_custom();
+
+    if (hwifi_get_init_priv_value(WLAN_CFG_PRIV_TEMP_PROTECT_LEVEL, &temp_pro_level) != OAL_SUCC) {
+        return;
+    }
+
+    if (temp_pro_level == ALG_TEMP_PROTECT_LEVEL0) {
+        temp_protect->temp_pro_min_aggr_size = ALG_TEMP_PROTECT_MIN_AGGR_SIZE << 1;
+        temp_pri_custom->temp_pro_reduce_sch_enable = OSAL_FALSE;
+        hal_power_set_pow_tpc_level_table(HAL_POW_MIN_POW_LEVEL, WLAN_BAND_2G, ALG_TEMP_PROTECT_PWR_REDUCE_LEVEL0);
+    } else if (temp_pro_level == ALG_TEMP_PROTECT_LEVEL2) {
+        temp_pri_custom->limit_mcs_retry_enable = OSAL_TRUE;
+    }
+}
+#endif
+
 /******************************************************************************
  函 数 名  : alg_temp_protect_init
  功能描述  : 过温保护模块初始化
@@ -905,10 +986,16 @@ osal_void alg_temp_protect_init(osal_void)
     temp_protect->over_th_set = ALG_TEMP_PROTECT_OVER_TH;
 
     temp_protect->temp_pro_aggr_size = ALG_TEMP_PROTECT_MAX_AGGR_SIZE;
+    temp_protect->temp_pro_min_aggr_size = ALG_TEMP_PROTECT_MIN_AGGR_SIZE;
 
 #ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT_CLDO_MODE
     /* CLDO模式温度阈值调整 */
     alg_temp_set_cldo_mode_temp_th(temp_protect);
+#endif
+
+#ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
+    /* 根据客户配置的温度保护档位，进行策略调整 */
+    alg_temp_protect_level_adjustment(temp_protect);
 #endif
 
     /* 初始化状态机 */
@@ -969,10 +1056,23 @@ osal_u32 alg_temp_protect_timer_hander(osal_void *arg)
     osal_s16 cur_temp = 0;
     alg_temp_protect_stru *temp_protect = &g_hmac_temp_protect;
     hmac_temp_pri_custom_stru *temp_pri_custom = OSAL_NULL;
+#ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT_ACTION
+    static osal_u8 timer_cnt = 0;
+#endif
 
     /* 不同状态温度门限获取 */
     temp_pri_custom = hmac_get_pri_custom();
     unref_param(arg);
+
+#ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT_ACTION
+    if (temp_protect->temp_pro_fsm.oal_fsm.cur_state == ALG_TEMP_PROTECT_STATE_OVER) {
+        timer_cnt++;
+        if (timer_cnt >= 5) { /* 5:统计 */
+            hmac_alg_temp_protect_notify(temp_protect->ave_temp, temp_protect->temp_pro_fsm.oal_fsm.cur_state);
+            timer_cnt = 0;
+        }
+    }
+#endif
 
     if (temp_protect->times < (temp_protect->times_th)) {
         if (alg_temp_protect_cur_temp_get(temp_protect, &cur_temp) != OAL_SUCC) {
@@ -988,7 +1088,7 @@ osal_u32 alg_temp_protect_timer_hander(osal_void *arg)
         }
         temp_protect->ave_temp = (osal_s16)(temp_protect->accumulate_temp / (temp_protect->times_th));
         if (temp_protect->ave_temp >= ALG_TEMP_PROTECT_OVER_TH) {
-            oam_error_log1(0, OAM_SF_ANY, "{alg_temp_protect_timer_hander::temperature over %d}",
+            oam_warning_log1(0, OAM_SF_ANY, "{alg_temp_protect_timer_hander::temperature over %d}",
                 temp_protect->ave_temp);
         }
         if (temp_pri_custom->temp_pro_enable == OSAL_TRUE) {
@@ -1026,7 +1126,8 @@ osal_void alg_temp_protect_info_get(osal_void)
             temp_protect->stat_record[idx].state,
             temp_protect->stat_record[idx].pre_set_duty_cyc,
             temp_protect->stat_record[idx].cur_duty_cyc);
-        wifi_printf("sche_reduce=%u", temp_protect->stat_record[idx].schedule_reduce);
+        wifi_printf("sche_reduce=%u, limit_mcs_retry=%u",
+            temp_protect->stat_record[idx].schedule_reduce, temp_protect->stat_record[idx].limit_mcs_retry);
         wifi_printf("aggr_size=%u,reduce_pwr=%u,pa_off=%u,cur_sample_times=%u\n",
             temp_protect->stat_record[idx].temp_pro_aggr_size,
             temp_protect->stat_record[idx].reduce_pwr_enable,
@@ -1042,7 +1143,8 @@ osal_void alg_temp_protect_info_get(osal_void)
             temp_protect->stat_record[idx].state,
             temp_protect->stat_record[idx].pre_set_duty_cyc,
             temp_protect->stat_record[idx].cur_duty_cyc);
-        oam_warning_log1(0, OAM_SF_ANY, "{sche_reduce=%u}", temp_protect->stat_record[idx].schedule_reduce);
+        oam_warning_log2(0, OAM_SF_ANY, "{sche_reduce=%u, limit_mcs_retry=%u}",
+            temp_protect->stat_record[idx].schedule_reduce, temp_protect->stat_record[idx].limit_mcs_retry);
         oam_warning_log4(0, OAM_SF_ANY, "aggr_size=%u, reduce_pwr=%u, pa_off=%u, cur_sample_times=%u",
             temp_protect->stat_record[idx].temp_pro_aggr_size,
             temp_protect->stat_record[idx].reduce_pwr_enable,
@@ -1104,8 +1206,7 @@ osal_void alg_temp_protect_config_times_set(alg_temp_protect_stru *temp_protect,
 osal_void alg_temp_protect_config_paoff_set(const alg_temp_protect_stru *temp_protect,
     const mac_ioctl_alg_param_stru *alg_param, hmac_temp_pri_custom_stru *temp_custom)
 {
-    if ((alg_param->value > temp_protect->over_th_set) &&
-    (alg_param->value <= ALG_TEMP_PROTECT_PA_OFF_TH)) {
+    if (alg_param->value > temp_protect->over_th_set) {
         temp_custom->temp_pro_pa_off_th = (osal_s16)alg_param->value;
     } else {
         oam_warning_log0(0, OAM_SF_ANY, "{alg_temp_protect_config_paoff_set::out of range}");

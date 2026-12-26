@@ -55,6 +55,6 @@ int ble_hci_chan_recv_frame(uint8_t *data, uint16_t data_len);
 void sle_hci_register_send_frame_cb(sle_send_frame_cb_t cb);
 void ble_hci_register_send_frame_cb(sle_send_frame_cb_t cb);
 int sle_chan_init(void);
-void __exit sle_chan_exit(void);
+void sle_chan_exit(void);
 
 #endif

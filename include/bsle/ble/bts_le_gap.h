@@ -311,6 +311,15 @@ typedef struct {
                                    @else   扫描响应数据 @endif */
 } gap_ble_config_adv_data_t;
 
+typedef struct {
+    uint8_t *filter_key;        /*!< @if Eng the filter key for adv data of scan result, maximum length is 128 bytes
+                                     @else  扫描结果广播数据过滤键值,键值最大长度128字节 @endif */
+    uint8_t filter_key_len;     /*!< @if Eng length of one filter key for adv data of scan result
+                                     @else  扫描结果广播数据过滤键值数据长度 @endif */
+    uint8_t filter_key_offset;  /*!< @if Eng offset of one filter key for adv data of scan result.0xFF is invalid
+                                     @else  扫描结果广播数据过滤键值在广播数据中的偏移位置，无效设置为0xFF @endif */
+} gap_ble_adv_data_filter_t;
+
 /**
  * @if Eng
  * @brief Struct of BLE advertising parameters.
@@ -502,14 +511,20 @@ typedef enum {
  * @endif
  */
 typedef enum {
-    GAP_BLE_DISCONN_UNKNOWN              = 0x00,    /*!< @if Eng disconnect by local
+    GAP_BLE_DISCONN_UNKNOWN              = 0x00,    /*!< @if Eng unknown disconnect reason
                                                          @else   未知原因断链 @endif */
-    GAP_BLE_ERR_CONN_TIMEOUT             = 0x8,     /*!< @if Eng disconnect by local
+    GAP_BLE_ERR_PIN_OR_KEY_MISSING       = 0x06,    /*!< @if Eng pin or key missing
+                                                         @else   pin或key丢失 @endif */
+    GAP_BLE_ERR_CONN_TIMEOUT             = 0x08,    /*!< @if Eng disconnect by timeout
                                                          @else   连接超时断链 @endif */
-    GAP_BLE_DICSCONNECT_BY_REMOTE_USER   = 0x13,    /*!< @if Eng disconnect by remote
+    GAP_BLE_DISCONNECT_BY_REMOTE_USER    = 0x13,    /*!< @if Eng disconnect by remote
                                                          @else   远端用户断链 @endif */
-    GAP_BLE_CONN_TERMINATE_BY_LOCAL_HOST = 0x16,    /*!< @if Eng disconnect by remote
+    GAP_BLE_CONN_TERMINATE_BY_LOCAL_HOST = 0x16,    /*!< @if Eng connection terminated by local
                                                          @else   本端HOST断链 @endif */
+    GAP_BLE_CONN_TERMINATE_BY_MIC_ERROR  = 0x3D,    /*!< @if Eng connection terminated due to mic failure
+                                                         @else   mic error断连 @endif */
+    GAP_BLE_CONN_FAIL_TO_ESTABLISH       = 0x3E,    /*!< @if Eng connection failed to be established
+                                                         @else   建连异常 @endif */
 } gap_ble_disc_reason_t;
 
 /**
@@ -608,7 +623,7 @@ typedef enum {
 
 /**
  * @if Eng
- * @brief Enum of sle authentication result.
+ * @brief Enum of ble authentication result.
  * @else
  * @brief BLE认证结果。
  * @endif
@@ -893,27 +908,27 @@ typedef void (*gap_ble_read_rssi_callback)(uint16_t conn_id, int8_t rssi, errcod
  * @if Eng
  * @brief Callback invoked when authentication complete.
  * @par Callback invoked when authentication complete.
- * @attention 1.This function is called in SLE service context,should not be blocked or do long time waiting.
- * @attention 2.The memories of pointer are requested and freed by the SLE service automatically.
+ * @attention 1.This function is called in BLE service context,should not be blocked or do long time waiting.
+ * @attention 2.The memories of pointer are requested and freed by the BLE service automatically.
  * @param  [in]  conn_id connection ID.
  * @param  [in]  addr    address.
  * @param  [in]  status  error code.
  * @param  [in]  evt     authentication event.
  * @par Dependency:
- * @li  sle_common.h
- * @see sle_connection_callbacks_t
+ * @li  ble_common.h
+ * @see ble_connection_callbacks_t
  * @else
  * @brief  认证完成的回调函数。
  * @par    认证完成的回调函数。
- * @attention  1. 该回调函数运行于SLE service线程，不能阻塞或长时间等待。
- * @attention  2. 指针由SLE service申请内存，也由SLE service释放，回调中不应释放。
+ * @attention  1. 该回调函数运行于BLE service线程，不能阻塞或长时间等待。
+ * @attention  2. 指针由SLE service申请内存，也由BLE service释放，回调中不应释放。
  * @param  [in]  conn_id 连接 ID。
  * @param  [in]  addr    地址。
  * @param  [in]  status  执行结果错误码。
  * @param  [in]  evt     认证事件。
  * @par 依赖:
- * @li  sle_common.h
- * @see sle_connection_callbacks_t
+ * @li  ble_common.h
+ * @see ble_connection_callbacks_t
  * @endif
  */
 typedef void (*gap_ble_auth_complete_callback)(uint16_t conn_id, const bd_addr_t *addr, errcode_t status,
@@ -923,8 +938,8 @@ typedef void (*gap_ble_auth_complete_callback)(uint16_t conn_id, const bd_addr_t
  * @if Eng
  * @brief Callback invoked when connect parameter updated.
  * @par Callback invoked when connect parameter updated.
- * @attention 1.This function is called in SLE service context, should not be blocked or do long time waiting.
- * @attention 2.The memories of pointer are requested and freed by the SLE service automatically.
+ * @attention 1.This function is called in BLE service context, should not be blocked or do long time waiting.
+ * @attention 2.The memories of pointer are requested and freed by the BLE service automatically.
  * @param  [in]  conn_id    connection ID.
  * @param  [in]  status     error code.
  * @param  [in]  param      connection param.
@@ -940,8 +955,8 @@ typedef void (*gap_ble_auth_complete_callback)(uint16_t conn_id, const bd_addr_t
  * @param  [in]  status     执行结果错误码。
  * @param  [in]  param      连接参数。
  * @par 依赖:
- * @li  sle_common.h
- * @see sle_connection_callbacks_t
+ * @li  ble_common.h
+ * @see ble_connection_callbacks_t
  * @endif
  */
 typedef void (*gap_ble_connect_param_update_callback)(uint16_t conn_id, errcode_t status,
@@ -1205,6 +1220,43 @@ errcode_t gap_ble_set_scan_parameters(const gap_ble_scan_params_t *param);
  * @endif
  */
 errcode_t gap_ble_set_scan_extern_parameters(const gap_ble_extern_scan_params_t *param);
+
+/**
+ * @if Eng
+ * @brief Set conditions for filtering adv data in scan results and maximum of 5 keys can be set.
+ * @par   Set conditions for filtering adv data in scan results and maximum of 5 keys can be set.
+ * @param  [in] filter_count Number of filtered conditions
+ * @param  [in] filter_key filtered conditions values in the scanning result.
+ * @retval error code.
+ * @par Dependency:
+ * @li  bts_def.h
+ * @else
+ * @brief  设置对扫描结果中的广播数据进行过滤的条件。
+ * @par    扫描结果过滤的条件的个数和条件的数值，最多设置5个过滤条件。
+ * @param  [in] filter_count 过滤条件的个数。
+ * @param  [in] filter_key 过滤条件的数值.
+ * @retval 执行结果错误码。
+ * @par 依赖:
+ * @li  bts_def.h
+ * @endif
+ */
+errcode_t gap_ble_set_adv_data_filter(uint8_t filter_count, gap_ble_adv_data_filter_t *filter_key);
+ 
+/**
+ * @if Eng
+ * @brief Use this funtion to clean filter conditions for filtering scan results.
+ * @par   Use this funtion to clean filter conditions for filtering scan results.
+ * @retval error code.
+ * @par Dependency:
+ * @li  bts_def.h
+ * @else
+ * @brief  清理对扫描结果中的广播数据进行过滤的条件。
+ * @retval 执行结果错误码。
+ * @par 依赖:
+ * @li  bts_def.h
+ * @endif
+ */
+errcode_t gap_ble_clean_adv_data_filter(void);
 
 /**
  * @if Eng

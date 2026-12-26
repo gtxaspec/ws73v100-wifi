@@ -166,15 +166,10 @@ OSAL_STATIC osal_void online_cali_idle_state_entry(osal_void *ctx)
 #ifdef _PRE_WLAN_RF_CALI_DEBUG
         oam_info_log0(0, OAM_SF_CALIBRATE, "init entry delay\n");
 #endif
-        if (device->hal_device_base.al_tx_flag == 0) {
-            frw_create_timer_entry(&(rf_cali->dyn_cali_init_entry_delay_timer),
-                online_cali_init_entry_delay_timeout_handler, ONLINE_CALI_INIT_ENTRY_DELAY_TIMER_PERIOD,
-                device, OAL_FALSE);
-        } else {
-            frw_create_timer_entry(&(rf_cali->dyn_cali_init_entry_delay_timer),
-                online_cali_init_entry_delay_timeout_handler, ONLINE_CALI_AL_TX_INIT_ENTRY_DELAY_TIMER_PERIOD,
-                device, OAL_FALSE);
-        }
+        // 状态机切换到下一个状态(功率)的延迟时间
+        frw_create_timer_entry(&(rf_cali->dyn_cali_init_entry_delay_timer),
+            online_cali_init_entry_delay_timeout_handler, ONLINE_CALI_INIT_ENTRY_DELAY_TIMER_PERIOD,
+            device, OAL_FALSE);
     }
     return;
 }

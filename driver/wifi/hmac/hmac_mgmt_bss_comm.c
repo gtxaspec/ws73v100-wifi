@@ -1020,6 +1020,7 @@ osal_u32 hmac_mgmt_rx_addba_req_etc(hmac_vap_stru *hmac_vap, hmac_user_stru *hma
         return OAL_ERR_CODE_PTR_NULL;
     }
     ba_rx_stru = hmac_user->tx_tid_queue[tid].ba_rx_info;
+    (osal_void)memset_s(ba_rx_stru, sizeof(hmac_ba_rx_stru), 0, sizeof(hmac_ba_rx_stru));
     /* 初始化接收侧BA会话句柄 */
     hmac_init_rx_addba_req_ba(hmac_user, tid, payload, ba_rx_stru, hmac_vap);
     /* 回 rsp */
@@ -1441,14 +1442,15 @@ osal_u32 hmac_mgmt_tx_addba_timeout_etc(osal_void *p_arg)
 osal_u32 hmac_tx_mgmt_send_event_etc(hmac_vap_stru *hmac_vap, oal_netbuf_stru *mgmt_frame,
     osal_u16 frame_len)
 {
-    osal_u32 ret;
+    osal_u32 ret, info_ret;
+    hmac_mgmt_print_info info = {0};
+#ifdef _PRE_WLAN_DFT_STAT
     osal_u8 addr1[6] = {0};
     osal_u8 subtype = 0;
-#ifdef _PRE_WLAN_DFT_STAT
-    osal_u8 *mac_header = OAL_PTR_NULL;
-#endif
-    mac_tx_ctl_stru *tx_ctrl = OAL_PTR_NULL;
     osal_void *fhook = hmac_get_feature_fhook(HMAC_FHOOK_DFX_USER_CONN_STATISTIC_RECORD);
+#endif
+    osal_u8 *mac_header = OAL_PTR_NULL;
+    mac_tx_ctl_stru *tx_ctrl = OAL_PTR_NULL;
     unref_param(frame_len);
     if ((hmac_vap == OAL_PTR_NULL) || (mgmt_frame == OAL_PTR_NULL)) {
         oam_error_log0(0, OAM_SF_SCAN, "{hmac_tx_mgmt_send_event_etc::param null.}");
@@ -1456,23 +1458,28 @@ osal_u32 hmac_tx_mgmt_send_event_etc(hmac_vap_stru *hmac_vap, oal_netbuf_stru *m
     }
     tx_ctrl = (mac_tx_ctl_stru *)oal_netbuf_cb(mgmt_frame);
 
-#ifdef _PRE_WLAN_DFT_STAT
     mac_header = oal_netbuf_header(mgmt_frame);
+#ifdef _PRE_WLAN_DFT_STAT
     subtype = mac_frame_get_subtype_value(mac_header);
     mac_get_address1(mac_header, addr1);
 #endif
     mac_get_cb_frame_header_length(tx_ctrl) = MAC_80211_FRAME_LEN;
+    info_ret = hmac_get_mgmt_print_info(mac_header, frame_len, &info, OAL_FALSE);
     ret = hmac_tx_send_encap_mgmt(hmac_vap, mgmt_frame);
     if (ret != OAL_SUCC) {
         wifi_printf("vap_id[%d] {hmac_tx_mgmt_send_event_etc::frw_send_mgmt failed[%d].}\r\n",
             hmac_vap->vap_id, ret);
         return ret;
     }
+#ifdef _PRE_WLAN_DFT_STAT
     if (fhook != OSAL_NULL) {
         ((dfx_user_conn_statistic_record_cb)fhook)(hmac_vap->vap_id, addr1, subtype,
             hmac_vap->vap_mode, OAM_OTA_FRAME_DIRECTION_TYPE_TX);
     }
-
+#endif
+    if (info_ret == OAL_SUCC) {
+        hmac_mgmt_print(&info, OAL_FALSE);
+    }
     return OAL_SUCC;
 }
 
@@ -1638,8 +1645,8 @@ osal_u32 hmac_pmf_check_err_code_etc(const hmac_user_stru *user_base_info, oal_b
     err_code = OAL_MAKE_WORD16(mac_hdr[MAC_80211_FRAME_LEN], mac_hdr[MAC_80211_FRAME_LEN + 1]);
     aim_err_code = ((err_code == MAC_NOT_AUTHED) || (err_code == MAC_NOT_ASSOCED)) ? OAL_TRUE : OAL_FALSE;
 
-    if ((user_base_info->cap_info.pmf_active == OAL_TRUE) && (aim_err_code == OAL_TRUE) &&
-        (is_protected == OAL_FALSE)) {
+    if ((user_base_info->cap_info.pmf_active == OAL_TRUE) &&
+        ((aim_err_code == OAL_TRUE) || (is_protected == OAL_FALSE))) {
         return OAL_SUCC;
     }
 
@@ -2399,10 +2406,9 @@ osal_void hmac_send_mgmt_to_host_etc(hmac_vap_stru *hmac_vap, oal_netbuf_stru *b
 {
     hmac_device_stru *hmac_device = OAL_PTR_NULL;
     mac_rx_ctl_stru *rx_info = OAL_PTR_NULL;
-    osal_u8 *mgmt_data = OAL_PTR_NULL;
     osal_s32 ret;
     frw_msg msg_info = {0};
-    hmac_rx_mgmt_event_stru mgmt_frame = {0};
+    hmac_rx_mgmt_event_stru *mgmt_frame = OSAL_NULL;
 
     hmac_device = hmac_res_get_mac_dev_etc(hmac_vap->device_id);
     if (hmac_device == OAL_PTR_NULL) {
@@ -2414,36 +2420,36 @@ osal_void hmac_send_mgmt_to_host_etc(hmac_vap_stru *hmac_vap, oal_netbuf_stru *b
     }
 
     rx_info = (mac_rx_ctl_stru *)oal_netbuf_cb(buf);
-    mgmt_data = (osal_u8 *)oal_memalloc(len);
-    if (mgmt_data == OAL_PTR_NULL) {
-        oam_error_log1(0, OAM_SF_SCAN, "vap_id[%d] {hmac_send_mgmt_to_host_etc::mgmt_data null.}",
-            hmac_vap->vap_id);
+    mgmt_frame = (hmac_rx_mgmt_event_stru *)oal_memalloc(len + OAL_SIZEOF(hmac_rx_mgmt_event_stru));
+    if (mgmt_frame == OAL_PTR_NULL) {
+        oam_error_log1(0, OAM_SF_SCAN, "vap_id[%d] {hmac_send_mgmt_to_host_etc::mgmt_frame null.}", hmac_vap->vap_id);
         /* 管理帧丢弃 */
         hmac_dft_print_drop_frame_info(THIS_FILE_ID, __LINE__, 1, buf);
         return;
     }
-    (osal_void)memcpy_s(mgmt_data, len, (osal_u8 *)mac_get_rx_cb_mac_header_addr(rx_info), len);
+    memset_s(mgmt_frame, len + OAL_SIZEOF(hmac_rx_mgmt_event_stru), 0, len + OAL_SIZEOF(hmac_rx_mgmt_event_stru));
+    (osal_void)memcpy_s(mgmt_frame->buf, len, (osal_u8 *)mac_get_rx_cb_mac_header_addr(rx_info), len);
 
-    mgmt_frame.buf = (osal_u8 *)mgmt_data;
-    mgmt_frame.len  = len;
-    mgmt_frame.l_freq  = l_freq;
+    mgmt_frame->len  = len;
+    mgmt_frame->l_freq  = l_freq;
 
     OAL_NETBUF_LEN(buf) = len;
 
-    (osal_void)memcpy_s(mgmt_frame.ac_name, OAL_IF_NAME_SIZE, hmac_vap->net_device->name, OAL_IF_NAME_SIZE);
+    (osal_void)memcpy_s(mgmt_frame->ac_name, OAL_IF_NAME_SIZE, hmac_vap->net_device->name, OAL_IF_NAME_SIZE);
 
-    msg_info.data = (osal_u8 *)&mgmt_frame;
-    msg_info.data_len = OAL_SIZEOF(hmac_rx_mgmt_event_stru);
+    msg_info.data = (osal_u8 *)mgmt_frame;
+    msg_info.data_len = len + OAL_SIZEOF(hmac_rx_mgmt_event_stru);
 
     ret = frw_asyn_host_post_msg(WLAN_MSG_H2W_RX_MGMT, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
     if (ret != OAL_SUCC) {
-        oal_free(mgmt_data);
 #ifdef _PRE_WLAN_DFT_STAT
         hmac_pkts_rx_stat(hmac_vap->vap_id, 1, RX_M_SEND_WAL_FAIL_PKTS);
     } else {
         hmac_pkts_rx_stat(hmac_vap->vap_id, 1, RX_M_SEND_WAL_SUCC_PKTS);
 #endif
     }
+    
+    oal_free(mgmt_frame);
     return;
 }
 
@@ -3429,6 +3435,118 @@ osal_u8 hmac_get_dsss_ie_channel_num(const hmac_vap_stru *hmac_vap, osal_u8 scan
     }
 
     return chan_num;
+}
+
+osal_u32 hmac_get_mgmt_print_info(const osal_u8 *mac_hdr, osal_u16 frame_len,
+    hmac_mgmt_print_info *info, oal_bool_enum_uint8 is_rx)
+{
+    osal_u8 *sa = OSAL_NULL;
+
+    if (frame_len <= MAC_80211_FRAME_LEN || mac_get_frame_type((osal_u8 *)mac_hdr) != WLAN_FC0_TYPE_MGT) {
+        return OAL_FAIL;
+    }
+
+    info->subtype = mac_get_frame_sub_type(mac_hdr);
+    switch (info->subtype) {
+        case WLAN_FC0_SUBTYPE_AUTH:
+            info->auth_alg = mac_get_auth_alg((osal_u8 *)mac_hdr);
+            info->auth_seq = mac_get_auth_seq_num((osal_u8 *)mac_hdr, frame_len - MAC_80211_FRAME_LEN);
+            info->status = mac_get_auth_status((osal_u8 *)mac_hdr);
+            break;
+        case WLAN_FC0_SUBTYPE_ASSOC_RSP:
+        case WLAN_FC0_SUBTYPE_REASSOC_RSP:
+            info->status = mac_get_asoc_status(mac_hdr + MAC_80211_FRAME_LEN);
+            break;
+        case WLAN_FC0_SUBTYPE_DEAUTH:
+        case WLAN_FC0_SUBTYPE_DISASSOC:
+            info->status = *((osal_u16 *)(mac_hdr + MAC_80211_FRAME_LEN));
+            break;
+        case WLAN_FC0_SUBTYPE_ASSOC_REQ:
+        case WLAN_FC0_SUBTYPE_REASSOC_REQ:
+            break;
+        default:
+            return OAL_FAIL;
+    }
+    if (is_rx != OAL_TRUE) {
+        mac_get_address1((osal_u8 *)mac_hdr, info->peer);
+    } else {
+        mac_rx_get_sa((mac_ieee80211_frame_stru *)mac_hdr, &sa);
+        (osal_void)memcpy_s(info->peer, WLAN_MAC_ADDR_LEN, sa, WLAN_MAC_ADDR_LEN);
+    }
+
+    return OAL_SUCC;
+}
+
+osal_void hmac_mgmt_print(const hmac_mgmt_print_info *info, oal_bool_enum_uint8 is_rx)
+{
+    const osal_char *dir_str = (is_rx == OAL_TRUE) ? "rx" : "tx";
+
+    switch (info->subtype) {
+        case WLAN_FC0_SUBTYPE_AUTH:
+            wifi_printf_always("wifi:%s auth seq %u alg %u code %u\r\n", dir_str,
+                info->auth_seq, info->auth_alg, info->status);
+            break;
+
+        case WLAN_FC0_SUBTYPE_DEAUTH:
+        case WLAN_FC0_SUBTYPE_DISASSOC:
+            wifi_printf_always("wifi:%s %s, code[%d], peer[%02X:%02X:%02X:%02X:XX:XX].\r\n",
+                dir_str, (info->subtype == WLAN_FC0_SUBTYPE_DEAUTH) ? "deauth" : "disassoc", info->status,
+                info->peer[0], info->peer[1], info->peer[2], info->peer[3]); /* sa的第0/1/2/3个字节 */
+            break;
+
+        case WLAN_FC0_SUBTYPE_ASSOC_REQ:
+        case WLAN_FC0_SUBTYPE_REASSOC_REQ:
+            wifi_printf_always("wifi:%s %s req\r\n", dir_str,
+                (info->subtype == WLAN_FC0_SUBTYPE_ASSOC_REQ) ? "assoc" : "reassoc");
+            break;
+
+        case WLAN_FC0_SUBTYPE_ASSOC_RSP:
+        case WLAN_FC0_SUBTYPE_REASSOC_RSP:
+            wifi_printf_always("wifi:%s %s rsp code %d\r\n", dir_str,
+                (info->subtype == WLAN_FC0_SUBTYPE_ASSOC_RSP) ? "assoc" : "reassoc", info->status);
+            break;
+
+        default:
+            break;
+    }
+}
+
+static osal_bool hmac_is_rx_print_frame_for_current_bss(const hmac_vap_stru *hmac_vap, const osal_u8 *mac_hdr)
+{
+    osal_u8 *sa = OSAL_NULL;
+    osal_u8 *da = OSAL_NULL;
+    osal_u16 user_idx = 0xffff;
+
+    /* sta模式 需要先检查是否user是否存在，防止打印其他bss的广播管理帧/已断连的AP管理帧 */
+    if (hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_STA) {
+        mac_rx_get_sa((mac_ieee80211_frame_stru *)mac_hdr, &sa);
+        if (hmac_vap_find_user_by_macaddr_etc((hmac_vap_stru *)hmac_vap, (const osal_u8 *)sa,
+            &user_idx) != OAL_SUCC) {
+            return OSAL_FALSE;
+        }
+        if (mac_res_get_hmac_user_etc(user_idx) == OAL_PTR_NULL) {
+            return OSAL_FALSE;
+        }
+        mac_rx_get_da((mac_ieee80211_frame_stru *)mac_hdr, &da);
+        /* 已存在的user的广播管理帧帧都打印 */
+        if (ether_is_multicast(da) == OSAL_TRUE) {
+            return OSAL_TRUE;
+        }
+    }
+    /* 判断是否发给本bss的单播管理帧（AP模式不打印广播管理帧） */
+    return hmac_is_rx_ucast_frame_for_current_bss(hmac_vap, mac_hdr);
+}
+
+osal_void hmac_mgmt_rx_print(const hmac_vap_stru *hmac_vap, const mac_rx_ctl_stru *rx_info, const osal_u8 *mac_hdr)
+{
+    hmac_mgmt_print_info info = {0};
+    if (hmac_get_mgmt_print_info(mac_hdr, rx_info->frame_len, &info, OAL_TRUE) != OAL_SUCC) {
+        return;
+    }
+    if (hmac_is_rx_print_frame_for_current_bss(hmac_vap, mac_hdr) != OSAL_TRUE) {
+        return;
+    }
+    hmac_mgmt_print(&info, OAL_TRUE);
 }
 
 #ifdef __cplusplus

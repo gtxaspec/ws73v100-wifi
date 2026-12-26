@@ -29,7 +29,8 @@ typedef struct {
     hal_channel_assemble_enum bw;
     mac_alg_cfg_enum_uint16 alg_cfg;
     osal_u8 fix_rate_mode;
-    osal_u8 resv[3];
+    wlan_channel_code_enum fec_coding_is_bcc;
+    osal_u8 resv[2];
     osal_u32 rate_index;
 } alg_cfg_tx_rate_param_stru;
 

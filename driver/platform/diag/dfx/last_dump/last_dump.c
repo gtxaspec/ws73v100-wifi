@@ -11,6 +11,7 @@
 #include "zdiag_adapt_layer.h"
 #include "last_dump_st.h"
 #include "securec.h"
+#include "zdiag_adapt_os.h"
 
 #define DIAG_CMD_ID_LAST_DUMP        0x71A4
 #define DIAG_CMD_ID_LAST_DUMP_FINISH 0x71A5
@@ -24,6 +25,10 @@ void dfx_last_dump(char *name, uintptr_t addr, uint32_t size)
     last_dump_data_ind_finish_t ind_f = { 0 };
     uint32_t offset = 0;
     uint16_t size_len;
+
+    if (zdiag_log_mode_get() == DIAG_LOG_TO_FILE) {
+        return;
+    }
 
     if (strncpy_s(ind.name, LAST_DUMP_NAME_LEN, name, strlen(name)) != EOK) {
         zdiag_printf("dfx_last_dump(%s) error \r\n", name);

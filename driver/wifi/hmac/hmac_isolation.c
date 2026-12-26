@@ -282,7 +282,7 @@ OAL_STATIC osal_u32 hmac_isolation_multi_filter(hmac_vap_stru *hmac_vap,
         */
     if ((isolation_info->mode & CS_ISOLATION_MODE_UNICAST) &&
         (hmac_vap_find_user_by_macaddr_etc(hmac_vap, mac_addr, &user_idx) != OAL_SUCC)) {
-        if (hmac_chip_find_user_by_macaddr(hmac_vap->chip_id, mac_addr, &user_idx) == OAL_SUCC) {
+        if (hmac_device_find_user_by_macaddr_etc(mac_addr, &user_idx) == OAL_SUCC) {
             hmac_user = mac_res_get_hmac_user_etc(user_idx);
             if (hmac_user == OSAL_NULL) {
                 goto fwd_none;

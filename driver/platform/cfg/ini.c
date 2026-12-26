@@ -560,7 +560,7 @@ static osal_s32 ini_file_check_valid_timespec(osal_char *file_name)
         return INI_FAILED;
     }
 
-    if (ini_file_check_timespec(fp) != INI_FILE_TIMESPEC_RECONFIG) {
+    if (ini_file_check_timespec(fp) != (osal_s32)INI_FILE_TIMESPEC_RECONFIG) {
         ini_file_close(fp);
         return INI_FAILED;
     }
@@ -587,8 +587,6 @@ int ini_cfg_init_etc(void)
 {
     osal_s32 ret;
 
-    ini_init_mutex(&file_mutex_etc);
-
     ret = snprintf_s(g_ini_conn_file_name_etc, sizeof(g_ini_file_name_etc), sizeof(g_ini_file_name_etc) - 1,
         "%s", g_ini_file_name_etc);
     if (ret < 0) {
@@ -605,13 +603,15 @@ int ini_cfg_init_etc(void)
     if (ret != EOK) {
         return INI_FAILED;
     }
+    ini_init_mutex(&file_mutex_etc);
     oal_print_warning("ini_file_name@%s\n", g_ini_file_name_etc);
     return INI_SUCC;
 }
 
 void ini_cfg_exit_etc(void)
 {
-    oal_print_info("ini config search exit!\n");
+    ini_destroy_mutex(&file_mutex_etc);
+    oal_print_warning("ini config search exit!\n");
 }
 
 /*
@@ -682,6 +682,9 @@ osal_u32 ini_get_cust_item_list(const char *cust_param, osal_u8 *param_list, osa
 }
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 oal_module_param_string(g_ini_file_name_etc, g_ini_file_name_etc, INI_FILE_PATH_LEN, OAL_S_IRUGO);
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE > KERNEL_VERSION(5, 3, 0))
+MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
+#endif
 #endif
 
 EXPORT_SYMBOL_GPL(get_cust_conf_int32_etc);

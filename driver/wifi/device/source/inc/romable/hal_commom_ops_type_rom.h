@@ -27,7 +27,6 @@ typedef enum {
 } hal_tx_queue_type_enum;
 typedef osal_u8 hal_tx_queue_type_enum_uint8;
 
-#ifdef _PRE_WLAN_FEATURE_BTCOEX
 typedef enum {
     HAL_BTCOEX_SW_POWSAVE_IDLE       = 0,
     HAL_BTCOEX_SW_POWSAVE_WORK       = 1,
@@ -55,7 +54,6 @@ typedef enum {
     HAL_BTCOEX_SW_POWSAVE_SUB_BUTT
 } hal_coex_sw_preempt_subtype_enum;
 typedef osal_u8 hal_coex_sw_preempt_subtype_uint8;
-#endif
 
 /*****************************************************************************
     枚举定义

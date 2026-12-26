@@ -118,7 +118,6 @@ osal_void hh503_config_get_cus_cca_param(hal_cfg_custom_cca_stru **cfg_cca)
 }
 #endif
 
-#ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT
 osal_u32 uapi_tsensor_read_temperature(osal_s16 *temperature);
 /*****************************************************************************
  功能描述  : 获取温度值
@@ -130,7 +129,6 @@ osal_u32 hh503_read_max_temperature(osal_s16 *ps_temperature)
     *ps_temperature += g_rf_customize.junction_temp_diff;
     return ret;
 }
-#endif
 
 #ifdef _PRE_WLAN_ONLINE_DPD
 osal_void hh503_dpd_cfr_set_11b(hal_to_dmac_device_stru *hal_device, osal_u8 is_11b)
@@ -457,12 +455,12 @@ osal_void hal_set_cal_tone(osal_u32 tone_cfg)
     osal_u32 dac_fs = (160 << (hal_reg_read(HH503_PHY_BANK1_BASE_0x14) & 0x3));    // 最小160Mhz
     osal_u32 fc = (tone_cfg & 0xffffff);
     tone.bits.cfg_tone_en = ((tone_cfg >> BIT_OFFSET_24) & 0x1);
-    tone.bits._6NgwLihWwGSu_ = 0x1;  // -18dbfs
+    tone.bits.x6NgwLihWwGSu_ = 0x1;  // -18dbfs
     if (fc > 0x7fffff) {
-        tone.bits._6NgwLihWwCBgh_ = 1;    // 负单音配置1
+        tone.bits.x6NgwLihWwCBgh_ = 1;    // 负单音配置1
         fc = 0x1000000 - fc;    // 转换为正数频率
     }
-    tone.bits._6NgwLihWwSiFWwdCW__ = fc * 512 / dac_fs / 1000;    // fc * 512 / ffs /1000 单位转换KHz->MHz
+    tone.bits.x6NgwLihWwSiFWwdCW__ = fc * 512 / dac_fs / 1000;    // fc * 512 / ffs /1000 单位转换KHz->MHz
     hal_reg_write(HH503_PHY_BANK3_BASE_0x10, tone.u32);
 }
 

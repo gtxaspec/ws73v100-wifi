@@ -1726,7 +1726,7 @@ OAL_STATIC osal_u32 hmac_ccpriv_alg_ar_set_tx_rate_parse_param(alg_cfg_tx_rate_p
             break;
 #ifdef _PRE_WLAN_FEATURE_11AX
         case WLAN_HE_SU_FORMAT:
-            fec_coding = WLAN_LDPC_CODE;
+            fec_coding = (tx_rate_param->fec_coding_is_bcc == OSAL_TRUE) ? WLAN_BCC_CODE : WLAN_LDPC_CODE;
             gi = WLAN_PHY_HE_GI_3DOT2US;
             he_ltf = WLAN_HE_LTF_4X;
             break;
@@ -1869,6 +1869,8 @@ OSAL_STATIC osal_s32 hmac_ccpriv_alg_get_udata_fix_rate_cfg(alg_cfg_tx_rate_para
     osal_u32 protocol = 0;
     osal_u32 nss_rate;
     osal_u32 bw;
+    osal_u32 ret;
+    osal_s8  name[CCPRIV_CMD_NAME_MAX_LEN] = {0};
 
     /* 1. get prtocol_bw */
     if (hmac_ccpriv_alg_autorate_fix_rate_prtocol_bw(param, &protocol, &bw) != OAL_SUCC) {
@@ -1878,6 +1880,14 @@ OSAL_STATIC osal_s32 hmac_ccpriv_alg_get_udata_fix_rate_cfg(alg_cfg_tx_rate_para
     /* 2. get rate indx */
     if (hmac_ccpriv_alg_autorate_fix_rate_idx(param, &nss_rate, 0, protocol) != OAL_SUCC) {
         return OAL_FAIL;
+    }
+
+    /* 3. 获取可选参数fec_coding_is_bcc 如果没有配置默认是LDPC编码 */
+    ret = (osal_u32)hmac_ccpriv_get_one_arg(param, name, OAL_SIZEOF(name));
+    if (ret == OAL_SUCC) {
+        if (osal_strcmp("bcc", (const osal_char *)name) == 0) {
+            tx_rate_param->fec_coding_is_bcc = OSAL_TRUE;
+        }
     }
 
     tx_rate_param->bw = bw;
@@ -2037,26 +2047,35 @@ osal_void hmac_query_alg_rx_rate_stats(osal_u8 value)
 
 osal_u32 hmac_alg_config_init(osal_void)
 {
-    hmac_ccpriv_register((const osal_s8 *)"alg_cfg", hmac_ccpriv_alg_cfg_etc);
-    hmac_ccpriv_register((const osal_s8 *)"rts_threshold", hmac_ccpriv_alg_set_rts_threshold);
-    hmac_ccpriv_register((const osal_s8 *)"set_udata_fix_rate", hmac_ccpriv_alg_set_udata_fix_rate);
-    hmac_ccpriv_register((const osal_s8 *)"set_udata_rate_mode", hmac_ccpriv_alg_set_udata_rate_mode);
+    static const ccpriv_cmd_func_stru cmd_func_array[] = {
+        {(const osal_s8 *)"alg_cfg", hmac_ccpriv_alg_cfg_etc},
+        {(const osal_s8 *)"rts_threshold", hmac_ccpriv_alg_set_rts_threshold},
+        {(const osal_s8 *)"set_udata_fix_rate", hmac_ccpriv_alg_set_udata_fix_rate},
+        {(const osal_s8 *)"set_udata_rate_mode", hmac_ccpriv_alg_set_udata_rate_mode},
 #ifdef _PRE_WLAN_FEATURE_INTRF_MODE
-    hmac_ccpriv_register((const osal_s8 *)"alg_intrf_mode", hmac_ccpriv_alg_intrf_mode);
+        {(const osal_s8 *)"alg_intrf_mode", hmac_ccpriv_alg_intrf_mode},
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-    hmac_ccpriv_register((const osal_s8 *)"alg_intrf_mode_mixed", hmac_ccpriv_alg_intrf_mode_mixed);
+        {(const osal_s8 *)"alg_intrf_mode_mixed", hmac_ccpriv_alg_intrf_mode_mixed},
 #endif
-    hmac_ccpriv_register((const osal_s8 *)"set_11b_tx_count", hmac_ccpriv_alg_set_11b_tx_count);
+        {(const osal_s8 *)"set_11b_tx_count", hmac_ccpriv_alg_set_11b_tx_count},
+#endif
+    };
 
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_ALG_INTRF_MODE_CFG, alg_intrf_mode_config_param);
+    static const msg_hook_array_stru msg_hook_array[] = {
+#ifdef _PRE_WLAN_FEATURE_INTRF_MODE
+        {WLAN_MSG_W2H_CFG_ALG_INTRF_MODE_CFG, alg_intrf_mode_config_param},
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_ALG_INTRF_MODE_DMAC_CFG, alg_intrf_mode_todmac_config_param);
+        {WLAN_MSG_W2H_CFG_ALG_INTRF_MODE_DMAC_CFG, alg_intrf_mode_todmac_config_param},
 #endif
 #endif
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_ALG_CFG, hmac_config_set_alg_debug_flag);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_ALG_PARAM, hmac_config_alg_param_etc);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SET_RTS_THRESHOLD, hmac_config_rts_threshold);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SET_TX_RATE, hmac_config_ar_set_tx_rate);
+        {WLAN_MSG_W2H_CFG_ALG_CFG, hmac_config_set_alg_debug_flag},
+        {WLAN_MSG_W2H_CFG_ALG_PARAM, hmac_config_alg_param_etc},
+        {WLAN_MSG_W2H_CFG_SET_RTS_THRESHOLD, hmac_config_rts_threshold},
+        {WLAN_MSG_W2H_CFG_SET_TX_RATE, hmac_config_ar_set_tx_rate},
+    };
+
+    hmac_ccpriv_register_array(cmd_func_array, osal_array_size(cmd_func_array));
+    frw_msg_hook_register_array(msg_hook_array, osal_array_size(msg_hook_array));
 
     return OAL_SUCC;
 }

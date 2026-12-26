@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) @CompanyNameMagicTag 2021-2023. All rights reserved.
  * Description: TCP Processing.
  * Create: 2021-12-15
@@ -206,8 +206,8 @@ osal_u32 hmac_tcp_opt_init_filter_tcp_ack_pool_etc(hmac_vap_stru *hmac_vap)
     /* init tx_worker_state */
 
     for (dir_index = 0; dir_index < HCC_DIR_COUNT; dir_index++) {
+        osal_spin_lock_init(&hmac_vap->hmac_tcp_ack[dir_index].hmac_tcp_ack.hmac_tcp_ack_lock);
         for (tcp_index = 0; tcp_index < HMAC_TCP_STREAM; tcp_index++) {
-            osal_spin_lock_init(&hmac_vap->hmac_tcp_ack[dir_index].hmac_tcp_ack.hmac_tcp_ack_lock);
             oal_netbuf_list_head_init(
                 &hmac_vap->hmac_tcp_ack[dir_index].hmac_tcp_ack.hcc_ack_queue[tcp_index]);
             hmac_vap->hmac_tcp_ack[dir_index].hmac_tcp_ack_list.tcp_pool[tcp_index].used = 0;
@@ -860,48 +860,37 @@ void hmac_tcp_ack_process_hcc_queue_etc(hmac_vap_stru *hmac_vap, hcc_chan_type d
 osal_s32 hmac_tcp_ack_process_etc(void)
 {
     osal_u8            vap_idx;
-    osal_u8            device_max;
-    osal_u8            device;
-    mac_chip_stru       *mac_chip;
     hmac_vap_stru       *hmac_vap;
     hmac_device_stru    *hmac_device;
 
-    mac_chip = hmac_res_get_mac_chip(0);
+    hmac_device = hmac_res_get_mac_dev_etc(0);
+    if (hmac_device == OAL_PTR_NULL) {
+        oam_warning_log0(0, OAM_SF_TX, "{hmac_tcp_ack_process_etc::hmac_device[0] null.}");
+        return 0;
+    }
+    if ((hmac_device->sys_tcp_rx_ack_opt_enable != OAL_TRUE) &&
+        (hmac_device->sys_tcp_tx_ack_opt_enable != OAL_TRUE) &&
+        (hmac_tcp_ack_need_schedule_etc() != OAL_TRUE)) {
+        return 0;
+    }
 
-    /* OAL接口获取支持device个数 */
-    device_max = oal_chip_get_device_num_etc(mac_chip->chip_ver);
-
-    for (device = 0; device < device_max; device++) {
-        // 多device循环chip下的所有device
-        hmac_device = hmac_res_get_mac_dev_etc(mac_chip->device_id[device]);
-        if (hmac_device == OAL_PTR_NULL) {
-            oam_warning_log1(0, OAM_SF_TX, "{hmac_tcp_ack_process_etc::hmac_device[%d] null.}", device);
+    for (vap_idx = 0; vap_idx < hmac_device->vap_num; vap_idx++) {
+        hmac_vap = (hmac_vap_stru *)mac_res_get_hmac_vap(
+            hmac_device->vap_id[vap_idx]);
+        if (hmac_vap == OAL_PTR_NULL) {
+            oam_error_log1(0, OAM_SF_ANY, "vap_id[%d] {hmac_config_add_vap_etc::hmac_vap null.}", vap_idx);
             continue;
         }
-        if ((hmac_device->sys_tcp_rx_ack_opt_enable != OAL_TRUE) &&
-            (hmac_device->sys_tcp_tx_ack_opt_enable != OAL_TRUE) &&
-            (hmac_tcp_ack_need_schedule_etc() != OAL_TRUE)) {
+        if ((hmac_vap->vap_state != MAC_VAP_STATE_UP) &&
+            (hmac_vap->vap_state != MAC_VAP_STATE_PAUSE)) {
             continue;
         }
-
-        for (vap_idx = 0; vap_idx < hmac_device->vap_num; vap_idx++) {
-            hmac_vap = (hmac_vap_stru *)mac_res_get_hmac_vap(
-                hmac_device->vap_id[vap_idx]);
-            if (hmac_vap == OAL_PTR_NULL) {
-                oam_error_log1(0, OAM_SF_ANY, "vap_id[%d] {hmac_config_add_vap_etc::hmac_vap null.}", vap_idx);
-                continue;
-            }
-            if ((hmac_vap->vap_state != MAC_VAP_STATE_UP) &&
-                (hmac_vap->vap_state != MAC_VAP_STATE_PAUSE)) {
-                continue;
-            }
 #ifdef _PRE_WLAN_FEATURE_OFFLOAD_FLOWCTL
-            hmac_tcp_ack_process_hcc_queue_etc(hmac_vap, HCC_TX, HMAC_TCP_ACK_QUEUE);
+        hmac_tcp_ack_process_hcc_queue_etc(hmac_vap, HCC_TX, HMAC_TCP_ACK_QUEUE);
 #endif
 #ifdef _PRE_WLAN_TCP_OPT_DEBUG
-            hmac_tcp_ack_process_hcc_queue_etc(hmac_vap, HCC_RX, HMAC_TCP_ACK_QUEUE);
+        hmac_tcp_ack_process_hcc_queue_etc(hmac_vap, HCC_RX, HMAC_TCP_ACK_QUEUE);
 #endif
-        }
     }
 
     return 0;
@@ -909,46 +898,37 @@ osal_s32 hmac_tcp_ack_process_etc(void)
 oal_bool_enum_uint8 hmac_tcp_ack_need_schedule_etc(void)
 {
     osal_u8             vap_idx;
-    osal_u8             device_max;
-    osal_u8             device;
     hmac_vap_stru        *hmac_vap;
     oal_netbuf_head_stru *head;
-    mac_chip_stru        *mac_chip;
     hmac_device_stru     *hmac_device;
 
-    mac_chip = hmac_res_get_mac_chip(0);
+    hmac_device = hmac_res_get_mac_dev_etc(0);
+    if (hmac_device == OAL_PTR_NULL) {
+        return OAL_FALSE;
+    }
 
-    /* OAL接口获取支持device个数 */
-    device_max = oal_chip_get_device_num_etc(mac_chip->chip_ver);
-
-    for (device = 0; device < device_max; device++) {
-        hmac_device = hmac_res_get_mac_dev_etc(mac_chip->device_id[device]);
-        if (hmac_device == OAL_PTR_NULL) {
+    /* 如果队列中有帧，则可以调度 */
+    for (vap_idx = 0; vap_idx < hmac_device->vap_num; vap_idx++) {
+        hmac_vap = (hmac_vap_stru *)mac_res_get_hmac_vap(hmac_device->vap_id[vap_idx]);
+        if (hmac_vap == OAL_PTR_NULL) {
+            oam_error_log1(0, OAM_SF_ANY,
+                "vap_id[%d] {hmac_tcp_ack_need_schedule_etc::hmac_vap null.}", vap_idx);
             continue;
         }
 
-        /* 如果队列中有帧，则可以调度 */
-        for (vap_idx = 0; vap_idx < hmac_device->vap_num; vap_idx++) {
-            hmac_vap = (hmac_vap_stru *)mac_res_get_hmac_vap(hmac_device->vap_id[vap_idx]);
-            if (hmac_vap == OAL_PTR_NULL) {
-                oam_error_log1(0, OAM_SF_ANY,
-                    "vap_id[%d] {hmac_tcp_ack_need_schedule_etc::hmac_vap null.}", vap_idx);
-                continue;
-            }
-
-            if ((hmac_vap->vap_state != MAC_VAP_STATE_UP) &&
-                (hmac_vap->vap_state != MAC_VAP_STATE_PAUSE)) {
-                continue;
-            }
-
-            head = &hmac_vap->hmac_tcp_ack[HCC_TX].data_queue[HMAC_TCP_ACK_QUEUE];
-            /* 队列中有ack帧，则需要调度线程 */
-            if (oal_netbuf_list_len(head) > 0) {
-                return OAL_TRUE;
-            }
-            /* 接收方向未使能，无需判断 */
+        if ((hmac_vap->vap_state != MAC_VAP_STATE_UP) &&
+            (hmac_vap->vap_state != MAC_VAP_STATE_PAUSE)) {
+            continue;
         }
+
+        head = &hmac_vap->hmac_tcp_ack[HCC_TX].data_queue[HMAC_TCP_ACK_QUEUE];
+        /* 队列中有ack帧，则需要调度线程 */
+        if (oal_netbuf_list_len(head) > 0) {
+            return OAL_TRUE;
+        }
+        /* 接收方向未使能，无需判断 */
     }
+
     return OAL_FALSE;
 }
 

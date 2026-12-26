@@ -38,6 +38,7 @@
 #include "plat_pm_dfr.h"
 #endif
 #include "mac_addr.h"
+#include "hcc_heartbeat.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -56,11 +57,17 @@ extern "C" {
 #define BUS_POWER_PATCH_LAUCH_TIME   5000
 
 reboot_notify g_reboot_func[REBOOT_NOTIFY_COUNT] = {0};
+td_bool g_is_reboot = TD_FALSE;
 osal_void plat_register_reboot(reboot_notify func, plat_reboot_notify_type type)
 {
     if (type < REBOOT_NOTIFY_COUNT) {
         g_reboot_func[type] = func;
     }
+}
+
+td_void plat_reboot_set(td_bool sys_reboot)
+{
+    g_is_reboot = sys_reboot;
 }
 
 td_void plat_reboot_system(td_void)
@@ -196,10 +203,14 @@ td_s32 ws73_board_power_off(td_void)
 {
     if (get_pm_board_info()->power_gpio_support) {
         return ws73_board_power_off_gpio();
-    } else {
-        ws73_board_power_reset_hcc();
+    }
+#ifdef CONFIG_HCC_SUPPORT_HEARTBEAT
+    if (g_is_reboot != OSAL_FALSE) {
         return PM_BOARD_POWER_SUCCESS;
     }
+#endif
+    ws73_board_power_reset_hcc();
+    return PM_BOARD_POWER_SUCCESS;
 }
 
 /* 复位device */
@@ -242,6 +253,9 @@ td_s32 plat_pm_power_action(hcc_bus *pst_bus, td_u32 action, struct pm_drv_data 
         if (wait_for_completion_timeout(&pm_data->dev_bsp_ready,
             (td_u32)msecs_to_jiffies(HOST_WAIT_BOTTOM_INIT_TIMEOUT)) == 0) {
             oal_print_err("wait bsp ready timeout %d ms ", HOST_WAIT_BOTTOM_INIT_TIMEOUT);
+            if (pst_bus->bus_type == HCC_BUS_UART) {
+                hcc_send_message(HCC_CHANNEL_AP, H2D_MSG_BSP_READY, HCC_ACTION_TYPE_TEST);
+            }
 
             if (wait_for_completion_timeout(&pm_data->dev_bsp_ready,
                 (td_u32)msecs_to_jiffies(BUS_POWER_PATCH_LAUCH_TIME)) == 0) {
@@ -294,10 +308,6 @@ td_s32 plat_pm_bus_suspend(td_void)
         return EXT_ERR_FAILURE;
     }
 
-    if (down_interruptible(&pm_data->sr_wake_sema)) {
-        oal_print_err("sdio_wake_sema down failed.");
-        return EXT_ERR_FAILURE;
-    }
     return EXT_ERR_SUCCESS;
 }
 
@@ -307,7 +317,6 @@ td_s32 plat_pm_bus_resume(td_void)
     if (OAL_WARN_ON(pm_data == TD_NULL)) {
         return EXT_ERR_FAILURE;
     }
-    up(&pm_data->sr_wake_sema);
     return EXT_ERR_SUCCESS;
 }
 
@@ -377,13 +386,9 @@ static td_s32 ws73_board_reinit_hcc_bus(hcc_bus *pst_bus)
     }
 }
 
-/* 业务首次加载, 激活device */
-td_s32 ws73_board_service_enter(td_void)
+static td_s32 ws73_board_service_pre(td_void)
 {
-    td_s32 ret;
-    td_s32 error = PM_BOARD_POWER_SUCCESS;
     hcc_bus *pst_bus = hcc_get_channel_bus(HCC_CHANNEL_AP);
-
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     // 1. 获取管理结构
     struct pm_drv_data *pm_data = pm_get_drvdata();
@@ -416,10 +421,33 @@ td_s32 ws73_board_service_enter(td_void)
     bsle_cali_dyn_mem_cfg();
 #endif
 
+    plat_gp_reg_config();
+
+    return OAL_SUCC;
+}
+
+/* 业务首次加载, 激活device */
+td_s32 ws73_board_service_enter(td_void)
+{
+    td_s32 ret;
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    struct pm_drv_data *pm_data = NULL;
+#endif
+    hcc_bus *pst_bus = hcc_get_channel_bus(HCC_CHANNEL_AP);
+
+    // Steps 1 - 4
+    ret = ws73_board_service_pre();
+    if (ret != EXT_ERR_SUCCESS) {
+        return ret;
+    }
+
+#if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    pm_data = pm_get_drvdata();
     // 5.下载firmware到device
     ret = firmware_download_enter();
     if (ret != EXT_ERR_SUCCESS) {
+        // 固件下载失败，回退hcc状态
+        plat_pm_power_action(pst_bus, HCC_BUS_POWER_UP, pm_data);
         return ret;
     }
     // 6.firmware下载完毕, 刷新hcc状态
@@ -429,23 +457,29 @@ td_s32 ws73_board_service_enter(td_void)
 #endif
     if (ret != 0) {
         oal_print_err("wlan_poweron HCC_BUS_POWER_PATCH_LAUCH by gpio fail ret=%d", ret);
-        error = PM_BOARD_POWER_BOOT_UP_FAIL;
-        return error;
+        return PM_BOARD_POWER_BOOT_UP_FAIL;
     }
 
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     // 7.刷新状态标志
     pm_data->pst_wlan_pm_info->pm_power_state = POWER_STATE_OPEN;
     // 8.下发平台定制化参数
-    hwifi_hcc_customize_h2d_plat_data_cfg();
+    hwifi_plat_pm_device_init_custom_param();
+    hwifi_config_cmu_xo_trim_temp_comp();
 #endif
     init_dev_addr();
+
+    // 开启心跳
+    hcc_heartbeat_start();
+    hcc_heartbeat_device_enable();
+
     return PM_BOARD_POWER_SUCCESS;
 }
 
 /* 所有业务退出, 复位device */
 td_s32 ws73_board_service_exit(td_void)
 {
+    hcc_bus *pst_bus = hcc_get_channel_bus(HCC_CHANNEL_AP);
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     // 1.获取管理结构
     struct pm_drv_data *pm_data = pm_get_drvdata();
@@ -454,12 +488,18 @@ td_s32 ws73_board_service_exit(td_void)
         return OAL_FAIL;
     }
 #endif
-    // 2.断开UCC, 并复位device
+
+    // 停止心跳
+    hcc_heartbeat_stop();
+    // 2.HCC置为forbidden
     hcc_switch_status(HCC_BUS_FORBID);
-    ws73_board_power_reset(TD_FALSE);
+
+    // 3.HCC POWER_DOWN处理
+    hcc_bus_power_action(pst_bus, HCC_BUS_POWER_DOWN);
+    osal_msleep(100); // sleep100ms, 等待内核完成资源释放相关处理
 
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-    // 3.刷新状态标志
+    // 4.刷新状态标志
     pm_data->pst_wlan_pm_info->pm_power_state = POWER_STATE_SHUTDOWN;
 #endif
     return OAL_SUCC;

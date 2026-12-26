@@ -17,11 +17,11 @@ extern "C" {
 /*****************************************************************************
     2 函数声明
 *****************************************************************************/
-#ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
 osal_void hal_set_agc_unlock_min_th(osal_s8 tx_reg_val, osal_s8 rx_reg_val);
 osal_void hal_set_nav_max_duration(osal_u16 bss_dur, osal_u32 obss_dur);
-osal_void hal_get_nav_protect_times(osal_u32 *times);
 osal_void hal_set_weak_intf_rssi_th(osal_s32 reg_val);
+#ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
+osal_void hal_get_nav_protect_times(osal_u32 *times);
 osal_void hal_get_cca_reg_th(osal_s8 *ac_reg_val, osal_u32 reg_num);
 #endif
 #ifdef __cplusplus

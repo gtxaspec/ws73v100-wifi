@@ -23,6 +23,11 @@ typedef struct {
     const osal_s8 *cmd_name; /* 命令字符串 */
 } hmac_ccpriv_cmd_entry;
 
+typedef struct {
+    const osal_s8 *cmd_name;
+    hmac_ccpriv_cmd_func func;
+} ccpriv_cmd_func_stru;
+
 osal_u32 hmac_ccpriv_init(osal_void);
 osal_void hmac_ccpriv_deinit(osal_void);
 /* 注意：cmd_name一定要传入常量字符串，否则注册有问题 */
@@ -36,6 +41,7 @@ osal_s32 hmac_ccpriv_get_s8_with_range(const osal_s8 **src_head, osal_s8 min, os
 osal_s32 hmac_ccpriv_get_u8_with_check_max(const osal_s8 **src_head, osal_u8 max_value, osal_u8 *value);
 osal_s32 hmac_ccpriv_get_digit_with_check_max(const osal_s8 **src_head, osal_u32 max_value, osal_u32 *value);
 osal_u32 hmac_ccpriv_get_mac_addr_etc(const osal_s8 **param, osal_u8 mac_addr[]);
+osal_void hmac_ccpriv_register_array(const ccpriv_cmd_func_stru cmd_func[], osal_u32 cmd_fun_len);
 
 #ifdef __cplusplus
 #if __cplusplus

@@ -41,6 +41,7 @@
 #include "frw_ext_if.h"
 #include "msg_btcoex_rom.h"
 #include "hmac_ccpriv.h"
+#include "hmac_stat.h"
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
@@ -1646,8 +1647,8 @@ OSAL_STATIC osal_s32 hmac_btcoex_abort_end_time(hmac_vap_stru *hmac_vap, frw_msg
     unref_param(hmac_vap);
     tmp_sta = (hal_btcoex_statistics_stru *)(msg->data);
     btcoex_statistics = hal_btcoex_statistics();
-    btcoex_statistics->_Gji_LwFd_GLBihwdC_ = tmp_sta->_Gji_LwFd_GLBihwdC_;
-    btcoex_statistics->_zyvwRO4SwzRlvoO_ = tmp_sta->_zyvwRO4SwzRlvoO_;
+    btcoex_statistics->xGji_LwFd_GLBihwdC_ = tmp_sta->xGji_LwFd_GLBihwdC_;
+    btcoex_statistics->xzyvwRO4SwzRlvoO_ = tmp_sta->xzyvwRO4SwzRlvoO_;
     return OAL_SUCC;
 }
 
@@ -1988,40 +1989,44 @@ OSAL_STATIC osal_s32 hmac_ccpriv_btcoex_info(hmac_vap_stru *hmac_vap, const osal
 }
 #endif
 
-osal_void hmac_btcoex_hal_wifi_busy_notify(osal_u32 tx_throughput_mbps, osal_u32 rx_throughput_mbps)
+OSAL_STATIC osal_bool hmac_btcoex_hal_wifi_busy_notify(osal_void *notify_data)
 {
     osal_u8 wlan_busy;
     osal_u32 throughput_mbps;
     osal_u8 coex_wifi_status = hmac_get_g_btcoex_wlan_busy_status();
+    hmac_stat_throughput_stru *throughput = (hmac_stat_throughput_stru *)notify_data;
 
     if (g_btcoex_stat_flag == OSAL_FALSE) {
-        g_btcoex_throughput.tx_throughput = tx_throughput_mbps;
-        g_btcoex_throughput.rx_throughput = rx_throughput_mbps;
+        g_btcoex_throughput.tx_throughput = (osal_u16)(throughput->tx_throughput_mbps);
+        g_btcoex_throughput.rx_throughput = (osal_u16)(throughput->rx_throughput_mbps);
         g_btcoex_stat_flag = OSAL_TRUE;
-        return;
+        return OAL_TRUE;
     }
 
-    tx_throughput_mbps = (tx_throughput_mbps + g_btcoex_throughput.tx_throughput) / 2; /* 2,计算tx吞吐量平均值 */
-    rx_throughput_mbps = (rx_throughput_mbps + g_btcoex_throughput.rx_throughput) / 2; /* 2,计算rx吞吐量平均值 */
-    throughput_mbps = tx_throughput_mbps + rx_throughput_mbps;
+    /* 2,计算tx吞吐量平均值 */
+    throughput->tx_throughput_mbps = (throughput->tx_throughput_mbps + g_btcoex_throughput.tx_throughput) / 2;
+    /* 2,计算rx吞吐量平均值 */
+    throughput->rx_throughput_mbps = (throughput->rx_throughput_mbps + g_btcoex_throughput.rx_throughput) / 2;
+    throughput_mbps = throughput->tx_throughput_mbps + throughput->rx_throughput_mbps;
     g_btcoex_stat_flag = OSAL_FALSE;
-    /* 20,如果吞吐量大于20mb/s,通知蓝牙调整优先级策略 */
-    if (throughput_mbps > 20) {
+    /* 8,如果吞吐量大于8mb/s,通知蓝牙开启调整优先级策略 */
+    if (throughput_mbps > 8) {
         wlan_busy = OSAL_TRUE;
-    } else if (throughput_mbps < 15) { /* 如果的吞吐量小于15mb/s,通知蓝牙调整优先级策略 */
+    } else if (throughput_mbps < 5) { /* 如果吞吐量小于5mb/s,通知蓝牙关闭调整优先级策略 */
         wlan_busy = OSAL_FALSE;
     } else {
-        return;
+        return OAL_TRUE;
     }
 
     if (coex_wifi_status == wlan_busy) {
-        return;
+        return OAL_TRUE;
     }
 
+    oam_warning_log2(0, 0, "{hmac_btcoex_hal_wifi_busy_notify:: wlan_busy[%d] mbps[%d]!}", wlan_busy, throughput_mbps);
     hal_set_btcoex_wifi_status_notify(HAL_BTCOEX_WIFI_BUSY_STATUS, wlan_busy);
     hmac_set_g_btcoex_wlan_busy_status(wlan_busy);
     hal_coex_sw_irq_set(OSAL_TRUE);
-    return;
+    return OAL_TRUE;
 }
 
 OSAL_STATIC osal_void hmac_btcoex_feature_hook_register(osal_void)
@@ -2067,7 +2072,6 @@ OSAL_STATIC osal_void hmac_btcoex_feature_hook_register(osal_void)
     hmac_feature_hook_register(HMAC_FHOOK_BTCOEX_HAL_SET_BTCOEX_WIFI_STATUS, hmac_btcoex_hal_set_btcoex_wifi_status);
     hmac_feature_hook_register(HMAC_FHOOK_BTCOEX_HAL_END_SCAN_CHECK_PS, hmac_btcoex_hal_end_scan_check_ps);
     hmac_feature_hook_register(HMAC_FHOOK_BTCOEX_HAL_USER_ADD_HANDLE, hmac_btcoex_hal_user_add_handle);
-    hmac_feature_hook_register(HMAC_FHOOK_BTCOEX_HAL_WIFI_BUSY_NOTIFY, hmac_btcoex_hal_wifi_busy_notify);
 }
 
 OSAL_STATIC osal_u32 hmac_btcoex_init_ect(osal_void)
@@ -2079,6 +2083,7 @@ OSAL_STATIC osal_u32 hmac_btcoex_init_ect(osal_void)
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_TBTT_AP, hmac_btcoex_beacon_occupied_handler);
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_LINKLOSS_INIT, hmac_btcoex_linkloss_init);
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_START_VAP_EXIT, hmac_btcoex_vap_up_handle);
+    frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_STAT_THROUGHPUT, hmac_btcoex_hal_wifi_busy_notify);
     /* 对外接口注册 */
     hmac_btcoex_feature_hook_register();
     /* 消息接口注册 */
@@ -2136,7 +2141,6 @@ OSAL_STATIC osal_void hmac_btcoex_feature_hook_unregister(osal_void)
     hmac_feature_hook_unregister(HMAC_FHOOK_BTCOEX_HAL_SET_BTCOEX_WIFI_STATUS);
     hmac_feature_hook_unregister(HMAC_FHOOK_BTCOEX_HAL_END_SCAN_CHECK_PS);
     hmac_feature_hook_unregister(HMAC_FHOOK_BTCOEX_HAL_USER_ADD_HANDLE);
-    hmac_feature_hook_unregister(HMAC_FHOOK_BTCOEX_HAL_WIFI_BUSY_NOTIFY);
 }
 
 OSAL_STATIC osal_void hmac_btcoex_deinit_ect(osal_void)
@@ -2147,6 +2151,7 @@ OSAL_STATIC osal_void hmac_btcoex_deinit_ect(osal_void)
     frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_TBTT_AP, hmac_btcoex_beacon_occupied_handler);
     frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_LINKLOSS_INIT, hmac_btcoex_linkloss_init);
     frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_START_VAP_EXIT, hmac_btcoex_vap_up_handle);
+    frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_STAT_THROUGHPUT, hmac_btcoex_hal_wifi_busy_notify);
     /* 对外接口去注册 */
     hmac_btcoex_feature_hook_unregister();
 #ifdef _PRE_WLAN_SUPPORT_CCPRIV_CMD

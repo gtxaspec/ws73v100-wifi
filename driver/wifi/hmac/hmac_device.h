@@ -82,10 +82,6 @@ typedef struct {
 /*****************************************************************************
   9 OTHERS定义
 *****************************************************************************/
-extern osal_u32  hmac_board_exit_etc(mac_board_stru *board);
-
-extern osal_u32  hmac_board_init_etc(mac_board_stru *board);
-
 static INLINE__ mac_fcs_mgr_stru *hmac_fcs_get_mgr_stru(hmac_device_stru *hmac_device)
 {
     return &hmac_device->fcs_mgr;
@@ -103,6 +99,9 @@ hal_to_dmac_device_stru *hmac_device_get_another_h2d_dev(const hmac_device_stru 
     const hal_to_dmac_device_stru *ori_hal_dev);
 osal_u8 hmac_device_check_fake_queues_empty(osal_void);
 osal_s32 hmac_config_reset_mac_phy(hmac_vap_stru *hmac_vap, frw_msg *msg);
+osal_u32  hmac_device_init_etc(osal_void);
+osal_u32 hmac_device_exit_etc(hmac_device_stru *hmac_device);
+
 #ifdef __cplusplus
 #if __cplusplus
 }

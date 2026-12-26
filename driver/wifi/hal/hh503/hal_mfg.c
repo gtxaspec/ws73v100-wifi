@@ -73,6 +73,21 @@ osal_void hal_get_xo_trim(osal_u32 *xo_trim_coarse, osal_u32 *xo_trim_fine)
     *xo_trim_fine = val.bits.rg_cmu_xo_trim_fine;
 }
 
+osal_void hal_get_temp(osal_void)
+{
+    osal_s32 ret;
+    osal_s16 temperature = 0;
+
+    ret = (osal_s32)uapi_tsensor_read_temperature(&temperature);
+    if (ret != OAL_SUCC) {
+        wifi_printf_always("ERROR\r\n");
+        return;
+    }
+    wifi_printf_always("OK\r\n");
+    wifi_printf_always("temperature %d\r\n", temperature);
+    return;
+}
+
 osal_s32 hal_efuse_cmu_xo_trim_write(osal_u8 xo_trim_coarse, osal_u8 xo_trim_fine)
 {
     osal_s32 ret;
@@ -373,7 +388,7 @@ osal_s32 hal_efuse_get_group_left_count(const osal_char *name, osal_u16 len, osa
         if (group_id[i] == EXT_EFUSE_MAX) {
             continue;
         }
-        if (((1 << lock_id[i]) & state) == 0) {
+        if ((((osal_u64)1 << (lock_id[i] - EXT_EFUSE_LOCK_CHIP_ID)) & state) == 0) {
             count++; /* 遍历两组PG，统计未锁定位的数量 */
         }
     }

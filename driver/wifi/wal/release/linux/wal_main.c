@@ -25,7 +25,9 @@
 #include "wal_config_acs.h"
 
 #ifdef _PRE_CONFIG_CONN_EXT_SYSFS_SUPPORT
+#ifndef WIFI_LITE_EXTREME
 #include "oal_kernel_file.h"
+#endif
 #endif
 #include "hmac_vap.h"
 #include "wal_config_sdp.h"
@@ -35,8 +37,9 @@
 #ifdef _PRE_WLAN_FEATURE_DFR
 #include "wal_linux_dfx.h"
 #endif
-#include "wal_linux_psd.h"
 #include "wal_linux_netdev.h"
+#include "wal_linux_vap_proc.h"
+
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
@@ -71,35 +74,38 @@ oal_wakelock_stru   g_st_wal_wakelock_etc;
 *****************************************************************************/
 osal_void wal_event_init(osal_void)
 {
-    frw_msg_hook_register(WLAN_MSG_H2W_SCAN_COMP_STA, wal_scan_comp_proc_sta_etc);
-    frw_msg_hook_register(WLAN_MSG_H2W_STA_CONNECT_AP, wal_connect_new_sta_proc_ap_etc);
-    frw_msg_hook_register(WLAN_MSG_H2W_STA_DISCONNECT_AP, wal_disconnect_sta_proc_ap_etc);
-    frw_msg_hook_register(WLAN_MSG_H2W_RX_MGMT, wal_send_mgmt_to_host_etc);
-    frw_msg_hook_register(WLAN_MSG_H2W_ASOC_COMP_STA, wal_asoc_comp_proc_sta_etc);
-    frw_msg_hook_register(WLAN_MSG_H2W_RX_CSA_DONE, wal_report_channel_switch_csa);
+    static const msg_hook_array_stru msg_hook_array[] = {
+        {WLAN_MSG_H2W_SCAN_COMP_STA, wal_scan_comp_proc_sta_etc},
+        {WLAN_MSG_H2W_STA_CONNECT_AP, wal_connect_new_sta_proc_ap_etc},
+        {WLAN_MSG_H2W_STA_DISCONNECT_AP, wal_disconnect_sta_proc_ap_etc},
+        {WLAN_MSG_H2W_RX_MGMT, wal_send_mgmt_to_host_etc},
+        {WLAN_MSG_H2W_ASOC_COMP_STA, wal_asoc_comp_proc_sta_etc},
+        {WLAN_MSG_H2W_RX_CSA_DONE, wal_report_channel_switch_csa},
 #ifdef _PRE_WLAN_FEATURE_ROAM
-    frw_msg_hook_register(WLAN_MSG_H2W_ROAM_COMP_STA, wal_roam_comp_proc_sta_etc);
+        {WLAN_MSG_H2W_ROAM_COMP_STA, wal_roam_comp_proc_sta_etc},
 #endif /* _PRE_WLAN_FEATURE_ROAM */
-    frw_msg_hook_register(WLAN_MSG_H2W_SDP_RX_DATA, wal_sdp_process_rx_data);
+        {WLAN_MSG_H2W_SDP_RX_DATA, wal_sdp_process_rx_data},
 #ifdef _PRE_WLAN_FEATURE_M2S
-    frw_msg_hook_register(WLAN_MSG_H2W_M2S_STATUS, wal_cfg80211_m2s_status_report);
+        {WLAN_MSG_H2W_M2S_STATUS, wal_cfg80211_m2s_status_report},
 #endif
-    frw_msg_hook_register(WLAN_MSG_H2W_MGMT_TX_STATUS, wal_cfg80211_mgmt_tx_status_etc);
-    frw_msg_hook_register(WLAN_MSG_H2W_RX_CSI, wal_report_csi_msg);
-#ifdef _PRE_WLAN_FEATURE_PSD
-    frw_msg_hook_register(WLAN_MSG_H2W_RX_PSD, wal_psd_data_report);
-#endif
+        {WLAN_MSG_H2W_MGMT_TX_STATUS, wal_cfg80211_mgmt_tx_status_etc},
+        {WLAN_MSG_H2W_RX_CSI, wal_report_csi_msg},
 #ifdef _PRE_WLAN_WIRELESS_EXT
-    frw_msg_hook_register(WLAN_MSG_H2W_IWLIST_SCAN_RSP, wal_wait_hmac_sync_data);
+        {WLAN_MSG_H2W_IWLIST_SCAN_RSP, wal_wait_hmac_sync_data},
 #endif
-    frw_msg_hook_register(WLAN_MSG_H2W_INSMOD_KO_FINISH, wal_insmod_ko_finish);
+        {WLAN_MSG_H2W_INSMOD_KO_FINISH, wal_insmod_ko_finish},
+    };
+
+    frw_msg_hook_register_array(msg_hook_array, osal_array_size(msg_hook_array));
 }
 
 osal_void wal_event_fsm_init_etc(osal_void)
 {
     frw_msg_hook_register(WLAN_MSG_H2W_DISASOC_COMP_STA, wal_disasoc_comp_proc_sta_etc);
     frw_msg_hook_register(WLAN_MSG_H2W_MIC_FAILURE, wal_mic_failure_proc_etc);
+#ifdef _PRE_WLAN_FEATURE_P2P
     frw_msg_hook_register(WLAN_MSG_H2W_LISTEN_EXPIRED, wal_p2p_listen_timeout_etc);
+#endif
 #ifdef _PRE_WLAN_FEATURE_11R
     frw_msg_hook_register(WLAN_MSG_H2W_FT_EVENT_STA, wal_ft_event_proc_sta_etc);
 #endif /* _PRE_WLAN_FEATURE_11R */
@@ -141,7 +147,7 @@ osal_u32  wal_event_fsm_exit_etc(osal_void)
 }
 
 #if defined(_PRE_CONFIG_CONN_EXT_SYSFS_SUPPORT)
-
+#ifndef WIFI_LITE_EXTREME
 /* debug sysfs */
 OAL_STATIC oal_kobject *g_conn_syfs_wal_object = NULL;
 
@@ -353,6 +359,7 @@ OAL_STATIC osal_s32 wal_sysfs_entry_exit(osal_void)
     }
     return OAL_SUCC;
 }
+#endif /* #ifndef WIFI_LITE_EXTREME */
 #endif
 
 DEFINE_GET_BUILD_VERSION_FUNC(wal);
@@ -439,7 +446,9 @@ osal_s32  wal_main_init_etc(osal_void)
 #ifdef _PRE_WLAN_CFGID_DEBUG
     wal_cfg_debug_init();
 #endif
+
     uapi_set_plat_ccpriv_opts(uapi_ccpriv_sys_write, uapi_ccpriv_sys_read);
+
     /* 初始化每个device硬件设备对应的wiphy */
     ul_ret = wal_cfg80211_init_etc();
     if (ul_ret != OAL_SUCC) {
@@ -458,8 +467,13 @@ osal_s32  wal_main_init_etc(osal_void)
 #endif /* _PRE_WLAN_FEATURE_P2P */
 
 #if defined(_PRE_CONFIG_CONN_EXT_SYSFS_SUPPORT)
+#ifndef WIFI_LITE_EXTREME
     /* debug sysfs */
     wal_sysfs_entry_init();
+#endif
+#ifdef _PRE_WLAN_INFO_REPORT
+    wal_config_wlan_info_report(OSAL_TRUE);
+#endif
 #endif
 
     plat_register_reboot(wlan_reboot_srv_clean, WLAN_REBOOT_NOTIFY);
@@ -469,6 +483,112 @@ osal_s32  wal_main_init_etc(osal_void)
 #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
     wal_set_custom_process_func_etc();
 #endif
+
+    return OAL_SUCC;
+}
+
+OAL_STATIC osal_u32 wal_ccpriv_del_vap_send_event(hmac_cfg_del_vap_param_stru *vap_info, oal_net_device_stru *net_dev)
+{
+    oal_wireless_dev_stru *wdev;
+    osal_s32 ret;
+#ifdef _PRE_WLAN_FEATURE_P2P
+    wlan_p2p_mode_enum_uint8   p2p_mode = WLAN_LEGACY_VAP_MODE;
+#endif
+
+    vap_info->net_dev = net_dev;
+    wdev = net_dev->ieee80211_ptr;
+#ifdef _PRE_WLAN_FEATURE_P2P
+    p2p_mode = wal_wireless_iftype_to_mac_p2p_mode_etc(wdev->iftype);
+    if (p2p_mode == WLAN_P2P_BUTT) {
+        oam_error_log0(0, OAM_SF_ANY, "{uapi_ccpriv_del_vap_etc::wal_wireless_iftype_to_mac_p2p_mode_etc return BUFF}");
+        return OAL_ERR_CODE_INVALID_CONFIG;
+    }
+    vap_info->add_vap.p2p_mode = p2p_mode;
+#endif
+
+    ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2H_CFG_DEL_VAP,
+        (osal_u8 *)vap_info, OAL_SIZEOF(hmac_cfg_del_vap_param_stru));
+    if (OAL_UNLIKELY(ret != OAL_SUCC)) {
+        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_del_vap_etc::return err code %d}", ret);
+        wifi_printf("{uapi_ccpriv_del_vap_etc::return err code %d}\r\n", ret);
+        /* 去注册 */
+        oal_net_unregister_netdev(net_dev);
+        oal_mem_free(wdev, OAL_TRUE);
+        return (osal_u32)ret;
+    }
+    /* 去注册 */
+    oal_net_unregister_netdev(net_dev);
+    oal_mem_free(wdev, OAL_TRUE);
+    return OAL_SUCC;
+}
+
+/*****************************************************************************
+ 功能描述  : 删除vap
+ 输入参数  : net_dev : net_device
+             pc_param    : 参数
+ 输出参数  : 无
+ 返 回 值  : 错误码
+
+ 修改历史      :
+  1.日    期   : 2013年5月13日
+    修改内容   : 新生成函数
+
+*****************************************************************************/
+osal_u32 uapi_ccpriv_del_vap_etc(oal_net_device_stru *net_dev, osal_s8 *param)
+{
+    osal_u32 ret;
+    hmac_vap_stru *hmac_vap;
+    hmac_cfg_del_vap_param_stru vap_info;
+    (osal_void)memset_s(&vap_info, OAL_SIZEOF(vap_info), 0, OAL_SIZEOF(vap_info));
+
+    if (OAL_UNLIKELY((net_dev == OAL_PTR_NULL) || (param == OAL_PTR_NULL))) {
+        // 访问网络接口的模块可能不止一个,需要上层保证可靠删除
+        oam_warning_log2(0, OAM_SF_ANY, "{uapi_ccpriv_del_vap_etc::null %p %p!}", (uintptr_t)net_dev, (uintptr_t)param);
+        return OAL_ERR_CODE_PTR_NULL;
+    }
+
+    hmac_vap = (hmac_vap_stru *)net_dev->ml_priv;
+    if (OAL_UNLIKELY(NULL == hmac_vap)) {
+        oam_error_log0(0, OAM_SF_CFG, "{uapi_ccpriv_del_vap_etc::can't get mac vap from netdevice priv data!}");
+        return OAL_ERR_CODE_PTR_NULL;
+    }
+    if (WLAN_VAP_MODE_CONFIG == hmac_vap->vap_mode) { /* 配置vap不走命令删除接口 */
+        oam_warning_log1(0, OAM_SF_CFG, "{uapi_ccpriv_del_vap_etc::invalid parameters, mac vap mode: %d}",
+                         hmac_vap->vap_mode);
+        return OAL_ERR_CODE_INVALID_CONFIG;
+    }
+
+    /* 设备在up状态不允许删除，必须先down */
+#ifdef _PRE_WLAN_FEATURE_P2P
+    if ((hmac_vap->vap_state != MAC_VAP_STATE_INIT) && (hmac_vap->p2p_mode != WLAN_P2P_CL_MODE))
+#else
+    if (hmac_vap->vap_state != MAC_VAP_STATE_INIT)
+#endif
+    {
+        oam_error_log1(0, OAM_SF_ANY, "{uapi_ccpriv_del_vap_etc:vap state[%d],down vap}", hmac_vap->vap_state);
+        return OAL_ERR_CODE_CONFIG_BUSY;
+    }
+#if (defined(CONFIG_ATP_FASTIP) && defined(_PRE_WLAN_FASTIP_SUPPORT))
+    fastip_detach_wifi(hmac_vap->fastip_idx);
+#endif  /* (defined(CONFIG_ATP_FASTIP) && defined(_PRE_WLAN_FASTIP_SUPPORT)) */
+
+    /* 删除vap对应的proc文件 */
+#ifdef LINUX_VERSION_CODE
+#if LINUX_VERSION_CODE <= KERNEL_VERSION(2,6,34)
+    wal_del_vap_proc_file(net_dev);
+#elif LINUX_VERSION_CODE >= KERNEL_VERSION(3,10,59)
+    wal_del_vap_proc_file_sec(net_dev);
+#endif
+#endif
+
+    /***************************************************************************
+                                抛事件到wal层处理
+    ***************************************************************************/
+    // 删除vap 时需要将参数赋值。
+    ret = wal_ccpriv_del_vap_send_event(&vap_info, net_dev);
+    if (ret != OAL_SUCC) {
+        return ret;
+    }
 
     return OAL_SUCC;
 }
@@ -494,7 +614,7 @@ osal_void  wal_destroy_all_vap_etc(osal_void)
     oam_warning_log0(0, OAM_SF_ANY, "wal_destroy_all_vap_etc start.");
 
     /* 删除业务vap，双芯片id从2开始，增加编译宏表示板级业务vap起始id 后续业务vap的处理，采用此宏  */
-    for (vap_id = oal_board_get_service_vap_start_id(); vap_id < WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_id++) {
+    for (vap_id = 1; vap_id < WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_id++) {
         net_dev = hmac_vap_get_net_device_etc(vap_id);
         if (net_dev != OAL_PTR_NULL) {
             oal_net_close_dev(net_dev);
@@ -527,9 +647,15 @@ osal_void  wal_main_exit_etc(osal_void)
     wal_dfx_exit();
 #endif
 #if defined(_PRE_CONFIG_CONN_EXT_SYSFS_SUPPORT)
+#ifndef WIFI_LITE_EXTREME
     /* debug sysfs */
     wal_sysfs_entry_exit();
 #endif
+#endif
+#ifdef _PRE_WLAN_INFO_REPORT
+    wal_config_wlan_info_report(OSAL_FALSE);
+#endif
+
     /* down掉所有的vap */
     wal_destroy_all_vap_etc();
 

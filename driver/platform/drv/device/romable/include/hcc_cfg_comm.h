@@ -85,6 +85,7 @@ typedef enum _d2h_msg_type {
     D2H_MSG_WOW_MIRROR_REPLY_FAIL = 25,  /* wow reply fail */
     D2H_MSG_WOW_WAKE_HOST = 26,          /* wow exit wake host */
     D2H_MSG_HEART_BEAT_ACK = 27,         /* system heart beat */
+    D2H_MSG_DEVICE_CHECK_ID = 28,         /* device check id */
     D2H_MSG_SCHED = 31,                  /* 用于flush发送失败的消息 */
     D2H_MSG_COUNT = 32, /* max support msg count */
 } d2h_msg_type;
@@ -100,8 +101,8 @@ typedef enum _h2d_msg_type {
     H2D_MSG_WCPU_PM_ENABLE = 6,
     H2D_MSG_WCPU_PM_DISABLE = 7,
     H2D_MSG_WCPU_WKUP_BCPU = 8,
-    H2D_MSG_W2B_PM_SLEEP = 9,
-    H2D_MSG_W2B_PM_WORK = 10,
+    H2D_MSG_HEARTBEAT_ENABLE = 9,
+    H2D_MSG_HEARTBEAT_DISABLE = 10,
     H2D_MSG_PM_WCPU_ON = 11,
     H2D_MSG_PM_WCPU_OFF = 12,
     H2D_MSG_HOST_SLP = 13,
@@ -123,6 +124,7 @@ typedef enum _h2d_msg_type {
     H2D_MSG_HEART_BEAT = 28,
     H2D_MSG_SLE_OPEN = 29,
     H2D_MSG_SLE_CLOSE = 30,
+    H2D_MSG_BSP_READY = 31,
     H2D_MSG_COUNT = 32, /* max support msg count */
 } h2d_msg_type;
 

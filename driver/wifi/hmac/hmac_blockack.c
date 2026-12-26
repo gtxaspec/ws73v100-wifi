@@ -215,7 +215,7 @@ OAL_STATIC OAL_INLINE osal_void  hmac_ba_buffer_rx_frame(hmac_ba_rx_stru *ba_rx_
     /* Update the buffered receive packet details */
     rx_netbuf->seq_num   = seq_num;
 
-    rx_netbuf->rx_time   = (osal_u32)oal_time_get_stamp_ms();
+    rx_netbuf->rx_time   = (osal_u32)osal_get_jiffies();
 
     /* all buffers of this frame must be deleted from the buf list */
     for (netbuf_index = cb_ctrl->buff_nums; netbuf_index > 0; netbuf_index--) {
@@ -519,7 +519,8 @@ OAL_STATIC osal_u32  hmac_ba_send_reorder_timeout(hmac_ba_rx_stru *rx_ba, hmac_v
             continue;
         }
 
-        time_diff = (osal_u32)oal_time_get_stamp_ms() - rx_buf->rx_time;
+        time_diff = (osal_u32)osal_get_runtime(rx_buf->rx_time, (osal_u32)osal_get_jiffies());
+        time_diff = (osal_u32)osal_jiffies_to_msecs(time_diff);
         if (time_diff < rx_timeout) {
             *pus_timeout = (osal_u16)(rx_timeout - time_diff);
             break;
@@ -648,7 +649,6 @@ osal_u32  hmac_ba_reset_rx_handle_etc(hmac_device_stru *hmac_device, hmac_user_s
     oal_bool_enum_uint8 is_aging)
 {
     hmac_vap_stru    *hmac_vap;
-    mac_chip_stru    *mac_chip;
     oal_bool_enum     need_del_lut = OAL_TRUE;
     hmac_ba_rx_stru **ppst_rx_ba = OSAL_NULL;
 
@@ -690,11 +690,7 @@ osal_u32  hmac_ba_reset_rx_handle_etc(hmac_device_stru *hmac_device, hmac_user_s
 
     /* Step3: if lut index is valid, del lut index alloc before */
     if (((*ppst_rx_ba)->ba_policy == MAC_BA_POLICY_IMMEDIATE) && (need_del_lut == OAL_TRUE)) {
-        mac_chip = hmac_res_get_mac_chip(hmac_device->chip_id);
-        if (mac_chip == OAL_PTR_NULL) {
-            return OAL_ERR_CODE_PTR_NULL;
-        }
-        hmac_ba_del_lut_index(mac_chip->lut_table.rx_ba_lut_idx_table, (*ppst_rx_ba)->lut_index);
+        hmac_ba_del_lut_index(hmac_device->rx_ba_lut_idx_table, (*ppst_rx_ba)->lut_index);
     }
 
     /* Step4: dec the ba session cnt maitence in vap struc */
@@ -749,7 +745,6 @@ OAL_STATIC osal_u8 hmac_mgmt_check_rx_ba_type(const hmac_ba_rx_stru *ba_rx_info,
 osal_u8  hmac_mgmt_check_set_rx_ba_ok_etc(hmac_vap_stru *hmac_vap, hmac_user_stru *hmac_user,
     hmac_ba_rx_stru *ba_rx_info, hmac_device_stru *hmac_device, hmac_tid_stru *tid_info)
 {
-    mac_chip_stru *mac_chip;
     osal_u8 ret;
     osal_void *fhook = OSAL_NULL;
     ba_rx_info->lut_index = MAC_INVALID_RX_BA_LUT_INDEX;
@@ -759,10 +754,6 @@ osal_u8  hmac_mgmt_check_set_rx_ba_ok_etc(hmac_vap_stru *hmac_vap, hmac_user_str
         return ret;
     }
 
-    mac_chip = hmac_res_get_mac_chip(hmac_device->chip_id);
-    if (mac_chip == OAL_PTR_NULL) {
-        return MAC_REQ_DECLINED;
-    }
     if (mac_mib_get_RxBASessionNumber(hmac_vap) > WLAN_MAX_RX_BA) {
         oam_warning_log2(0, OAM_SF_BA,
             "vap_id[%d] {hmac_mgmt_check_set_rx_ba_ok_etc::rx_ba_session_num[%d] is up to max.}",
@@ -771,7 +762,7 @@ osal_u8  hmac_mgmt_check_set_rx_ba_ok_etc(hmac_vap_stru *hmac_vap, hmac_user_str
     }
 
     /* 获取BA LUT INDEX */
-    ba_rx_info->lut_index = hmac_ba_get_lut_index(mac_chip->lut_table.rx_ba_lut_idx_table, 0,
+    ba_rx_info->lut_index = hmac_ba_get_lut_index(hmac_device->rx_ba_lut_idx_table, 0,
         HAL_MAX_RX_BA_LUT_SIZE);
     /* LUT index表已满 */
     if (ba_rx_info->lut_index == MAC_INVALID_RX_BA_LUT_INDEX) {

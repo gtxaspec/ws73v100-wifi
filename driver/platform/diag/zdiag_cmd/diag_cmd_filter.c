@@ -88,4 +88,20 @@ void diag_enable_all_switch(void)
         zdiag_set_id_enable(diag_module_sys[i], TD_TRUE);
     }
 }
+
+void diag_enable_level_switch(td_u32 level)
+{
+    td_u16 i;
+    td_u8 diag_module_sys[EXT_DIAG_MODULE_SYS] = {
+        DIAG_MOD_ID_WIFI_HOST, DIAG_MOD_ID_WIFI_DEVICE, DIAG_MOD_ID_OAM_HOST, SOC_ID_BSP, SOC_ID_SYS};
+
+    zdiag_set_enable(TD_TRUE, ACORE_HSO_ADDR);
+    for (i = 0; i < uapi_min(level, ZDIAG_FILTER_MAX_LEVEL); ++i) {
+        zdiag_set_level_enable(i, TD_TRUE);
+    }
+
+    for (i = 0; i < EXT_DIAG_MODULE_SYS; ++i) {
+        zdiag_set_id_enable(diag_module_sys[i], TD_TRUE);
+    }
+}
 #endif

@@ -193,9 +193,9 @@ typedef struct {
     union {
         osal_u32 reg_value;
         struct {
-            osal_u32 _wGROtRIOIz8OGwmKOGvqmw_ : 13;
+            osal_u32 xwGROtRIOIz8OGwmKOGvqmw_ : 13;
             osal_u32 reserved0 : 3;
-            osal_u32 __uLwNLSwSGPwu_WxwuiTW__ : 13;
+            osal_u32 x_uLwNLSwSGPwu_WxwuiTW__ : 13;
             osal_u32 reserved1 : 3;
         } reg4;
     } ftm_rpt_reg4;

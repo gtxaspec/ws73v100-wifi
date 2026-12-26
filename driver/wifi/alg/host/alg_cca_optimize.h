@@ -63,6 +63,7 @@ osal_void alg_cca_opt_set_th_default(alg_cca_opt_stru *cca_opt, wlan_channel_ban
 #ifdef _PRE_WLAN_FEATURE_INTRF_MODE
 osal_void alg_cca_set_intrf_mode_switch(osal_u8 cca_switch);
 osal_u32 alg_cca_intrf_mode_process(osal_void);
+osal_void alg_intrf_mode_rx_process(const hmac_vap_stru *hmac_vap, osal_s16 mgmt_rssi, osal_s16 data_rssi);
 #endif
 alg_cca_opt_stru *alg_cca_get_cca_opt(osal_void);
 #ifdef __cplusplus

@@ -15,8 +15,8 @@
 extern "C" {
 #endif
 #endif
-typedef osal_u8 hmac_btcoex_ps_switch_enum_uint8;
 
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
 osal_void hmac_btcoex_init_preempt(hmac_vap_stru *hmac_vap, const hmac_user_stru *hmac_user);
 osal_void hmac_btcoex_set_ps_flag(hal_to_dmac_device_stru *hal_device);
 osal_void hmac_btcoex_set_vap_ps_frame(hmac_vap_stru *hmac_vap, osal_u32 enable);
@@ -28,6 +28,7 @@ osal_void hmac_btcoex_ps_on_proc(hmac_device_stru *hmac_device,
     hal_to_dmac_device_stru *h2d_device, hal_chip_stru *hal_chip);
 osal_void hmac_btcoex_ps_off_scan_state_proc(hmac_device_stru *hmac_device, hal_to_dmac_device_stru *h2d_device);
 osal_void hmac_btcoex_ps_off_no_scan_state_proc(hal_to_dmac_device_stru *h2d_device);
+#endif
 
 typedef osal_u32 (*hmac_btcoex_set_sw_preempt_type_cb)(hal_to_dmac_device_stru *hal_device,
     hal_coex_sw_preempt_subtype_uint8 type);

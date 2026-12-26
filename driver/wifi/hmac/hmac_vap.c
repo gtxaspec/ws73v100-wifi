@@ -104,6 +104,9 @@
 #include "hmac_obss_sta.h"
 #include "hmac_obss_ap.h"
 #endif
+#ifdef _PRE_WLAN_FEATURE_STA_CHANNEL_SCORING
+#include "hmac_sta_channel_scoring.h"
+#endif
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
@@ -880,16 +883,14 @@ osal_void hmac_vap_net_start_subqueue_etc(hcc_queue_type queue_idx)
         g_uc_start_subq_flag = 1;
 
         /* vap id从低到高恢复 跳过配置vap */
-        for (vap_id = oal_board_get_service_vap_start_id();
-            vap_id < WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_id++) {
+        for (vap_id = 1; vap_id < WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_id++) {
             hmac_vap_wake_subq(vap_id, queue_mapping);
         }
     } else {
         g_uc_start_subq_flag = 0;
 
         /* vap id从高到低恢复 */
-        for (vap_id = WLAN_VAP_SUPPORT_MAX_NUM_LIMIT;
-            vap_id > oal_board_get_service_vap_start_id(); vap_id--) {
+        for (vap_id = WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_id > 1; vap_id--) {
             hmac_vap_wake_subq(vap_id - 1, queue_mapping);
         }
     }
@@ -936,15 +937,13 @@ osal_void hmac_vap_net_stop_subqueue_etc(hcc_queue_type queue_idx)
     if (g_uc_stop_subq_flag == 0) {
         g_uc_stop_subq_flag = 1;
 
-        for (vap_id = oal_board_get_service_vap_start_id();
-            vap_id < WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_id++) {
+        for (vap_id = 1; vap_id < WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_id++) {
             hmac_vap_stop_subq(vap_id, queue_mapping);
         }
     } else {
         g_uc_stop_subq_flag = 0;
 
-        for (vap_id = WLAN_VAP_SUPPORT_MAX_NUM_LIMIT;
-            vap_id > oal_board_get_service_vap_start_id(); vap_id--) {
+        for (vap_id = WLAN_VAP_SUPPORT_MAX_NUM_LIMIT; vap_id > 1; vap_id--) {
             hmac_vap_stop_subq(vap_id - 1, queue_mapping);
         }
     }
@@ -1514,7 +1513,7 @@ OSAL_STATIC osal_void hmac_vap_init_non_ucast_tx_rate(const hmac_vap_stru *hmac_
     hal_txop_alg_get_tx_dscr(tx_cast)[0].nss_rate.phy_mode.gi_type = 0;
     tx_cast->phy_info.lsig_txop = OSAL_FALSE;
 
-    if (is_mgmt_flag) {
+    if (is_mgmt_flag == OAL_TRUE) {
         /* 获取管理帧速率和协议 */
         hmac_vap_get_legacy_rate_and_protocol(hmac_vap, band, &protocol_mode, &legacy_rate);
 
@@ -2028,14 +2027,19 @@ osal_void  hmac_vap_resume_tx_by_chl(hmac_device_stru *hmac_device, hal_to_dmac_
 WIFI_HMAC_TCM_TEXT WIFI_TCM_TEXT osal_void hmac_vap_update_snr_info(hmac_vap_stru *hmac_vap,
     const dmac_rx_ctl_stru * const rx_ctrl)
 {
-    if (osal_unlikely(hmac_vap == OSAL_NULL)) {
-        return;
-    }
-
+    wlan_phy_protocol_enum_uint8 protocol_mode = rx_ctrl->rx_statistic.nss_rate.legacy_rate.protocol_mode;
     /* AMPDU最后一个mpdu才更新snr信息，否则上报值为0 */
-    if (rx_ctrl->rx_status.last_mpdu_flag == OSAL_TRUE) {
+    if (rx_ctrl->rx_status.last_mpdu_flag == OSAL_TRUE && protocol_mode != WLAN_11B_PHY_PROTOCOL_MODE) {
+#ifdef _PRE_WLAN_FEATURE_WS73
         hmac_vap->query_stats.snr_ant0 = (osal_char)rx_ctrl->rx_statistic.snr_ant0;
         hmac_vap->query_stats.snr_ant1 = (osal_char)rx_ctrl->rx_statistic.snr_ant1;
+#else
+        /* 转换后snr单位为0.5db */
+        hal_phy_rx_get_snr_info(hal_chip_get_hal_device(), (uint8_t)protocol_mode,
+            (uint16_t)rx_ctrl->rx_statistic.snr_ant0, (osal_s8 *)&(hmac_vap->query_stats.snr_ant0));
+        hal_phy_rx_get_snr_info(hal_chip_get_hal_device(), (uint8_t)protocol_mode,
+            (uint16_t)rx_ctrl->rx_statistic.snr_ant1, (osal_s8 *)&(hmac_vap->query_stats.snr_ant1));
+#endif
     }
 }
 
@@ -3010,18 +3014,25 @@ static osal_u32 hmac_config_add_vap_preproc(hmac_cfg_add_vap_param_stru *param,
         return OAL_FAIL;
     }
 
-    /* 73规格不支持双sta 或 双ap 共存 */
+    param->add_vap.used_hal_vap_id = HAL_MAX_VAP_NUM; // 初始化已使用的hal vap id为默认值
+    /* 软件支持规格
+     * 1）STA +GC；2）STA + GO；3）STA + Softap；4）Softap + GO；5）Softap + Softap
+     */
     for (vap_idx = 0; vap_idx < WLAN_SERVICE_VAP_MAX_NUM_PER_DEVICE; vap_idx++) {
         hmac_vap_tmp = (hmac_vap_stru *)mac_res_get_hmac_vap(hmac_device->vap_id[vap_idx]);
         if (hmac_vap_tmp == OAL_PTR_NULL || hmac_vap_tmp->vap_id == param->add_vap.vap_id) {
             continue;
         }
 
-        if ((hmac_vap_tmp->vap_mode == WLAN_VAP_MODE_BSS_STA && hmac_vap_tmp->p2p_mode == WLAN_LEGACY_VAP_MODE &&
-            param->add_vap.vap_mode == WLAN_VAP_MODE_BSS_STA && param->add_vap.p2p_mode == WLAN_LEGACY_VAP_MODE) ||
-            ((param->add_vap.vap_mode == WLAN_VAP_MODE_BSS_AP) && (hmac_vap_tmp->vap_mode == WLAN_VAP_MODE_BSS_AP &&
-            (hmac_vap_tmp->vap_state != MAC_VAP_STATE_INIT && hmac_vap_tmp->vap_state != MAC_VAP_STATE_BUTT)))) {
-            oam_warning_log3(0, OAM_SF_CFG, "hmac_config_add_vap_preproc:has a sta/ap now,vapid[%d] mode[%d] state[%d]",
+        // 已经存在softap，添加sta;或者已经存在sta，添加softap；则记录已经使用hal vap id用于后续分配使用
+        if ((param->add_vap.p2p_mode == WLAN_LEGACY_VAP_MODE) && is_legacy_vap(hmac_vap_tmp) &&
+            hmac_vap_tmp->hal_vap != OSAL_NULL) {
+            param->add_vap.used_hal_vap_id = hmac_vap_tmp->hal_vap->vap_id;
+        }
+
+        if ((param->add_vap.vap_mode == WLAN_VAP_MODE_BSS_STA && param->add_vap.p2p_mode == WLAN_LEGACY_VAP_MODE &&
+            is_legacy_sta(hmac_vap_tmp))) { /* 不支持起双STA，添加STA类型的VAP就报错 */
+            oam_notice_log3(0, OAM_SF_CFG, "hmac_config_add_vap_preproc:has a sta now,vapid[%d] mode[%d] state[%d]",
                 hmac_vap_tmp->vap_id, param->add_vap.vap_mode, hmac_vap_tmp->vap_state);
             return OAL_ERR_CODE_INVALID_CONFIG;
         }
@@ -3042,7 +3053,7 @@ static osal_u32 hmac_config_add_vap_preproc(hmac_cfg_add_vap_param_stru *param,
     /* VAP个数判断 */
     ret = hmac_config_check_vap_num(hmac_device, param);
     if (ret != OAL_SUCC) {
-        oam_warning_log2(0, 0, "vap[%d]{hmac_config_add_vap_preproc:check_vap_num fail[%d]}", hmac_vap->vap_id, ret);
+        oam_notice_log2(0, 0, "vap[%d]{hmac_config_add_vap_preproc:check_vap_num fail[%d]}", hmac_vap->vap_id, ret);
         return ret;
     }
 
@@ -3143,9 +3154,9 @@ osal_s32  hmac_config_add_vap_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
 
     /* 从资源池中获取hal vap id */
     ret = mac_get_hal_vap_id(cfg_param->add_vap.p2p_mode, cfg_param->add_vap.vap_mode,
-        &cfg_param->add_vap.hal_vap_id);
+        cfg_param->add_vap.used_hal_vap_id, &cfg_param->add_vap.hal_vap_id);
     if (osal_unlikely(ret != OAL_SUCC)) {
-        oam_warning_log2(0, OAM_SF_CFG, "vap_id[%d]{hmac_config_add_vap_etc:alloc fail[%d]}", vap_id, ret);
+        oam_notice_log2(0, OAM_SF_CFG, "vap_id[%d]{hmac_config_add_vap_etc:alloc fail[%d]}", vap_id, ret);
         return (osal_s32)ret;
     }
 
@@ -3183,8 +3194,8 @@ osal_s32  hmac_config_add_vap_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
     frw_util_notifier_notify(WLAN_UTIL_NOTIFIER_EVENT_ADD_VAP, hmac_vap_new);
 
     hmac_vap_sync(hmac_vap_new);
-    oam_warning_log1(0, OAM_SF_ANY, "{hmac_config_add_vap_etc:ok!multi user idx[%d]}", hmac_vap_new->multi_user_idx);
-    oam_warning_log4(0, OAM_SF_CFG, "{hmac_config_add_vap_etc::vap mode[%d] p2p mode[%d] vap id[%d] hal vap id[%d]!}",
+    oam_notice_log1(0, OAM_SF_ANY, "{hmac_config_add_vap_etc:ok!multi user idx[%d]}", hmac_vap_new->multi_user_idx);
+    oam_notice_log4(0, OAM_SF_CFG, "{hmac_config_add_vap_etc::vap mode[%d] p2p mode[%d] vap id[%d] hal vap id[%d]!}",
         cfg_param->add_vap.vap_mode, cfg_param->add_vap.p2p_mode,
         cfg_param->add_vap.vap_id, cfg_param->add_vap.hal_vap_id);
 
@@ -3192,28 +3203,16 @@ osal_s32  hmac_config_add_vap_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
 }
 
 /*****************************************************************************
- 函 数 名  : hmac_get_chip_vap_num
- 功能描述  : 获取chip下的业务vap个数
- 输入参数  : pst_chip   : 指向chip的指针
+ 函 数 名  : hmac_get_device_vap_num
+ 功能描述  : 获取device下的业务vap个数
  输出参数  : 无
 *****************************************************************************/
-osal_u32 hmac_get_chip_vap_num(mac_chip_stru  *pst_chip)
+osal_u32 hmac_get_device_vap_num(osal_void)
 {
     hmac_device_stru        *hmac_device;
-    osal_u8               device;
-    osal_u8               vap_num = 0;
 
-    for (device = 0; device < pst_chip->device_nums; device++) {
-        hmac_device = hmac_res_get_mac_dev_etc(pst_chip->device_id[device]);
-        if (hmac_device == OAL_PTR_NULL) {
-            oam_error_log1(0, OAM_SF_ANY, "hmac_get_chip_vap_num::hmac_res_get_mac_dev_etc id[%d] NULL",
-                           pst_chip->device_id[device]);
-            continue;
-        }
-
-        vap_num += hmac_device->vap_num;
-    }
-    return vap_num;
+    hmac_device = hmac_res_get_mac_dev_etc(0);
+    return hmac_device->vap_num;
 }
 
 osal_void hmac_config_del_vap_feature(hmac_vap_stru *hmac_vap)
@@ -3364,6 +3363,9 @@ OSAL_STATIC osal_u32 hmac_config_del_vap_proc(hmac_vap_stru *hmac_vap)
     /* 异常处理，释放内存 */
     hmac_vap_free_mib_etc(hmac_vap);
     hmac_res_free_mac_vap_etc(hmac_vap->vap_id);
+    if (is_ap(hmac_vap)) {
+        hmac_device->wmm = OSAL_TRUE;
+    }
     return OAL_CONTINUE;
 }
 
@@ -3405,7 +3407,7 @@ OSAL_STATIC osal_s32 hmac_config_del_vap_sync_device(hmac_vap_stru *hmac_vap, fr
         // 不退出，保证Devce挂掉的情况下可以下电。
     }
 
-    oam_warning_log4(0, OAM_SF_ANY,
+    oam_notice_log4(0, OAM_SF_ANY,
         "{hmac_config_del_vap_sync_device::Del succ.vap_mode[%d], p2p_mode[%d], multi user idx[%d], device_id[%d]}",
         hmac_vap->vap_mode, del_vap_param->add_vap.p2p_mode, hmac_vap->multi_user_idx, hmac_vap->device_id);
     return ret;
@@ -3429,6 +3431,7 @@ osal_s32 hmac_config_del_vap_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
         return OAL_ERR_CODE_PTR_NULL;
     }
 
+    frw_util_notifier_notify(WLAN_UTIL_NOTIFIER_EVENT_DEL_VAP_BEFORE, hmac_vap);
     del_vap_param = (hmac_cfg_del_vap_param_stru *)msg->data;
     ret = hmac_config_del_vap_sync_device(hmac_vap, msg, del_vap_param);
     if (ret != OAL_SUCC) {
@@ -3629,6 +3632,14 @@ static osal_u32 hmac_config_start_vap_proc(hmac_vap_stru *hmac_vap,
 #ifdef _PRE_WLAN_FEATURE_P2P
             }
 #endif
+#ifdef _PRE_WLAN_FEATURE_STA_CHANNEL_SCORING
+        if (is_legacy_sta(hmac_vap)) {
+            ret = hmac_init_channel_scoring_record();
+            if (ret != OAL_SUCC) {
+                return ret;
+            }
+        }
+#endif
     } else {
         oam_warning_log2(0, OAM_SF_CFG, "vap_id[%d] {hmac_config_start_vap_proc::Do not surport other mode[%d].}",
             hmac_vap->vap_id, hmac_vap->vap_mode);
@@ -3778,6 +3789,11 @@ static osal_u32 hmac_config_down_vap_proc(hmac_vap_stru *hmac_vap,
             oam_error_log1(0, OAM_SF_CFG, "vap_id[%d]hmac_config_down_vap_proc:mib info is NULL", hmac_vap->vap_id);
         }
         oam_info_log0(0, OAM_SF_CFG, "{hmac_config_down_vap_proc:sta protocol cfg clear}");
+#ifdef _PRE_WLAN_FEATURE_STA_CHANNEL_SCORING
+        if (is_legacy_sta(hmac_vap)) {
+            hmac_deinit_channel_scoring_record();
+        }
+#endif
     } else if (hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_AP) {
 #ifdef _PRE_WLAN_FEATURE_DFS
         /* 取消 CAC 定时器 并且恢复硬件发送 */
@@ -3878,8 +3894,8 @@ OSAL_STATIC osal_s32 hmac_vap_config_sprintf_wpa_info(hmac_vap_stru *hmac_vap, o
     osal_u32 string_len, osal_char *wpa)
 {
     osal_u32                   group_suit;
-    osal_u32                   pair_suites[2] = {0};
-    osal_u32                   akm_suites[2] = {0};
+    osal_u32                   pair_suites[WLAN_PAIRWISE_CIPHER_SUITES] = {0};
+    osal_u32                   akm_suites[WLAN_AUTHENTICATION_SUITES] = {0};
     osal_s32                   string_tmp_len;
 
     if (strcmp(wpa, "WPA") == 0) {
@@ -4200,7 +4216,6 @@ osal_u32  hmac_config_sta_vap_info_syn_etc(hmac_vap_stru *hmac_vap)
 
 osal_s32 hmac_config_del_vap_success(hmac_vap_stru *hmac_vap, frw_msg *msg)
 {
-    mac_chip_stru    *chip;
     hmac_device_stru  *hmac_device;
     osal_u8            vap_num;
     unref_param(msg);
@@ -4216,13 +4231,7 @@ osal_s32 hmac_config_del_vap_success(hmac_vap_stru *hmac_vap, frw_msg *msg)
         return OAL_ERR_CODE_PTR_NULL;
     }
 
-    chip = hmac_res_get_mac_chip(hmac_device->chip_id);
-    if (chip == OSAL_NULL) {
-        oam_error_log1(0, OAM_SF_ANY, "hmac_config_del_vap_success :: chip id[%d] NULL", hmac_device->chip_id);
-        return OAL_FAIL;
-    }
-
-    vap_num = (osal_u8)hmac_get_chip_vap_num(chip);
+    vap_num = (osal_u8)hmac_get_device_vap_num();
     /* chip下的所有device的业务vap个数为0,才能给device下电 */
     if (vap_num == 0) {
 #ifdef _PRE_WLAN_FEATURE_P2P

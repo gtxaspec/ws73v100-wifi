@@ -38,7 +38,7 @@ osal_void hal_set_bf_rate(osal_u8 rate)
     osal_u32 tx_data_rate;
     tx_data_rate = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x58);
 
-    ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits._LPwqW6Li_wS6Cw_GLW_ = rate;
+    ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits.xLPwqW6Li_wS6Cw_GLW_ = rate;
 
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x58, tx_data_rate);
 }
@@ -58,26 +58,26 @@ osal_void hh503_set_txbf_he_buff_addr(osal_u32 addr, osal_u16 buffer_len)
     /* vap0 */
     addr &= HH503_MAC_ADDR_MASK;
     vap0_addr.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x5C);
-    vap0_addr.bits._6NgwqGuywQWwSGL_BPwjdNNwGFF__ = addr;
+    vap0_addr.bits.x6NgwqGuywQWwSGL_BPwjdNNwGFF__ = addr;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x5C, vap0_addr.u32);
     sounding_ctrl5.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x4C);
-    sounding_ctrl5.bits._6NgwLPjNwQWwjdNNywoWh_ = buffer_len;
+    sounding_ctrl5.bits.x6NgwLPjNwQWwjdNNywoWh_ = buffer_len;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x4C, sounding_ctrl5.u32);
     /* vap1 */
     addr += (osal_u32)buffer_len;
     addr &= HH503_MAC_ADDR_MASK;
     vap1_addr.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x60);
-    vap1_addr.bits._Ct2OPzGrOAmOIzRwl8OySttOz44w_ = addr;
+    vap1_addr.bits.xCt2OPzGrOAmOIzRwl8OySttOz44w_ = addr;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x60, vap1_addr.u32);
     sounding_ctrl5.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x4C);
-    sounding_ctrl5.bits._Ct2OR8ytOAmOySttrOxmo_ = buffer_len;
+    sounding_ctrl5.bits.xCt2OR8ytOAmOySttrOxmo_ = buffer_len;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x4C, sounding_ctrl5.u32);
     /* vap2 */
     addr += (osal_u32)buffer_len;
     addr &= HH503_MAC_ADDR_MASK;
     vap2_mode_set1.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x11C);
-    vap2_mode_set1.bits._6NgwqGuVwQWwSGL_BPwjdNNwGFF__ = addr;
-    vap2_mode_set1.bits._6NgwLPjNwQWwjdNNVwoWh_ = buffer_len;
+    vap2_mode_set1.bits.x6NgwqGuVwQWwSGL_BPwjdNNwGFF__ = addr;
+    vap2_mode_set1.bits.x6NgwLPjNwQWwjdNNVwoWh_ = buffer_len;
     hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x11C, vap2_mode_set1.u32);
 }
 
@@ -89,7 +89,7 @@ osal_void hh503_set_bfee_sounding_en(osal_u8 bfee_enable)
     u_pa_control2 pa_ctrl2;
 
     pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-    pa_ctrl2.bits._Ct2OAmOsvSo4lo2Omo_ = bfee_enable; /* HE BFEE sounding使能 */
+    pa_ctrl2.bits.xCt2OAmOsvSo4lo2Omo_ = bfee_enable; /* HE BFEE sounding使能 */
 
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
 }
@@ -116,13 +116,13 @@ osal_void hh503_set_bfee_grouping_codebook(osal_u8 codebook, osal_u8 min_group)
     u_sounding_ctrl2 sounding_ctrl2;
 
     sounding_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x44);
-    sounding_ctrl1.bits._6NgwQWwCidhFBhgwuG_GSwFBNNwWh_ = 0;   /* 表示该codebook由NDPA决定，而非beamformee自身决定 */
+    sounding_ctrl1.bits.x6NgwQWwCidhFBhgwuG_GSwFBNNwWh_ = 0;   /* 表示该codebook由NDPA决定，而非beamformee自身决定 */
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x44, sounding_ctrl1.u32);
 
     /* he 模式下 */
     sounding_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x48);
-    sounding_ctrl2.bits._6NgwhihwLjwCidhFBhgw_uLw6iFWjiiK_ = codebook;
-    sounding_ctrl2.bits._Ct2OovoORyOsvSo4lo2OwGROo2_ = min_group; /* 0x0 */
+    sounding_ctrl2.bits.x6NgwhihwLjwCidhFBhgw_uLw6iFWjiiK_ = codebook;
+    sounding_ctrl2.bits.xCt2OovoORyOsvSo4lo2OwGROo2_ = min_group; /* 0x0 */
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x48, sounding_ctrl2.u32);
 }
 

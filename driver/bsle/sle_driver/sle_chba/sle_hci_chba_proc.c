@@ -6,7 +6,7 @@
 #include "oal_schedule.h"
 
 static hci_link_info_t g_hci_link_info[SLE_MAX_TCID_NUMS];
-void (*g_hci_send_msg_func)(uint8_t *, uint16_t) = NULL;
+int (*g_hci_send_msg_func)(uint8_t *, uint16_t) = NULL;
 int (*g_hci_chba_recv_func)(uint8_t *, uint16_t) = NULL;
 
 void hci_add_logic_link_info(sle_link_info_t link_info)
@@ -36,7 +36,7 @@ void hci_kernel_init(void)
         0, sizeof(hci_link_info_t) * SLE_MAX_TCID_NUMS);
 }
 
-void sle_hci_register_send_hcc_interface(void (*send)(uint8_t *, uint16_t))
+void sle_hci_register_send_hcc_interface(int (*send)(uint8_t *, uint16_t))
 {
     g_hci_send_msg_func = send;
 }

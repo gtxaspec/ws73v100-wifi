@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) CompanyNameMagicTag 2015-2023. All rights reserved.
  * 文 件 名   : hmac_device.c
  * 生成日期   : 2015年1月31日
@@ -112,15 +112,12 @@ osal_s32 hmac_config_reset_mac_phy(hmac_vap_stru *hmac_vap, frw_msg *msg)
  输入参数  : 无
  输出参数  : 无
 *****************************************************************************/
-OAL_STATIC osal_u32 hmac_device_exit_etc(mac_board_stru *board, mac_chip_stru *chip,
-    hmac_device_stru *hmac_device)
+osal_u32 hmac_device_exit_etc(hmac_device_stru *hmac_device)
 {
     if (hmac_device == OAL_PTR_NULL) {
         oam_error_log0(0, OAM_SF_ANY, "{hmac_device_exit_etc::hmac_device null.}");
         return OAL_ERR_CODE_PTR_NULL;
     }
-    unref_param(board);
-    unref_param(chip);
 
     /* 扫描模块去初始化 */
     hmac_scan_exit_etc(hmac_device);
@@ -201,90 +198,6 @@ OAL_STATIC osal_u32 hmac_device_exit_etc_handle(hmac_device_stru *hmac_device)
     }
     /* 特性退出 */
     hmac_device_feature_exit(hmac_device);
-
-    return OAL_SUCC;
-}
-
-/*****************************************************************************
- 函 数 名  : hmac_chip_exit
- 输入参数  : 无
- 输出参数  : 无
-*****************************************************************************/
-OAL_STATIC osal_u32  hmac_chip_exit(mac_board_stru *board, mac_chip_stru *pst_chip)
-{
-    hmac_device_stru  *hmac_device;
-    osal_u32         ul_ret;
-    osal_u8          device;
-
-    if (osal_unlikely(pst_chip == OAL_PTR_NULL || board == OAL_PTR_NULL)) {
-        oam_error_log0(0, OAM_SF_ANY, "{hmac_chip_exit::param null.}");
-        return OAL_ERR_CODE_PTR_NULL;
-    }
-
-    for (device = 0; device < pst_chip->device_nums; device++) {
-        hmac_device = hmac_res_get_mac_dev_etc(pst_chip->device_id[device]);
-
-        /* 待挪动位置 释放资源 */
-        hmac_res_free_mac_dev_etc(pst_chip->device_id[device]);
-
-        ul_ret = hmac_device_exit_etc(board, pst_chip, hmac_device);
-        if (ul_ret != OAL_SUCC) {
-            oam_warning_log1(0, OAM_SF_ANY, "{hmac_chip_exit::hmac_device_exit_etc failed[%d].}", ul_ret);
-            return ul_ret;
-        }
-    }
-
-    ul_ret = mac_chip_exit_etc(board, pst_chip);
-    if (ul_ret != OAL_SUCC) {
-        oam_warning_log1(0, OAM_SF_ANY, "{hmac_chip_exit::mac_chip_exit_etc failed[%d].}", ul_ret);
-        return ul_ret;
-    }
-
-    return OAL_SUCC;
-}
-
-/*****************************************************************************
- 函 数 名  : hmac_board_exit_etc
- 功能描述  : 释放全局变量包含的结构体
- 输入参数  : board对象指针
- 输出参数  : 无
- 返 回 值  : 成功或失败
-*****************************************************************************/
-osal_u32  hmac_board_exit_etc(mac_board_stru *board)
-{
-    osal_u8        chip_idx;
-    osal_u32       ul_ret;
-    osal_u8        chip_id_bitmap;
-
-    if (osal_unlikely(board == OAL_PTR_NULL)) {
-        oam_error_log0(0, OAM_SF_ANY, "{hmac_board_exit_etc::board null.}");
-        return OAL_ERR_CODE_PTR_NULL;
-    }
-
-    chip_id_bitmap = board->chip_id_bitmap;
-    while (chip_id_bitmap != 0) {
-        /* 获取最右边一位为1的位数，此值即为chip的数组下标 */
-        chip_idx = oal_bit_find_first_bit_one_byte(chip_id_bitmap);
-        if (osal_unlikely(chip_idx >= WLAN_CHIP_MAX_NUM_PER_BOARD)) {
-            oam_error_log2(0, OAM_SF_ANY, "{hmac_board_exit_etc::invalid chip_idx[%d] chip_id_bitmap=%d.}",
-                           chip_idx, chip_id_bitmap);
-            return OAL_ERR_CODE_ARRAY_OVERFLOW;
-        }
-
-        ul_ret = hmac_chip_exit(board, &(board->chip[chip_idx]));
-        if (ul_ret != OAL_SUCC) {
-            oam_warning_log1(0, OAM_SF_ANY, "{hmac_board_exit_etc::mac_chip_exit_etc failed[%d].}", ul_ret);
-            return ul_ret;
-        }
-
-        /* 清除对应的bitmap位 */
-        oal_bit_clear_bit_one_byte(&chip_id_bitmap, chip_idx);
-        /* 清除对应的bitmap位 */
-        oal_bit_clear_bit_one_byte(&board->chip_id_bitmap, chip_idx);
-    }
-
-    /* 公共部分的初始化 */
-    mac_board_exit_etc(board);
 
     return OAL_SUCC;
 }
@@ -710,7 +623,7 @@ osal_void hmac_late_resume(struct early_suspend *early_sup)
  输入参数  : 无
  输出参数  : 无
 *****************************************************************************/
-OSAL_STATIC osal_u32  hmac_device_init_etc(osal_u8 *device_id, mac_chip_stru *pst_chip)
+osal_u32 hmac_device_init_etc(osal_void)
 {
     osal_u8            dev_id;
     hmac_device_stru     *hmac_device = OAL_PTR_NULL;
@@ -735,10 +648,9 @@ OSAL_STATIC osal_u32  hmac_device_init_etc(osal_u8 *device_id, mac_chip_stru *ps
         return OAL_ERR_CODE_PTR_NULL;
     }
 
-    ul_ret = mac_device_init_etc(hmac_device, pst_chip->chip_ver, pst_chip->chip_id, dev_id);
+    ul_ret = mac_device_init_etc(hmac_device, dev_id);
     if (ul_ret != OAL_SUCC) {
-        oam_error_log2(0, OAM_SF_ANY, "{hmac_device_init_etc::mac_device_init_etc failed[%d], chip_ver[0x%x].}",
-            ul_ret, pst_chip->chip_ver);
+        oam_error_log1(0, OAM_SF_ANY, "{hmac_device_init_etc::mac_device_init_etc failed[%d]}", ul_ret);
 
         mac_res_free_dev_etc(dev_id);
         return ul_ret;
@@ -755,9 +667,6 @@ OSAL_STATIC osal_u32  hmac_device_init_etc(osal_u8 *device_id, mac_chip_stru *ps
         hmac_device->ap_channel_list[loop].ch_type      = MAC_CH_TYPE_NONE;
     }
 #endif
-
-    /* 出参赋值，CHIP中需要保存该device id */
-    *device_id = dev_id;
 
     /* 配置vap初始化 */
     ul_ret = hmac_cfg_vap_init(hmac_device);
@@ -809,101 +718,7 @@ OAL_STATIC osal_u32 hmac_device_init_hmac_device(osal_u8 dev_id)
 
     return OAL_CONTINUE;
 }
-/*****************************************************************************
- 函 数 名  : hmac_chip_init
- 功能描述  : chip对象初始化函数
- 输入参数  : chip对象指针、chip id
- 输出参数  : 无
- 返 回 值  : 成功或失败原因
- 调用函数  : mac_device_init_etc
-*****************************************************************************/
-OAL_STATIC osal_u32  hmac_chip_init(mac_chip_stru *pst_chip, osal_u8 chip_id)
-{
-    osal_u8  device;
-    osal_u32 ul_ret;
-    osal_u8  device_max;
-#ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
-    osal_u8 *device_radio_cap = OSAL_NULL;
-#endif
-    oam_info_log0(0, OAM_SF_ANY, "{hmac_chip_init::func enter.}");
 
-    pst_chip->chip_id = chip_id;
-
-    /* CHIP调用接口 oal_get_chip_version */
-    pst_chip->chip_ver = oal_chip_get_version_etc();
-
-    /* OAL接口获取支持device个数 */
-    device_max = oal_chip_get_device_num_etc(pst_chip->chip_ver);
-    if (device_max == 0) {
-        oam_error_log0(0, OAM_SF_ANY, "{hmac_chip_init::device max num is zero.}");
-        return OAL_FAIL;
-    }
-
-    if (device_max > WLAN_SERVICE_DEVICE_MAX_NUM_PER_CHIP) {
-        oam_error_log2(0, OAM_SF_ANY, "{hmac_chip_init::device max num is %d,more than %d.}",
-            device_max, WLAN_SERVICE_DEVICE_MAX_NUM_PER_CHIP);
-        return OAL_FAIL;
-    }
-
-    for (device = 0; device < device_max; device++) {
-#ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
-        device_radio_cap = mac_get_device_radio_cap();
-        if (device_radio_cap[device] == MAC_DEVICE_DISABLE) {
-            oam_error_log1(0, OAM_SF_ANY, "{hmac_chip_init::mac device id[%d] disable.}", device);
-            continue;
-        }
-#endif // #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
-        /* hmac device结构初始化 */
-        ul_ret = hmac_device_init_etc(&pst_chip->device_id[device], pst_chip);
-        if (osal_unlikely(ul_ret != OAL_SUCC)) {
-            oam_error_log1(0, OAM_SF_ANY, "{hmac_chip_init::hmac_device_init_etc failed[%d].}", ul_ret);
-            return OAL_FAIL;
-        }
-    }
-
-    mac_chip_init_etc(pst_chip, device_max);
-
-    oam_info_log0(0, OAM_SF_ANY, "{hmac_chip_init::func out.}");
-
-    return OAL_SUCC;
-}
-
-/*****************************************************************************
- 函 数 名  : hmac_board_init_etc
- 输入参数  : 无
- 输出参数  : 无
-*****************************************************************************/
-osal_u32  hmac_board_init_etc(mac_board_stru *board)
-{
-    osal_u8               chip;
-    osal_u32              ul_ret;
-    osal_u32              chip_max_num;
-
-    mac_board_init_etc();
-
-    /* chip支持的最大数由PCIe总线处理提供; */
-#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) \
-    && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-        chip_max_num = oal_bus_get_chip_num_etc();
-#endif
-
-#if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) \
-    && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
-        chip_max_num = 1;
-#endif
-
-    for (chip = 0; chip < chip_max_num; chip++) {
-        ul_ret = hmac_chip_init(&board->chip[chip], chip);
-        if (ul_ret != OAL_SUCC) {
-            oam_warning_log2(0, OAM_SF_ANY,
-                "{hmac_init_event_process_etc::hmac_chip_init failed[%d], chip_id[%d].}", ul_ret, chip);
-            return OAL_FAIL;
-        }
-
-        oal_bit_set_bit_one_byte(&board->chip_id_bitmap, chip);
-    }
-    return OAL_SUCC;
-}
 #ifdef __cplusplus
 #if __cplusplus
 }

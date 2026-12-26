@@ -34,7 +34,6 @@ typedef enum {
 } oal_traffic_type_enum;
 typedef osal_u8 oal_traffic_type_enum_uint8;
 
-typedef osal_u32 oal_err_code_enum_uint32;
 typedef enum {
     OAL_CB_CONTINUE = 0,
     OAL_CB_RETURN = 1,

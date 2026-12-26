@@ -31,6 +31,90 @@ extern "C" {
 
 osal_u32 g_wal_service_control = 0x5; /* 32位全局变量控制32种业务场景, 默认开启低第1位和第3位, 值为5 */
 
+#if defined(_PRE_WLAN_SUPPORT_CCPRIV_CMD) || defined(_PRE_WLAN_WIRELESS_EXT)
+/*****************************************************************************
+  协议模式字符串定义
+*****************************************************************************/
+OAL_CONST wal_ioctl_mode_map_stru g_ast_mode_map_etc[] = {
+    /* legacy */
+    {"11a",                 WLAN_LEGACY_11A_MODE,       WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
+    {"11b",                 WLAN_LEGACY_11B_MODE,       WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
+    {"11bg",                WLAN_MIXED_ONE_11G_MODE,    WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
+
+    {"11g2g5",              WLAN_MIXED_TWO_11G_MODE,    WLAN_BAND_2G,   WLAN_BAND_WIDTH_5M},
+    {"11g2g10",             WLAN_MIXED_TWO_11G_MODE,    WLAN_BAND_2G,   WLAN_BAND_WIDTH_10M},
+    {"11g2g20",             WLAN_MIXED_TWO_11G_MODE,    WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
+
+    {"11g5g40plus",         WLAN_MIXED_TWO_11G_MODE,    WLAN_BAND_5G,   WLAN_BAND_WIDTH_40PLUS},
+    {"11g5g80plusplus",     WLAN_MIXED_TWO_11G_MODE,    WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSPLUS},
+
+    /* 11n */
+    {"11n2g5",              WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_5M},
+    {"11n2g10",             WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_10M},
+    {"11n2g20",             WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
+    {"11n2g40",             WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40M},
+    {"11n2g40plus",         WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40PLUS},
+    {"11n2g40minus",        WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40MINUS},
+
+    {"11n5g5",              WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_5M},
+    {"11n5g10",             WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_10M},
+    {"11n5g20",             WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
+    {"11n5g40",             WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40M},
+    {"11n5g40plus",         WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40PLUS},
+    {"11n5g40minus",        WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40MINUS},
+    {"11n5g80plusplus",     WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSPLUS},
+    {"11n5g80plusminus",    WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSMINUS},
+    {"11n5g80minusplus",    WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSPLUS},
+    {"11n5g80minusminus",   WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSMINUS},
+
+    /* 11ac */
+    {"11ac5",               WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_5M},
+    {"11ac10",              WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_10M},
+    {"11ac20",              WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
+    {"11ac40",              WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_40M},
+    {"11ac40plus",          WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_40PLUS},
+    {"11ac40minus",         WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_40MINUS},
+    {"11ac80",              WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_80M},
+    {"11ac80plusplus",      WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSPLUS},
+    {"11ac80plusminus",     WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSMINUS},
+    {"11ac80minusplus",     WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSPLUS},
+    {"11ac80minusminus",    WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSMINUS},
+
+    /* 协议上不支持11ac 2.4G */
+    {"11ac2g5",             WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_5M},
+    {"11ac2g10",            WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_10M},
+    {"11ac2g20",            WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
+    {"11ac2g40",            WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_40M},
+    {"11ac2g40plus",        WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_40PLUS},
+    {"11ac2g40minus",       WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_40MINUS},
+
+    /* 11n only and 11ac only, 都是20M带宽 */
+    {"11nonly2g",           WLAN_HT_ONLY_MODE,   WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
+    {"11nonly5g",           WLAN_HT_ONLY_MODE,   WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
+    {"11aconly",            WLAN_VHT_ONLY_MODE,  WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
+
+#ifdef _PRE_WLAN_FEATURE_11AX
+    /* 11ax */
+    {"11ax2g20",            WLAN_HE_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
+    {"11ax2g40",            WLAN_HE_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40M},
+    {"11ax2g40plus",        WLAN_HE_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40PLUS},
+    {"11ax2g40minus",       WLAN_HE_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40MINUS},
+
+    {"11ax5g20",            WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
+    {"11ax5g40",            WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40M},
+    {"11ax5g40plus",        WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40PLUS},
+    {"11ax5g40minus",       WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40MINUS},
+    {"11ax5g80",            WLAN_HE_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_80M},
+    {"11ax5g80plusplus",    WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSPLUS},
+    {"11ax5g80plusminus",   WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSMINUS},
+    {"11ax5g80minusplus",   WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSPLUS},
+    {"11ax5g80minusminus",  WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSMINUS},
+#endif
+
+    {OAL_PTR_NULL}
+};
+#endif
+
 /* wal post async msg to hmac without response */
 osal_s32 wal_async_post2hmac_no_rsp(osal_u8 vap_id, osal_u16 msg_id,
     osal_u8 *data, osal_u32 data_len, frw_post_pri_enum_uint8 pri)
@@ -690,6 +774,7 @@ osal_void wal_add_vap_set_cust(hmac_cfg_add_vap_param_stru *add_vap_param)
 }
 #endif
 
+#ifdef _PRE_WLAN_FEATURE_BLACKLIST
 osal_u32 uapi_ccpriv_blacklist_add(oal_net_device_stru *net_dev, osal_s8 *param)
 {
     osal_u32 ret;
@@ -756,6 +841,7 @@ osal_u32 uapi_ccpriv_blacklist_show(oal_net_device_stru *net_dev, osal_s8 *param
 
     return OAL_SUCC;
 }
+#endif
 
 /* tag: 字符头 data: 数据 count: 数据个数 is_hex: 打印格式用16进制 限制: 字符串长度128 */
 static osal_void wal_print_tx_power_ini_common(const osal_char *tag, const osal_u8 *data,
@@ -792,6 +878,8 @@ static osal_void wal_print_tx_power_ini_common(const osal_char *tag, const osal_
     }
     wifi_printf("%s=%s;\r\n", tag, str);
 }
+
+#ifdef _PRE_WLAN_FEATURE_11D
 static osal_void wal_print_tx_power_ini(wlan_cust_rf_fe_power_params rf_power)
 {
     osal_u8 offset = 4;
@@ -849,6 +937,7 @@ osal_void wal_print_nvram_list(osal_void)
     wal_print_tx_power_ini(rf_fe_ini->rf_power);
     return;
 }
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus

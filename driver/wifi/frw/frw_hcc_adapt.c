@@ -9,6 +9,9 @@
 #include "mac_vap_ext.h"
 #include "hmac_vap.h"
 #include "frw_hmac.h"
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#include "soc_osal.h"
+#endif
 #ifndef _PRE_WLAN_FEATURE_CENTRALIZE
 #include "hcc_channel.h"
 #endif
@@ -20,6 +23,7 @@
 #include "hmac_feature_interface.h"
 #endif
 #include "hmac_thruput_test.h"
+#include "soc_customize_wifi.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -43,9 +47,9 @@ osal_void *frw_alloc_hcc_cfg_data(osal_u32 size)
 
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     if (in_interrupt() != 0 || irqs_disabled() != 0 || in_atomic() != 0) {
-        return kzalloc(size_align, GFP_ATOMIC);
+        return osal_kzalloc(size_align, OSAL_GFP_ATOMIC);
     }
-    return kzalloc(size_align, GFP_KERNEL);
+    return osal_kzalloc(size_align, OSAL_GFP_KERNEL);
 #endif
 
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
@@ -140,7 +144,6 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_u32 frw_netbuf_len_align(oal_netbuf_stru *net
         /* tailroom not enough */
         ret = oal_netbuf_expand_head(netbuf, 0, (osal_s32)tail_room_len, OSAL_GFP_KERNEL);
         if (ret != OAL_SUCC) {
-            oal_netbuf_free(netbuf);
             return OAL_FAIL;
         }
     }
@@ -336,6 +339,13 @@ WIFI_HMAC_TCM_TEXT osal_void hmac_config_netbuf_queue_id(oal_netbuf_stru *netbuf
             break;
         case WLAN_UDP_DATA_QUEUE:
             *fc_flag = HCC_FC_NET;       /* 网络层流控 */
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
+            if (hwifi_get_udp_hcc_fc_drop() == OSAL_TRUE) {
+                *fc_flag = HCC_FC_DROP;       /* UDP丢包流控 */
+            }
+#endif
+#endif
             *queue_id = wlan_data_queue_to_hcc(queue_mapping);
             break;
         default:

@@ -27,6 +27,7 @@
 #endif
 
 #include "hmac_config.h"
+#include "hmac_ccpriv.h"
 #include "oal_mem_hcm.h"
 #include "oam_struct.h"
 #include "oam_ext_if.h"
@@ -53,6 +54,7 @@
 #include "hmac_rx_filter.h"
 #include "hmac_psm_ap.h"
 #include "hmac_protection.h"
+#include "hmac_auto_adjust_freq.h"
 #include "hmac_mgmt_bss_comm.h"
 #include "hmac_data_acq.h"
 #include "hmac_rx_filter.h"
@@ -60,7 +62,7 @@
 #include "hmac_feature_dft.h"
 #include "hmac_ampdu_config.h"
 #include "hmac_keep_alive.h"
-#ifdef _PRE_WLAN_DFR_STAT
+#ifdef _PRE_WLAN_FEATURE_DFR
 #include "hmac_dfr.h"
 #endif
 #include "hmac_sme_sta.h"
@@ -100,6 +102,9 @@
 
 #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
 #include "soc_customize_wifi.h"
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#include "soc_lowpower.h"
+#endif
 #include "fe_hal_equipment.h"
 #endif /* #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE */
 #include "fe_rf_customize_power_cali.h"
@@ -187,6 +192,11 @@
 #include "cali_rf_temp_code.h"
 #include "hal_mfg.h"
 #include "hal_rf.h"
+
+#ifdef _PRE_WLAN_INFO_REPORT
+#include "hmac_wlan_info_report.h"
+#endif
+
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
@@ -208,7 +218,6 @@ extern "C" {
 
 #define MAC_CTS_FRAME_LEN 10
 #define MAC_CONTROL_FRAME_LEN 16
-typedef osal_void  (*hmac_set_dscr_func)(osal_s32, osal_u8, hmac_vap_stru*);
 
 /*****************************************************************************
   2 全局变量定义
@@ -229,6 +238,12 @@ static osal_s32 hmac_config_reset_fast_result(hmac_vap_stru *hmac_vap, frw_msg *
 #endif
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
 OAL_STATIC osal_s32 hmac_config_mgmt_report_switch(hmac_vap_stru *hmac_vap, frw_msg *msg);
+#endif
+OSAL_STATIC osal_s32 hmac_config_sta_start_network_cfg(hmac_vap_stru *hmac_vap, const osal_s8 *param);
+OAL_STATIC osal_u8 g_sta_start_network_cfg_enable = OSAL_FALSE;
+OSAL_STATIC osal_s32 hmac_config_sta_get_conn_status_code(hmac_vap_stru *hmac_vap, const osal_s8 *param);
+#if defined(_PRE_WLAN_FEATURE_TEMP_PROTECT) && defined(_PRE_WLAN_FEATURE_TEMP_PROTECT_ACTION)
+osal_void hmac_send_temp_protect_action(osal_s16 ave_temp, osal_u8 state);
 #endif
 
 /*****************************************************************************
@@ -1930,7 +1945,7 @@ OAL_STATIC osal_void hmac_config_get_ap_user_info_printf(hmac_vap_stru *hmac_vap
             hmac_user->user_mac_addr[0], hmac_user->user_mac_addr[1], /* 打印第 0, 1 位mac */
             hmac_user->user_mac_addr[2], hmac_user->user_mac_addr[3]); /* 打印第 2, 3 位mac */
 
-        wifi_printf("hmac_config_get_sta_list_etc,STA:%02X:%02X:%02X:%02X:XX:XX\n",
+        oam_info_log4(0, OAM_SF_CFG, "hmac_config_get_sta_list_etc,STA:%02X:%02X:%02X:%02X:XX:XX",
             hmac_user->user_mac_addr[0], hmac_user->user_mac_addr[1], /* 打印第 0, 1 位mac */
             hmac_user->user_mac_addr[2], hmac_user->user_mac_addr[3]); /* 打印第 2, 3 位mac */
 
@@ -2046,14 +2061,14 @@ OAL_STATIC osal_u32 hmac_config_connect_check_bss_dscr_channel(mac_bss_dscr_stru
 
     /* 检查定制化5g开关是否使能 */
     if ((hmac_device_check_5g_enable(hmac_vap->device_id) == OAL_FALSE) && (frame_channel > MAX_CHANNEL_NUM_FREQ_2G)) {
-        oam_warning_log2(0, OAM_SF_CFG, "{hmac_config_connect_check_bss_dscr_channel not support 5G, vap[%d] chan[%d]}",
+        oam_notice_log2(0, OAM_SF_CFG, "{hmac_config_connect_check_bss_dscr_channel not support 5G, vap[%d] chan[%d]}",
             hmac_vap->vap_id, frame_channel);
         return OAL_FAIL;
     }
 
     /* 帧中信道不合法, 可能是wpa supplicant 从linux内核获取的bss 和 驱动链表中保存的bss 都未老化 */
     if (hmac_is_channel_num_valid_etc(mac_get_band_by_channel_num(frame_channel), frame_channel) != OAL_SUCC) {
-        oam_warning_log2(0, OAM_SF_CFG, "{hmac_config_connect_check_bss_dscr_channel vap[%d] channel[%d] invalid.}",
+        oam_notice_log2(0, OAM_SF_CFG, "{hmac_config_connect_check_bss_dscr_channel vap[%d] channel[%d] invalid.}",
             hmac_vap->vap_id, frame_channel);
         wifi_printf("{hmac_config_connect_check_bss_dscr_channel vap[%d] channel[%d] invalid.}\r\n",
             hmac_vap->vap_id, frame_channel);
@@ -2079,7 +2094,7 @@ OAL_STATIC osal_u32 hmac_config_connect_check_bss_dscr(mac_bss_dscr_stru *bss_ds
     }
 
     if (osal_memcmp(connect_param->ssid, bss_dscr->ac_ssid, (osal_s32)connect_param->ssid_len) != 0) {
-        oam_warning_log1(0, OAM_SF_CFG, "{vap[%d] hmac_config_connect_check_bss_dscr ssid not same}", hmac_vap->vap_id);
+        oam_notice_log1(0, OAM_SF_CFG, "{vap[%d] hmac_config_connect_check_bss_dscr ssid not same}", hmac_vap->vap_id);
         return OAL_FAIL;
     }
 
@@ -2692,6 +2707,22 @@ OAL_STATIC osal_s32 hmac_config_offline_cali_finish(hmac_vap_stru *hmac_vap, frw
 }
 
 #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+OAL_STATIC osal_void hmac_cpu_freq_level_init(osal_void)
+{
+    osal_u32 ret;
+    osal_u8 cfg_cpu_freq;
+
+    cfg_cpu_freq = hwifi_get_cpu_freq_level();
+    if (cfg_cpu_freq > FREQ_HIGHEST) {
+        return;
+    }
+
+    ret = pm_crg_svc_vote(0, cfg_cpu_freq); // 0: CRG sid of WiFi
+    oam_warning_log1(0, OAM_SF_ANY, "{hmac_cpu_freq_level_init: ret[%u]}", ret);
+}
+#endif
+
 /*****************************************************************************
 功能描述  : RF定制化
 输入参数  : hmac_vap_stru *mac_vap
@@ -2757,6 +2788,11 @@ OAL_STATIC osal_s32 hmac_config_set_cus_dts_cali(hmac_vap_stru *hmac_vap, frw_ms
     rf_temp_code_create_config_timer(hal_device);
     init_flag = OSAL_FALSE;
 #endif
+
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    hmac_cpu_freq_level_init();
+#endif
+
     current_timestamp = (osal_u32)osal_get_time_stamp_ms();
     run_time = osal_get_runtime(start_timestamp, current_timestamp);
     wifi_printf("vap_id[%d] {hmac_config_set_cus_dts_cali::cali time[%u]ms ret[%u]}", hmac_vap->vap_id, run_time, ret);
@@ -2828,88 +2864,133 @@ OAL_STATIC osal_s32 hmac_config_set_rssi(hmac_vap_stru *hmac_vap, frw_msg *msg)
 }
 #endif /* #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE */
 
+OAL_STATIC osal_s32 hmac_config_get_retry_ratio(hmac_vap_stru *hmac_vap, const osal_s8 *param)
+{
+    retry_ratio_report_stru retry_ratio_stat = {0};
+    frw_msg msg = {0};
+    unref_param(param);
+
+    msg.rsp = (osal_u8 *)&retry_ratio_stat;
+    msg.rsp_buf_len = (osal_u16)sizeof(retry_ratio_report_stru);
+    if (frw_send_msg_to_device(hmac_vap->vap_id, WLAN_MSG_H2D_C_CFG_GET_RETRY_RATIO, &msg, OSAL_TRUE) != OAL_SUCC) {
+        oam_warning_log0(0, OAM_SF_ANY, "{hmac_config_get_retry_ratio::frw_send_msg_to_device::failed}");
+        return OAL_FAIL;
+    }
+
+    if (retry_ratio_stat.tot_mpdu_num == 0) {
+        wifi_printf_always("tot_mpdu_num[0], retry_mpdu_num[0], retry_ratio[0]\r\n");
+    } else {
+        wifi_printf_always("tot_mpdu_num[%d], retry_mpdu_num[%d], retry_ratio[%d]\r\n",
+            retry_ratio_stat.tot_mpdu_num, retry_ratio_stat.tot_retry_mpdu_num,
+            retry_ratio_stat.tot_retry_mpdu_num * 100 / retry_ratio_stat.tot_mpdu_num); /* 100:百分比 */
+    }
+
+    return OAL_SUCC;
+}
+
 osal_void hmac_cfg_init(osal_void)
 {
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CFG_CFG80211_MGMT_TX_STATUS, hmac_mgmt_tx_event_status_etc);
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CFG_SYNC_PSM_STATUS, hmac_config_sta_psm_status_sync);
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CFG_DEL_VAP_SUCCESS, hmac_config_del_vap_success);
+    static const msg_hook_array_stru msg_hook_array[] = {
+        {WLAN_MSG_D2H_C_CFG_CFG80211_MGMT_TX_STATUS, hmac_mgmt_tx_event_status_etc},
+        {WLAN_MSG_D2H_C_CFG_SYNC_PSM_STATUS, hmac_config_sta_psm_status_sync},
+        {WLAN_MSG_D2H_C_CFG_DEL_VAP_SUCCESS, hmac_config_del_vap_success},
 #ifdef _PRE_WLAN_ONLINE_CALI
-    frw_msg_hook_register(WLAN_MSG_D2H_TX_COMPLETE_ONLINE_RF_CALI, online_cali_tx_complete_dyn_process);
+        {WLAN_MSG_D2H_TX_COMPLETE_ONLINE_RF_CALI, online_cali_tx_complete_dyn_process},
 #endif
 #ifdef _PRE_WLAN_CFGID_DEBUG
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_KEEPALIVE_MODE, hmac_config_set_keepalive_mode);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_AP_USER_AGING_TIME, hmac_config_set_ap_user_aging_time);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_COMMON_DEBUG, hmac_config_common_debug);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_BEACON_CHAIN_SWITCH, hmac_config_beacon_chain_switch);
+        {WLAN_MSG_W2H_C_CFG_SET_KEEPALIVE_MODE, hmac_config_set_keepalive_mode},
+        {WLAN_MSG_W2H_C_CFG_SET_AP_USER_AGING_TIME, hmac_config_set_ap_user_aging_time},
+        {WLAN_MSG_W2H_C_CFG_COMMON_DEBUG, hmac_config_common_debug},
+        {WLAN_MSG_W2H_C_CFG_BEACON_CHAIN_SWITCH, hmac_config_beacon_chain_switch},
 #endif
 #if defined (_PRE_WLAN_FEATURE_P2P) && defined (_PRE_WLAN_CFGID_DEBUG)
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_P2P_SET_MODE, hmac_set_p2p_common_info);
+        {WLAN_MSG_W2H_C_CFG_P2P_SET_MODE, hmac_set_p2p_common_info},
 #endif
 #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_CUS_RF, hmac_config_set_cus_rf);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_CUS_DTS_CALI, hmac_config_set_cus_dts_cali);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SET_RF_FE_RX_INSERT_LOSS, hmac_config_set_rx_insert_loss);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_GET_RF_FE_RX_INSERT_LOSS, hmac_config_get_rx_insert_loss);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SET_RF_FE_POWER, hmac_config_set_power);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SET_RF_FE_POWER_CALI, hmac_config_set_power_cali);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SET_RF_FE_RSSI, hmac_config_set_rssi);
+        {WLAN_MSG_W2H_C_CFG_SET_CUS_RF, hmac_config_set_cus_rf},
+        {WLAN_MSG_W2H_C_CFG_SET_CUS_DTS_CALI, hmac_config_set_cus_dts_cali},
+        {WLAN_MSG_W2H_CFG_SET_RF_FE_RX_INSERT_LOSS, hmac_config_set_rx_insert_loss},
+        {WLAN_MSG_W2H_CFG_GET_RF_FE_RX_INSERT_LOSS, hmac_config_get_rx_insert_loss},
+        {WLAN_MSG_W2H_CFG_SET_RF_FE_POWER, hmac_config_set_power},
+        {WLAN_MSG_W2H_CFG_SET_RF_FE_POWER_CALI, hmac_config_set_power_cali},
+        {WLAN_MSG_W2H_CFG_SET_RF_FE_RSSI, hmac_config_set_rssi},
 #endif /* #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE */
-
 #ifdef _PRE_WLAN_DFR_STAT
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CFG_DFR, hmac_get_dfr_info);
+        {WLAN_MSG_D2H_C_CFG_DFR, hmac_get_dfr_info},
 #endif
-
 #ifdef _PRE_WLAN_FEATURE_DFS
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_COUNTRY_FOR_DFS, hmac_config_set_country_for_dfs);
+        {WLAN_MSG_W2H_C_CFG_COUNTRY_FOR_DFS, hmac_config_set_country_for_dfs},
 #endif
-
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_QUERY_RSSI, hmac_config_query_rssi);
+        {WLAN_MSG_W2H_C_CFG_QUERY_RSSI, hmac_config_query_rssi},
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_QUERY_STATUS, hmac_config_query_status);
+        {WLAN_MSG_W2H_C_CFG_QUERY_STATUS, hmac_config_query_status},
 #endif
-
 #if defined(_PRE_WLAN_FEATURE_M2S) && defined(_PRE_WLAN_CFGID_DEBUG)
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_M2S_SWITCH, hmac_config_set_m2s_switch);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_M2S_MSS, hmac_config_set_m2s_switch_mss);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_M2S_BLACKLIST, hmac_config_set_m2s_switch_blacklist);
+        {WLAN_MSG_W2H_C_CFG_SET_M2S_SWITCH, hmac_config_set_m2s_switch},
+        {WLAN_MSG_W2H_C_CFG_SET_M2S_MSS, hmac_config_set_m2s_switch_mss},
+        {WLAN_MSG_W2H_C_CFG_SET_M2S_BLACKLIST, hmac_config_set_m2s_switch_blacklist},
 #endif
-
 #ifdef _PRE_WLAN_DFT_STAT
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_QUERY_ANI, hmac_config_query_ani);
+        {WLAN_MSG_W2H_C_CFG_QUERY_ANI, hmac_config_query_ani},
+        {WLAN_MSG_W2H_C_CFG_MAC_DUMP, hmac_config_dump_mac},
+        {WLAN_MSG_W2H_C_CFG_PHY_DUMP, hmac_config_dump_phy},
+        {WLAN_MSG_W2H_C_CFG_STATS_DUMP, hmac_config_dump_stats},
 #endif
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SEND_CUSTOM_PKT, hmac_config_send_custom_pkt);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_BACKOFF_DELAY, hmac_config_set_backoff_delay);
+        {WLAN_MSG_W2H_C_CFG_SEND_CUSTOM_PKT, hmac_config_send_custom_pkt},
+        {WLAN_MSG_W2H_C_CFG_SET_BACKOFF_DELAY, hmac_config_set_backoff_delay},
 
-#if defined(_PRE_WLAN_FEATURE_ALWAYS_TX) || defined(_PRE_WLAN_SUPPORT_CCPRIV_CMD)
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_REG_WRITE, hmac_config_reg_write);
+#if defined(_PRE_WLAN_FEATURE_ALWAYS_TX) || defined(_PRE_WLAN_CFGID_DEBUG)
+        {WLAN_MSG_W2H_C_CFG_REG_WRITE, hmac_config_reg_write},
 #endif
 #ifdef _PRE_WLAN_FEATURE_ALWAYS_TX
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_ALWAYS_TX, hmac_config_set_always_tx);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_ALWAYS_RX, hmac_config_set_always_rx);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_GET_RX_PPDU_INFO, hmac_config_get_rx_ppdu_info);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_GET_FAST_RESULT, hmac_config_get_fast_result);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_RESET_FAST_RESULT, hmac_config_reset_fast_result);
+        {WLAN_MSG_W2H_C_CFG_SET_ALWAYS_TX, hmac_config_set_always_tx},
+        {WLAN_MSG_W2H_C_CFG_SET_ALWAYS_RX, hmac_config_set_always_rx},
+        {WLAN_MSG_W2H_CFG_GET_RX_PPDU_INFO, hmac_config_get_rx_ppdu_info},
+        {WLAN_MSG_W2H_C_CFG_GET_FAST_RESULT, hmac_config_get_fast_result},
+        {WLAN_MSG_W2H_C_CFG_RESET_FAST_RESULT, hmac_config_reset_fast_result},
 #endif
 #ifdef _PRE_WLAN_FEATURE_PNO_SCAN
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_CFG80211_STOP_SCHED_SCAN, hmac_config_stop_sched_scan);
+        {WLAN_MSG_W2H_C_CFG_CFG80211_STOP_SCHED_SCAN, hmac_config_stop_sched_scan},
 #endif
 #ifdef _PRE_WIFI_DEBUG
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_SET_TX_DATA_TYPE_DEBUG, hmac_config_set_tx_data_type_debug);
+        {WLAN_MSG_W2H_C_CFG_SET_TX_DATA_TYPE_DEBUG, hmac_config_set_tx_data_type_debug},
 #endif
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_MAC_DUMP, hmac_config_dump_mac);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_PHY_DUMP, hmac_config_dump_phy);
-    frw_msg_hook_register(WLAN_MSG_W2H_C_CFG_STATS_DUMP, hmac_config_dump_stats);
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_MGMT_FRAME_REPORT, hmac_config_mgmt_report_switch);
+        {WLAN_MSG_W2H_CFG_MGMT_FRAME_REPORT, hmac_config_mgmt_report_switch},
 #endif
-
-    frw_msg_hook_register(WLAN_MSG_D2H_OFFLINE_CALI_FINISH, hmac_config_offline_cali_finish);
+        {WLAN_MSG_D2H_OFFLINE_CALI_FINISH, hmac_config_offline_cali_finish},
 #ifdef _PRE_WLAN_FEATURE_DAQ
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CFG_COMPLETE_PHY_EVENT_RPT, hmac_complete_phy_event_rpt);
+        {WLAN_MSG_D2H_C_CFG_COMPLETE_PHY_EVENT_RPT, hmac_complete_phy_event_rpt},
 #endif
 #ifdef _PRE_WLAN_WIRELESS_EXT
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_IWLIST_SCAN, hmac_config_start_iwlist_scan);
+        {WLAN_MSG_W2H_CFG_IWLIST_SCAN, hmac_config_start_iwlist_scan},
 #endif
+#ifdef _PRE_WLAN_INFO_REPORT
+        {WLAN_MSG_W2H_C_CFG_WLAN_INFO_REPORT, hmac_wlan_info_report_proc},
+#endif
+    };
+
+    frw_msg_hook_register_array(msg_hook_array, osal_array_size(msg_hook_array));
+#if defined(_PRE_WLAN_FEATURE_TEMP_PROTECT) && defined(_PRE_WLAN_FEATURE_TEMP_PROTECT_ACTION)
+    hmac_alg_register_temp_protect_notify_func(hmac_send_temp_protect_action);
+#endif
+}
+
+osal_void hmac_cfg_ccpriv_init(osal_void)
+{
+    /* 新增start_network_cfg 命令与 sta_rcv_probe_req功能相同，向下兼容，对外不体现sta_rcv_probe_req */
+    hmac_ccpriv_register((const osal_s8 *)"start_network_cfg", hmac_config_sta_start_network_cfg);
+    hmac_ccpriv_register((const osal_s8 *)"sta_rcv_probe_req", hmac_config_sta_start_network_cfg);
+    hmac_ccpriv_register((const osal_s8 *)"get_status_code", hmac_config_sta_get_conn_status_code);
+    hmac_ccpriv_register((const osal_s8 *)"get_retry_ratio", hmac_config_get_retry_ratio);
+}
+
+osal_void hmac_cfg_ccpriv_exit(osal_void)
+{
+    hmac_ccpriv_unregister((const osal_s8 *)"start_network_cfg");
+    hmac_ccpriv_unregister((const osal_s8 *)"sta_rcv_probe_req");
+    hmac_ccpriv_unregister((const osal_s8 *)"get_status_code");
+    hmac_ccpriv_unregister((const osal_s8 *)"get_retry_ratio");
 }
 
 #ifdef _PRE_WLAN_FEATURE_HS20
@@ -3182,6 +3263,27 @@ osal_s32 hmac_config_set_scan_params_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
     return OAL_SUCC;
 }
 
+#ifdef _PRE_WLAN_FEATURE_11AX
+osal_s32 hmac_config_get_he_cap(hmac_vap_stru *hmac_vap, frw_msg *msg)
+{
+    mac_sta_he_cap_info *sta_he_cap = OSAL_NULL;
+
+    if (hmac_vap == OSAL_NULL || msg == OSAL_NULL) {
+        return OAL_FAIL;
+    }
+    /* 给STA赋WIFI 6能力 */
+    if (!is_legacy_sta(hmac_vap)) {
+        return OAL_FAIL;
+    }
+    sta_he_cap = (mac_sta_he_cap_info *)msg->rsp;
+    msg->rsp_len = sizeof(mac_sta_he_cap_info);
+    mac_set_wiphy_sta_he_cap((osal_void *)hmac_vap, (osal_u8 *)&sta_he_cap->mac_cap_info,
+        (osal_u8 *)&sta_he_cap->phy_cap_info, (osal_u8 *)&sta_he_cap->mcs_info, (osal_u8 *)&sta_he_cap->ppe_thres);
+
+    return OAL_SUCC;
+}
+#endif // end of _PRE_WLAN_FEATURE_11AX
+
 #ifdef _PRE_WLAN_FEATURE_WPA3
 OAL_STATIC osal_u32 hmac_config_external_auth_add_pmksa(hmac_vap_stru *hmac_vap, hmac_external_auth_stru ext_auth)
 {
@@ -3245,7 +3347,7 @@ osal_s32 hmac_config_external_auth(hmac_vap_stru *hmac_vap, frw_msg *msg)
         oam_warning_log1(0, OAM_SF_WPA, "{hmac_config_external_auth::rx ext auth status[%d].}", ext_auth.status);
         /* 非anit clogging code需上报内核删除user */
         if (ext_auth.status != MAC_ANTI_CLOGGING) {
-            hmac_handle_disconnect_rsp_ap_etc(hmac_vap, hmac_user);
+            hmac_handle_disconnect_rsp_etc(hmac_vap, hmac_user, ext_auth.status);
         }
         /* 删除用户 */
         return (osal_s32)hmac_user_del_etc(hmac_vap, hmac_user);
@@ -3365,18 +3467,22 @@ osal_s32 hmac_config_service_control_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
 
 osal_void h2d_cfg_init(osal_void)
 {
+    static const msg_hook_array_stru msg_hook_array[] = {
 #ifdef _PRE_WLAN_FEATURE_FTM
-    frw_msg_hook_register(WLAN_MSG_D2H_SEND_FTM_COMPLETE, hmac_process_send_ftm_complete);
+        {WLAN_MSG_D2H_SEND_FTM_COMPLETE, hmac_process_send_ftm_complete},
 #endif
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CUSTOM_CFG_PRIV_INI, hmac_config_custom_cfg_priv_ini);
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CFG_TX_COMP_SCHEDULE, hmac_config_tx_comp_schedule);
-    frw_msg_hook_register(WLAN_MSG_H2H_C_CFG_TID_RESUME, hmac_config_tid_resume_process);
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CFG_CFG80211_DATA_TX_STATUS, hmac_config_tx_complete_data);
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CFG_KEEPALIVE_SYNC_TIMESTAMP, hmac_config_keepalive_sync_timestamp);
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CFG_SET_BEACON_PERIOD, hmac_config_set_beacon_period);
+        {WLAN_MSG_D2H_C_CUSTOM_CFG_PRIV_INI, hmac_config_custom_cfg_priv_ini},
+        {WLAN_MSG_D2H_C_CFG_TX_COMP_SCHEDULE, hmac_config_tx_comp_schedule},
+        {WLAN_MSG_H2H_C_CFG_TID_RESUME, hmac_config_tid_resume_process},
+        {WLAN_MSG_D2H_C_CFG_CFG80211_DATA_TX_STATUS, hmac_config_tx_complete_data},
+        {WLAN_MSG_D2H_C_CFG_KEEPALIVE_SYNC_TIMESTAMP, hmac_config_keepalive_sync_timestamp},
+        {WLAN_MSG_D2H_C_CFG_SET_BEACON_PERIOD, hmac_config_set_beacon_period},
 #ifdef _PRE_WLAN_FEATURE_P2P
-    frw_msg_hook_register(WLAN_MSG_D2H_C_CFG_SET_P2P_NOA, hmac_config_set_p2p_noa_adapt);
+        {WLAN_MSG_D2H_C_CFG_SET_P2P_NOA, hmac_config_set_p2p_noa_adapt},
 #endif
+    };
+
+    frw_msg_hook_register_array(msg_hook_array, osal_array_size(msg_hook_array));
 }
 
 #define HMAC_CONFIG_ADC_MASK 0xffff
@@ -4044,7 +4150,7 @@ osal_s32 hmac_config_connect(hmac_vap_stru *hmac_vap, frw_msg *msg)
 
     oal_rssi_smooth(&(hmac_vap->query_stats.signal), (osal_s8)conn->rssi);
 
-    oam_warning_log3(0, OAM_SF_CFG, "vap_id[%d] hmac_config_connect::c_ant0_rssi[%d],c_ant1_rssi[%d]", hmac_vap->vap_id,
+    oam_notice_log3(0, OAM_SF_CFG, "vap_id[%d] hmac_config_connect::c_ant0_rssi[%d],c_ant1_rssi[%d]", hmac_vap->vap_id,
                      conn->ant0_rssi, conn->ant1_rssi);
 #ifdef _PRE_WLAN_FEATURE_ANT_SWITCH
     hmac_connect_ant_change(hmac_vap, conn);
@@ -4509,17 +4615,22 @@ osal_s32 hmac_config_query_status(hmac_vap_stru *hmac_vap, frw_msg *msg)
         rsp.station_info_extend.snr_ant1 = hmac_vap->query_stats.snr_ant1;
 
         /* 数据包统计，与维测不能放在同一个预编译宏下面 */
-        rsp.rx_packets      = hmac_vap->query_stats.rx_d_from_hw_pkts;
-        rsp.rx_bytes        = hmac_vap->query_stats.rx_rcv_data_bytes;
+        rsp.rx_packets      = hmac_vap->station_info.rx_packets;
+        rsp.rx_bytes        = hmac_vap->station_info.rx_bytes;
         rsp.rx_dropped_misc = hmac_vap->query_stats.rx_d_send_hmac_fail;
+        rsp.tx_bytes        = hmac_vap->station_info.tx_bytes;
+        rsp.tx_packets      = hmac_vap->station_info.tx_packets;
+
+        hmac_vap->station_info.bss_param.flags |= BIT(1); /* BSS_PARAM_FLAGS_CTS_PROT = 1 < 0 */
+        hmac_vap->station_info.bss_param.beacon_interval  = (osal_u16)mac_mib_get_beacon_period(hmac_vap);
+        hmac_vap->station_info.bss_param.dtim_period = (osal_u8)mac_mib_get_dot11_dtim_period(hmac_vap);
     } else if (hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_AP) {
         /* 数据包统计，与维测不能放在同一个预编译宏下面 */
         rsp.rx_packets      = hmac_user->query_stats.drv_rx_pkts;
         rsp.rx_bytes        = hmac_user->query_stats.drv_rx_bytes;
         rsp.rx_dropped_misc = hmac_user->query_stats.rx_dropped_misc;
     } else {
-        oam_warning_log2(0, 0, "vap_id[%d] {hmac_config_query_status::vap_mode[%d] don't support.}", hmac_vap->vap_id,
-            hmac_vap->vap_mode);
+        oam_warning_log1(0, 0, "hmac_config_query_status::vap_mode[%d] don't support", hmac_vap->vap_mode);
         return OAL_FAIL;
     }
 
@@ -4786,7 +4897,7 @@ osal_s32  hmac_config_reg_info_etc(hmac_vap_stru *hmac_vap, frw_msg *msg_info)
 }
 #endif
 
-#if defined(_PRE_WLAN_FEATURE_ALWAYS_TX) || defined(_PRE_WLAN_SUPPORT_CCPRIV_CMD)
+#if defined(_PRE_WLAN_FEATURE_ALWAYS_TX) || defined(_PRE_WLAN_CFGID_DEBUG)
 static osal_s32 hmac_config_reg_write_ext(osal_u8 vap_id, oal_bool_enum_uint8 reg_info32, osal_u32 addr, osal_u32 val)
 {
     if (reg_info32 == OSAL_TRUE) {
@@ -4885,7 +4996,11 @@ osal_s32 hmac_cali_to_hmac(hmac_vap_stru *hmac_vap, frw_msg *msg)
         wifi_printf("hmac_cali_to_hmac::msg is none, len=%u \n", msg->data_len);
         return OAL_FAIL;
     }
+#ifndef CONFIG_NO_SUPPORT_INI
     return hmac_save_cali_event_etc(msg->data, msg->data_len);
+#else
+    return OAL_SUCC;
+#endif
 }
 
 osal_s32 hmac_config_get_tsf(hmac_vap_stru *hmac_vap, frw_msg *msg)
@@ -5212,6 +5327,7 @@ osal_s32 hmac_config_set_bandwidth(hmac_vap_stru *hmac_vap, frw_msg *msg)
     return (osal_s32)hmac_config_set_mode_etc(hmac_vap, msg->data_len, (osal_u8 *)prot_param);
 }
 
+#ifdef _PRE_WLAN_DFT_STAT
 osal_s32 hmac_config_dump_phy(hmac_vap_stru *hmac_vap, frw_msg *msg)
 {
     unref_param(hmac_vap);
@@ -5235,6 +5351,7 @@ osal_s32 hmac_config_dump_stats(hmac_vap_stru *hmac_vap, frw_msg *msg)
     hal_dump_stats();
     return OAL_SUCC;
 }
+#endif
 
 #ifndef CONFIG_HAS_EARLYSUSPEND
 /*****************************************************************************
@@ -5286,6 +5403,158 @@ OAL_STATIC osal_s32 hmac_config_mgmt_report_switch(hmac_vap_stru *hmac_vap, frw_
 }
 #endif
 
+OAL_STATIC osal_void hmac_config_sta_start_network_cfg_on(hmac_vap_stru *hmac_vap)
+{
+    hmac_device_stru *hmac_device = hmac_res_get_mac_dev_etc(0);
+
+    if (g_sta_start_network_cfg_enable == OSAL_TRUE) {
+        wifi_printf("hmac_config_sta_start_network_cfg_on::no need to switch on again\r\n");
+        return;
+    }
+
+    /* 如果非单STA,则无需后续处理 */
+    if (hmac_vap->vap_mode != WLAN_VAP_MODE_BSS_STA || hmac_device_calc_up_vap_num_etc(hmac_device) > 1) {
+        return;
+    }
+
+    /* 单STA场景，IDLE状态，发送报文需要打开PA */
+    if (hmac_vap->hal_device->hal_dev_fsm.oal_fsm.cur_state == HAL_DEVICE_IDLE_STATE) {
+        hal_device_handle_event(hmac_vap->hal_device, HAL_DEVICE_EVENT_JOIN_COMP, sizeof(hal_to_dmac_vap_stru),
+                                (osal_u8 *)(hmac_vap->hal_vap));
+        hal_enable_machw_phy_and_pa(hmac_vap->hal_device);
+    }
+
+    g_sta_start_network_cfg_enable = OSAL_TRUE;
+
+    wifi_printf("start_network_cfg turned on.\r\n");
+}
+
+OAL_STATIC osal_bool hmac_config_sta_start_network_cfg_off(hmac_vap_stru *hmac_vap)
+{
+    hmac_device_stru *hmac_device = hmac_res_get_mac_dev_etc(0);
+
+    if (g_sta_start_network_cfg_enable != OSAL_TRUE) {
+        wifi_printf("hmac_config_sta_start_network_cfg_off::no need to switch off\r\n");
+        return OAL_TRUE;
+    }
+
+    /* 如果非单STA,则直接返回 */
+    if (hmac_vap->vap_mode != WLAN_VAP_MODE_BSS_STA || hmac_device_calc_up_vap_num_etc(hmac_device) > 1) {
+        return OAL_TRUE;
+    }
+
+    /* STA down事件 恢复未关联时对任意帧的配置 */
+    if ((hmac_vap->vap_state != MAC_VAP_STATE_UP) && (hmac_vap->vap_state != MAC_VAP_STATE_PAUSE) &&
+        (hmac_device->curr_scan_state != MAC_SCAN_STATE_RUNNING && hmac_device_calc_up_vap_num_etc(hmac_device) == 0)) {
+        hal_device_handle_event(hmac_vap->hal_device, HAL_DEVICE_EVENT_VAP_DOWN, sizeof(hal_to_dmac_vap_stru),
+            (osal_u8 *)(hmac_vap->hal_vap));
+        hal_disable_machw_phy_and_pa();
+    }
+
+    g_sta_start_network_cfg_enable = OSAL_FALSE;
+
+    wifi_printf("start_network_cfg turned off.\r\n");
+    return OAL_TRUE;
+}
+
+osal_u8 hmac_config_sta_start_network_cfg_is_on(osal_void)
+{
+    return g_sta_start_network_cfg_enable;
+}
+
+OSAL_STATIC osal_s32 hmac_config_sta_start_network_cfg(hmac_vap_stru *hmac_vap, const osal_s8 *param)
+{
+    osal_s8  ac_name[CCPRIV_CMD_NAME_MAX_LEN] = {0};
+    osal_s32 ret;
+    osal_u8  cfg_switch = OSAL_FALSE;
+
+    if ((hmac_vap == OSAL_NULL) || (param == OSAL_NULL)) {
+        return OAL_FAIL;
+    }
+
+    ret = hmac_ccpriv_get_one_arg(&param, ac_name, OAL_SIZEOF(ac_name));
+    if (ret != OAL_SUCC) {
+        oam_warning_log1(0, OAM_SF_ANY, "{hmac_config_sta_start_network_cfg::get_cmd_one_arg err[%d]!}", ret);
+        return ret;
+    }
+
+    cfg_switch = (osal_u8)oal_atoi((const osal_s8 *)ac_name);
+    if (cfg_switch == OSAL_TRUE) {
+        hmac_config_sta_start_network_cfg_on(hmac_vap);
+    } else {
+        hmac_config_sta_start_network_cfg_off(hmac_vap);
+    }
+    return OAL_SUCC;
+}
+
+OSAL_STATIC osal_s32 hmac_config_sta_get_conn_status_code(hmac_vap_stru *hmac_vap, const osal_s8 *param)
+{
+    if (hmac_vap == OSAL_NULL) {
+        return OAL_FAIL;
+    }
+    unref_param(param);
+    hmac_sta_print_last_reason_code();
+    return OAL_SUCC;
+}
+#if defined(_PRE_WLAN_FEATURE_TEMP_PROTECT) && defined(_PRE_WLAN_FEATURE_TEMP_PROTECT_ACTION)
+osal_void hmac_encap_temp_protect_action(oal_netbuf_stru *buf, osal_u16 *len, hmac_vap_stru *hmac_vap, osal_s16 temp,
+    osal_u8 state)
+{
+    mac_ieee80211_frame_stru *mac_header = (mac_ieee80211_frame_stru *)oal_netbuf_header(buf);
+    osal_u8 *payload_addr = (osal_u8 *)oal_netbuf_data_offset(buf, MAC_80211_FRAME_LEN);
+
+    mac_hdr_set_frame_control((osal_u8 *)mac_header,
+        WLAN_PROTOCOL_VERSION | WLAN_FC0_TYPE_MGT | WLAN_FC0_SUBTYPE_ACTION);
+    mac_hdr_set_fragment_number((osal_u8 *)mac_header, 0);
+    (osal_void)memcpy_s((osal_u8 *)mac_header + WLAN_HDR_ADDR1_OFFSET, WLAN_MAC_ADDR_LEN,
+        BROADCAST_MACADDR, WLAN_MAC_ADDR_LEN);
+    (osal_void)memcpy_s((osal_u8 *)mac_header + WLAN_HDR_ADDR2_OFFSET, WLAN_MAC_ADDR_LEN,
+        mac_mib_get_station_id(hmac_vap), WLAN_MAC_ADDR_LEN);
+    (osal_void)memcpy_s((osal_u8 *)mac_header + WLAN_HDR_ADDR3_OFFSET, WLAN_MAC_ADDR_LEN,
+        hmac_vap->bssid, WLAN_MAC_ADDR_LEN);
+    *len += MAC_80211_FRAME_LEN;
+
+    payload_addr[0] = (temp >> 8) & 0xFF; /* 8:取高位 */
+    payload_addr[1] = temp & 0xFF;
+    *len += (sizeof(osal_s16));
+
+    payload_addr[2] = state; /* 2:state */
+    *len += (sizeof(osal_u8));
+}
+
+osal_void hmac_send_temp_protect_action(osal_s16 ave_temp, osal_u8 state)
+{
+    hmac_device_stru *hmac_device = hmac_res_get_mac_dev_etc(0);
+    hmac_vap_stru *hmac_vap = OSAL_NULL;
+    oal_netbuf_stru *mgmt_buf = OSAL_NULL;
+    mac_tx_ctl_stru *tx_ctl;
+    osal_u16 len = 0;
+
+    (osal_void)mac_device_find_up_vap_etc(hmac_device, &hmac_vap);
+    if (hmac_vap == OSAL_NULL) {
+        return;
+    }
+
+    mgmt_buf = oal_netbuf_alloc_ext(OAL_NORMAL_NETBUF, WLAN_MGMT_NETBUF_SIZE, OAL_NETBUF_PRIORITY_HIGH);
+    if (mgmt_buf == OSAL_NULL) {
+        return;
+    }
+    oal_set_netbuf_prev(mgmt_buf, OSAL_NULL);
+    oal_set_netbuf_next(mgmt_buf, OSAL_NULL);
+
+    hmac_encap_temp_protect_action(mgmt_buf, &len, hmac_vap, ave_temp, state);
+    /* 调用发送管理帧接口 */
+    tx_ctl = (mac_tx_ctl_stru *)oal_netbuf_cb(mgmt_buf);
+    tx_ctl->tx_user_idx    = hmac_vap->assoc_vap_id;
+    tx_ctl->ac             = WLAN_WME_AC_MGMT;
+    tx_ctl->frame_type     = WLAN_CB_FRAME_TYPE_ACTION;
+    tx_ctl->frame_subtype  = 0x0D; /* 0x0D:自定义报文类型 */
+    if (hmac_tx_mgmt(hmac_vap, mgmt_buf, len, OSAL_FALSE) != OAL_SUCC) {
+        oal_netbuf_free(mgmt_buf);
+    }
+    return;
+}
+#endif
 #ifdef __cplusplus
 #if __cplusplus
 }

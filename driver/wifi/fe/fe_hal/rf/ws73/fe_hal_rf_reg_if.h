@@ -256,7 +256,7 @@ osal_u32 hal_rf_get_soc_reg_base(osal_u8 rf_id);
 osal_void hal_rf_set_pll2_reg(osal_u16 div_int);
 osal_void hal_rf_set_pll1_reg(osal_u16 pll_top);
 osal_u8 hal_rf_get_fb_gain_lna_lut(osal_u8 fb_gain_local);
-osal_void hal_rf_set_abb78_d_wb_rf_tx_ppa_cap_sw(osal_u16 _4OqyOwtOR8OGGzOCzGOsq_);
+osal_void hal_rf_set_abb78_d_wb_rf_tx_ppa_cap_sw(osal_u16 x4OqyOwtOR8OGGzOCzGOsq_);
 #ifdef __cplusplus
 #if __cplusplus
 }

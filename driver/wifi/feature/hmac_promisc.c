@@ -22,6 +22,7 @@
 #include "hmac_mgmt_classifier.h"
 #include "hmac_feature_interface.h"
 #include "hmac_hook.h"
+#include "hmac_rx_data.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -103,9 +104,58 @@ OAL_STATIC osal_void hmac_show_80211_frame_promisc_statistic(osal_void)
     }
 }
 
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+static osal_void hmac_promis_set_netbuf_netdev_etc(oal_netbuf_stru *netbuf)
+{
+    osal_u8 vap_idx;
+    hmac_vap_stru *mac_vap_temp = OAL_PTR_NULL;
+    hmac_device_stru *hmac_device = hmac_res_get_mac_dev_etc(0);
+
+    if (hmac_device == OAL_PTR_NULL) {
+        oam_warning_log0(0, 0, "{hmac_80211_frame_promis_proc::hmac_device null.}");
+        return;
+    }
+
+    for (vap_idx = 0; vap_idx < hmac_device->vap_num; vap_idx++) {
+        mac_vap_temp = mac_res_get_hmac_vap(hmac_device->vap_id[vap_idx]);
+        if (OAL_UNLIKELY(mac_vap_temp == OAL_PTR_NULL)) {
+            oam_warning_log1(0, OAM_SF_SCAN, "vap is null! vap id is %d", hmac_device->vap_id[vap_idx]);
+            return;
+        }
+
+        if (mac_vap_temp->vap_mode == WLAN_VAP_MODE_BSS_STA) {
+            netbuf->dev = mac_vap_temp->net_device;
+            return;
+        }
+    }
+
+    return;
+}
+#endif
+
+/* 组播 广播数据帧的vap类型是配置vap, netbuf的dev需要改为station的, 其他类型报文待确认 */
+static osal_u32 hmac_promisc_send_data_to_lan(hmac_vap_stru *hmac_vap, oal_netbuf_stru *netbuf,
+    osal_u8 type, osal_u8 is_multicast)
+{
+    unref_param(hmac_vap);
+    unref_param(netbuf);
+    unref_param(type);
+    unref_param(is_multicast);
+
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    if ((hmac_config_sta_start_network_cfg_is_on() == OSAL_TRUE) && (type == WLAN_DATA_BASICTYPE) &&
+        (is_multicast != 0)) {
+        hmac_promis_set_netbuf_netdev_etc(netbuf);
+        hmac_rx_transmit_msdu_to_lan_promis(hmac_vap, netbuf);
+        return OAL_SUCC;
+    }
+#endif
+    return OAL_CONTINUE;
+}
+
 /* 函数功能: 混杂模式帧类型统计信息串口打印 */
-OAL_STATIC osal_void hmac_80211_frame_promis_proc(hmac_vap_stru *hmac_vap,
-    const mac_ieee80211_frame_stru *frame_hdr, const mac_rx_ctl_stru *rx_info, osal_s8 rssi)
+OAL_STATIC osal_u32 hmac_80211_frame_promis_proc(hmac_vap_stru *hmac_vap,
+    const mac_ieee80211_frame_stru *frame_hdr, const mac_rx_ctl_stru *rx_info, osal_s8 rssi, oal_netbuf_stru *netbuf)
 {
     osal_u8 is_multicast, type, sub_type, filter, frame_mode;
 
@@ -118,7 +168,7 @@ OAL_STATIC osal_void hmac_80211_frame_promis_proc(hmac_vap_stru *hmac_vap,
     filter = (osal_u8)g_promisc_mode;
 
     if (type == WLAN_CONTROL) { /* 控制帧处理 */
-        return;
+        return OAL_CONTINUE;
     } else if (type == WLAN_MANAGEMENT) { /* 管理帧处理 */
         g_promisc_st.promis_count[type][sub_type][frame_mode]++;
     } else { /* 数据帧处理 */
@@ -127,24 +177,30 @@ OAL_STATIC osal_void hmac_80211_frame_promis_proc(hmac_vap_stru *hmac_vap,
 
     /* bit0 多播、广播数据帧没有打开 */
     if (((filter & 0x1) == OSAL_FALSE) && ((type == WLAN_DATA_BASICTYPE) && (is_multicast != 0))) {
-        return;
+        return OAL_CONTINUE;
     }
     /* bit1 单播数据帧没有打开 */
     if ((((filter >> 1) & 0x1) == OSAL_FALSE) && ((type == WLAN_DATA_BASICTYPE) && (is_multicast == 0))) {
-        return;
+        return OAL_CONTINUE;
     }
     /* bit2 多播、广播管理帧没有打开 */
     if ((((filter >> 2) & 0x1) == OSAL_FALSE) && ((type == WLAN_MANAGEMENT) && (is_multicast != 0))) {
-        return;
+        return OAL_CONTINUE;
     }
     /* bit3 单播管理帧没有打开 */
     if ((((filter >> 3) & 0x1) == OSAL_FALSE) && ((type == WLAN_MANAGEMENT) && (is_multicast == 0))) {
-        return;
+        return OAL_CONTINUE;
+    }
+
+    /* 格式转换后 发给内核 */
+    if (hmac_promisc_send_data_to_lan(hmac_vap, netbuf, type, is_multicast) != OAL_CONTINUE) {
+        return OAL_SUCC;
     }
 
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
     hmac_rx_send_report_frame_msg(hmac_vap, rx_info, rssi, WLAN_MSG_H2W_UPLOAD_PROMIS);
 #endif
+    return OAL_CONTINUE;
 }
 
 OAL_STATIC osal_void hmac_80211_frame_promis_data2diag(const mac_ieee80211_frame_stru *wlan_frame, osal_u16 frame_len)
@@ -171,6 +227,7 @@ OAL_STATIC osal_u32 hmac_rx_frame_promis_proc(oal_netbuf_stru **netbuf, hmac_vap
     dmac_rx_ctl_stru *rx_ctl;
     const mac_rx_ctl_stru *rx_info = OSAL_NULL;
     const mac_ieee80211_frame_stru *frame_hdr;
+    osal_u32 ret = OAL_SUCC;
 
     if (g_promisc_switch == 0) {
         return OAL_CONTINUE;
@@ -179,10 +236,11 @@ OAL_STATIC osal_u32 hmac_rx_frame_promis_proc(oal_netbuf_stru **netbuf, hmac_vap
     rx_ctl = (dmac_rx_ctl_stru *)oal_netbuf_cb_const(*netbuf); /* 获取帧头信息 */
     rx_info = (const mac_rx_ctl_stru *)(&(rx_ctl->rx_info));
     frame_hdr = (mac_ieee80211_frame_stru *)oal_netbuf_header(*netbuf);
-    hmac_80211_frame_promis_proc(hmac_vap, frame_hdr, rx_info, rx_ctl->rx_statistic.rssi_dbm);
+
+    ret = hmac_80211_frame_promis_proc(hmac_vap, frame_hdr, rx_info, rx_ctl->rx_statistic.rssi_dbm, (*netbuf));
     hmac_80211_frame_promis_data2diag(frame_hdr, rx_ctl->rx_info.frame_len);
 
-    return OAL_CONTINUE;
+    return ret;
 }
 
 /*****************************************************************************

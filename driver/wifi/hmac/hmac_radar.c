@@ -30,7 +30,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_RADAR_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 /*****************************************************************************
   2 全局变量定义
 *****************************************************************************/

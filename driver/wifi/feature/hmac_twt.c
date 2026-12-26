@@ -1204,7 +1204,6 @@ OSAL_STATIC osal_s32 hmac_config_twt_setup_req(hmac_vap_stru *hmac_vap, mac_cfg_
 
     hmac_device_stru *hmac_device = OSAL_NULL;
     hmac_user_stru  *hmac_user  = mac_vap_get_hmac_user_by_addr_etc(hmac_vap, twt_setup_req->mac_addr);
-    mac_chip_stru   *mac_chip   = OSAL_NULL;
 
     if (hmac_vap == OSAL_NULL) {
         return OAL_ERR_CODE_PTR_NULL;
@@ -1221,15 +1220,9 @@ OSAL_STATIC osal_s32 hmac_config_twt_setup_req(hmac_vap_stru *hmac_vap, mac_cfg_
         return OAL_ERR_CODE_PTR_NULL;
     }
 
-    mac_chip = hmac_res_get_mac_chip(hmac_device->chip_id);
-    if (mac_chip == OSAL_NULL) {
-        oam_error_log1(0, OAM_SF_11AX, "vap_id[%d] {hmac_config_twt_setup_req::mac_chip is NULL}", hmac_vap->vap_id);
-        return OAL_FAIL;
-    }
-
     /* 如果是已经启动多vap的情况下，不能建立TWT会话:
     非DBDC场景，如果启动了3个及以上的vap，说明是wlan0/p2p共存，此时不能建立TWT会话 */
-    vap_num = (osal_u8)hmac_get_chip_vap_num(mac_chip);
+    vap_num = (osal_u8)hmac_get_device_vap_num();
     if (vap_num >= HMAC_TWT_P2P_RUNNING_VAP_NUM) {
         oam_error_log2(0, OAM_SF_11AX, "vap_id[%d] {hmac_config_twt_setup_req::vap_num[%d]}",
                        hmac_vap->vap_id, vap_num);
@@ -1725,20 +1718,13 @@ OSAL_STATIC osal_u32 hmac_twt_tx_action(hmac_vap_stru *hmac_vap, const hmac_user
 *****************************************************************************/
 OSAL_STATIC osal_u32 hmac_p2p_teardown_twt_session(hmac_device_stru *hmac_device)
 {
-    mac_chip_stru *mac_chip = OSAL_NULL;
     hmac_vap_stru *hmac_vap = OSAL_NULL;
     hmac_user_stru *hmac_user = OSAL_NULL;
     osal_u32 ret = OAL_SUCC;
     osal_u8  vap_num;
     sta_twt_para_stru *twt_info = OSAL_NULL;
 
-    mac_chip = hmac_res_get_mac_chip(hmac_device->chip_id);
-    if (mac_chip == OSAL_NULL) {
-        oam_error_log1(0, OAM_SF_ANY, "hmac_p2p_teardown_twt_session::mac_chip id[%d] NULL", hmac_device->chip_id);
-        return ret;
-    }
-
-    vap_num = (osal_u8)hmac_get_chip_vap_num(mac_chip);
+    vap_num = (osal_u8)hmac_get_device_vap_num();
     /* 非DBDC场景，如果启动了3个及以上的vap，说明是wlan0/p2p共存，此时如果已经建立twt会则需要删除 */
     if (vap_num >= 2) {
         /* 先找到wlan vap */

@@ -150,7 +150,11 @@ extern osal_u8 hmac_vap_is_connecting(hmac_vap_stru *mac_vap);
 
 #define HMAC_BW_VERIFY_MAX_THRESHOLD        60
 
+#ifdef _PRE_WLAN_FEATURE_POWERSAVE
 #define HMAC_DEF_BCN_TIMEOUT                30      /* STA接收bcn超时时间单位ms */
+#else
+#define HMAC_DEF_BCN_TIMEOUT                20      /* STA接收bcn超时时间单位ms */
+#endif
 #define HMAC_DEF_BCN_TIMEOUT_MIN            10      /* STA接收bcn超时最小时间单位ms */
 #define HMAC_DEF_BCN_TIMEOUT_MAX            100     /* STA接收bcn超时最大时间单位ms */
 #define HMAC_DEF_AP_TBTT_OFFSET             15000   /* AP的tbtt提前量单位us */
@@ -395,7 +399,7 @@ osal_void hmac_vap_work_set_channel(hmac_vap_stru *hmac_vap);
 osal_void hmac_vap_flush_rate(hmac_vap_stru *hmac_vap, const hmac_set_rate_stru *const rate);
 osal_u32 hmac_vap_init_rate_info(hmac_set_rate_stru *surr_rate);
 osal_u32 hmac_config_start_vap_event_etc(hmac_vap_stru *hmac_vap, oal_bool_enum_uint8 mgmt_rate_init_flag);
-osal_u32 hmac_get_chip_vap_num(mac_chip_stru *pst_chip);
+osal_u32 hmac_get_device_vap_num(osal_void);
 osal_u32 hmac_config_add_vap_feature(hmac_vap_stru *hmac_vap);
 osal_void hmac_config_del_vap_feature(hmac_vap_stru *hmac_vap);
 osal_s32 hmac_config_del_vap_success(hmac_vap_stru *hmac_vap, frw_msg *msg);

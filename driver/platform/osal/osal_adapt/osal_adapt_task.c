@@ -115,24 +115,6 @@ int osal_adapt_kthread_set_priority(osal_task *task, unsigned int priority)
 #endif
 }
 
-int osal_adapt_workqueue_init(osal_workqueue *work, osal_workqueue_handler handler)
-{
-#ifdef _OSAL_LITEOS_SDK_
-    return osal_init_work(work, handler);
-#else /* _OSAL_LITEOS_CFBB_ */
-    return osal_workqueue_init(work, handler);
-#endif
-}
-
-void osal_adapt_workqueue_destroy(osal_workqueue *work)
-{
-#ifdef _OSAL_LITEOS_SDK_
-    osal_destroy_work(work);
-#else /* _OSAL_LITEOS_CFBB_ */
-    osal_workqueue_destroy(work);
-#endif
-}
-
 /* LiteOS 系统适配接口 Linux 系统无该接口 */
 #ifdef _OSAL_LITEOS_SDK_
 unsigned int osal_adapt_irq_lock(void)
@@ -189,8 +171,6 @@ EXPORT_SYMBOL(osal_adapt_get_current_tid);
 EXPORT_SYMBOL(osal_adapt_kthread_should_stop);
 EXPORT_SYMBOL(osal_adapt_kthread_destroy);
 EXPORT_SYMBOL(osal_adapt_kthread_set_priority);
-EXPORT_SYMBOL(osal_adapt_workqueue_init);
-EXPORT_SYMBOL(osal_adapt_workqueue_destroy);
 EXPORT_SYMBOL(osal_adapt_wait_destroy);
 EXPORT_SYMBOL(osal_adapt_wait_wakeup);
 #endif

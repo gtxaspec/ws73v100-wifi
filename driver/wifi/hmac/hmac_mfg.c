@@ -14,6 +14,7 @@
 #include "soc_diag_wdk.h"
 #include "fe_equipment.h"
 #include "hmac_alg_config.h"
+#include "hal_mfg.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -727,6 +728,12 @@ OAL_STATIC osal_s32 hmac_ccpriv_efuse_write_temp(hmac_vap_stru *hmac_vap, const 
     }
 
     gears = (osal_u8)((temp - WLAN_CFG_TEMPER_MIN_LEVEL) / WLAN_CFG_TEMPER_GEARS_STEP);
+
+    // 温度码字<0，则取0，温度码字大于15，则取15
+    if (gears > WLAN_CFG_TEMPER_CODE_MAX) {
+        gears = WLAN_CFG_TEMPER_CODE_MAX;
+    }
+
     efuse_info.val[0] = gears;
     efuse_info.op = EFUSE_OP_WRITE;
     efuse_info.len = sizeof(efuse_info.val[0]);
@@ -917,41 +924,57 @@ static osal_s32 hmac_ccpriv_get_ssi_spi_mask(hmac_vap_stru *hmac_vap, const osal
     return hmac_config_efuse_operate_with_echo(hmac_vap, &efuse_info);
 }
 
+/*****************************************************************************************
+ 功能描述  : 获取芯片温度
+******************************************************************************************/
+OAL_STATIC osal_s32 hmac_ccpriv_get_temp(hmac_vap_stru *hmac_vap, const osal_s8 *param)
+{
+    unref_param(hmac_vap);
+    unref_param(param);
+    hal_get_temp();
+    return OAL_SUCC;
+}
+
 osal_u32 hmac_mfg_init(osal_void)
 {
-    /* ccpriv命令注册 */
-    hmac_ccpriv_register((const osal_s8 *)"set_mfg_mode", hmac_ccpriv_set_mfg_mode);
-    hmac_ccpriv_register((const osal_s8 *)"get_mfg_status", hmac_ccpriv_get_mfg_status);
-    hmac_ccpriv_register((const osal_s8 *)"get_al_rx_rssi", hmac_ccpriv_get_al_rx_rssi);
-    hmac_ccpriv_register((const osal_s8 *)"set_rssi_offset", hmac_ccpriv_set_rssi_offset);
-    hmac_ccpriv_register((const osal_s8 *)"get_rssi_offset", hmac_ccpriv_get_rssi_offset);
-    hmac_ccpriv_register((const osal_s8 *)"set_curve_factor", hmac_ccpriv_set_curve_factor);
-    hmac_ccpriv_register((const osal_s8 *)"get_curve_factor", hmac_ccpriv_get_curve_factor);
-    hmac_ccpriv_register((const osal_s8 *)"set_tar_power", hmac_ccpriv_set_tar_power);
-    hmac_ccpriv_register((const osal_s8 *)"cali_power", hmac_ccpriv_cali_power);
-    hmac_ccpriv_register((const osal_s8 *)"set_curve_param", hmac_ccpriv_set_curve_param);
-    hmac_ccpriv_register((const osal_s8 *)"set_low_curve_param", hmac_ccpriv_set_low_curve_param);
-    hmac_ccpriv_register((const osal_s8 *)"get_curve_param", hmac_ccpriv_get_curve_param);
-    hmac_ccpriv_register((const osal_s8 *)"get_low_curve_param", hmac_ccpriv_get_low_curve_param);
-    hmac_ccpriv_register((const osal_s8 *)"set_xo_trim_coarse", hmac_ccpriv_set_xo_trim_coarse);
-    hmac_ccpriv_register((const osal_s8 *)"set_xo_trim_fine", hmac_ccpriv_set_xo_trim_fine);
-    hmac_ccpriv_register((const osal_s8 *)"get_cmu_xo_trim", hmac_ccpriv_get_cmu_xo_trim);
+    static const ccpriv_cmd_func_stru cmd_func[] = {
+        {(const osal_s8 *)"set_mfg_mode", hmac_ccpriv_set_mfg_mode},
+        {(const osal_s8 *)"get_mfg_status", hmac_ccpriv_get_mfg_status},
+        {(const osal_s8 *)"get_al_rx_rssi", hmac_ccpriv_get_al_rx_rssi},
+        {(const osal_s8 *)"set_rssi_offset", hmac_ccpriv_set_rssi_offset},
+        {(const osal_s8 *)"get_rssi_offset", hmac_ccpriv_get_rssi_offset},
+        {(const osal_s8 *)"set_curve_factor", hmac_ccpriv_set_curve_factor},
+        {(const osal_s8 *)"get_curve_factor", hmac_ccpriv_get_curve_factor},
+        {(const osal_s8 *)"set_tar_power", hmac_ccpriv_set_tar_power},
+        {(const osal_s8 *)"cali_power", hmac_ccpriv_cali_power},
+        {(const osal_s8 *)"set_curve_param", hmac_ccpriv_set_curve_param},
+        {(const osal_s8 *)"set_low_curve_param", hmac_ccpriv_set_low_curve_param},
+        {(const osal_s8 *)"get_curve_param", hmac_ccpriv_get_curve_param},
+        {(const osal_s8 *)"get_low_curve_param", hmac_ccpriv_get_low_curve_param},
+        {(const osal_s8 *)"set_xo_trim_coarse", hmac_ccpriv_set_xo_trim_coarse},
+        {(const osal_s8 *)"set_xo_trim_fine", hmac_ccpriv_set_xo_trim_fine},
+        {(const osal_s8 *)"get_cmu_xo_trim", hmac_ccpriv_get_cmu_xo_trim},
+        {(const osal_s8 *)"get_temp", hmac_ccpriv_get_temp},
 
-    hmac_ccpriv_register((const osal_s8 *)"efuse_write_mfg_flag", hmac_ccpriv_efuse_write_mfg_flag);
-    hmac_ccpriv_register((const osal_s8 *)"set_efuse_rssi_offset", hmac_ccpriv_set_efuse_rssi_offset);
-    hmac_ccpriv_register((const osal_s8 *)"get_efuse_rssi_offset", hmac_ccpriv_get_efuse_rssi_offset);
-    hmac_ccpriv_register((const osal_s8 *)"efuse_write_power_info", hmac_ccpriv_efuse_write_power_info);
-    hmac_ccpriv_register((const osal_s8 *)"efuse_read_power_info", hmac_ccpriv_efuse_read_power_info);
-    hmac_ccpriv_register((const osal_s8 *)"efuse_write_cmu_xo_trim", hmac_ccpriv_write_efuse_cmu_xo_trim);
-    hmac_ccpriv_register((const osal_s8 *)"efuse_read_cmu_xo_trim", hmac_ccpriv_read_efuse_cmu_xo_trim);
-    hmac_ccpriv_register((const osal_s8 *)"efuse_write_temp", hmac_ccpriv_efuse_write_temp);
-    hmac_ccpriv_register((const osal_s8 *)"efuse_read_temp", hmac_ccpriv_read_efuse_temp);
-    hmac_ccpriv_register((const osal_s8 *)"efuse_status", hmac_ccpriv_efuse_status);
-    hmac_ccpriv_register((const osal_s8 *)"efuse_remain", hmac_ccpriv_efuse_get_remain);
-    hmac_ccpriv_register((const osal_s8 *)"set_jtag_enable", hmac_ccpriv_set_jtag_enable);
-    hmac_ccpriv_register((const osal_s8 *)"get_jtag_enable", hmac_ccpriv_get_jtag_enable);
-    hmac_ccpriv_register((const osal_s8 *)"set_ssi_spi_mask", hmac_ccpriv_set_ssi_spi_mask);
-    hmac_ccpriv_register((const osal_s8 *)"get_ssi_spi_mask", hmac_ccpriv_get_ssi_spi_mask);
+        {(const osal_s8 *)"efuse_write_mfg_flag", hmac_ccpriv_efuse_write_mfg_flag},
+        {(const osal_s8 *)"set_efuse_rssi_offset", hmac_ccpriv_set_efuse_rssi_offset},
+        {(const osal_s8 *)"get_efuse_rssi_offset", hmac_ccpriv_get_efuse_rssi_offset},
+        {(const osal_s8 *)"efuse_write_power_info", hmac_ccpriv_efuse_write_power_info},
+        {(const osal_s8 *)"efuse_read_power_info", hmac_ccpriv_efuse_read_power_info},
+        {(const osal_s8 *)"efuse_write_cmu_xo_trim", hmac_ccpriv_write_efuse_cmu_xo_trim},
+        {(const osal_s8 *)"efuse_read_cmu_xo_trim", hmac_ccpriv_read_efuse_cmu_xo_trim},
+        {(const osal_s8 *)"efuse_write_temp", hmac_ccpriv_efuse_write_temp},
+        {(const osal_s8 *)"efuse_read_temp", hmac_ccpriv_read_efuse_temp},
+        {(const osal_s8 *)"efuse_status", hmac_ccpriv_efuse_status},
+        {(const osal_s8 *)"efuse_remain", hmac_ccpriv_efuse_get_remain},
+        {(const osal_s8 *)"set_jtag_enable", hmac_ccpriv_set_jtag_enable},
+        {(const osal_s8 *)"get_jtag_enable", hmac_ccpriv_get_jtag_enable},
+        {(const osal_s8 *)"set_ssi_spi_mask", hmac_ccpriv_set_ssi_spi_mask},
+        {(const osal_s8 *)"get_ssi_spi_mask", hmac_ccpriv_get_ssi_spi_mask},
+    };
+
+    /* ccpriv命令注册 */
+    hmac_ccpriv_register_array(cmd_func, osal_array_size(cmd_func));
 
     return OAL_SUCC;
 }
@@ -975,6 +998,7 @@ osal_void hmac_mfg_deinit(osal_void)
     hmac_ccpriv_unregister((const osal_s8 *)"set_xo_trim_coarse");
     hmac_ccpriv_unregister((const osal_s8 *)"set_xo_trim_fine");
     hmac_ccpriv_unregister((const osal_s8 *)"get_cmu_xo_trim");
+    hmac_ccpriv_unregister((const osal_s8 *)"get_temp");
 
     hmac_ccpriv_unregister((const osal_s8 *)"efuse_write_mfg_flag");
     hmac_ccpriv_unregister((const osal_s8 *)"set_efuse_rssi_offset");

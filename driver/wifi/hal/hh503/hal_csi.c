@@ -110,9 +110,9 @@ STATIC osal_void hh503_csi_set_addr_match_bypass(osal_u8 user_index, oal_bool_en
 
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x14C);
     if (bypass_flag == OSAL_TRUE) {
-        reg_val.bits._Ct2OCslOz44wOIzRCAOyQGzss_ |= switch_bitmap;
+        reg_val.bits.xCt2OCslOz44wOIzRCAOyQGzss_ |= switch_bitmap;
     } else {
-        reg_val.bits._Ct2OCslOz44wOIzRCAOyQGzss_ &= (~switch_bitmap);
+        reg_val.bits.xCt2OCslOz44wOIzRCAOyQGzss_ &= (~switch_bitmap);
     }
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x14C, reg_val.u32);
 }
@@ -126,7 +126,7 @@ STATIC osal_void hh503_csi_get_addr_match_bypass(osal_u8 user_index, oal_bool_en
     u_csi_en reg_val = {{0}};
 
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x14C);
-    if (reg_val.bits._Ct2OCslOz44wOIzRCAOyQGzss_ & switch_bitmap) {
+    if (reg_val.bits.xCt2OCslOz44wOIzRCAOyQGzss_ & switch_bitmap) {
         *bypass_flag = OSAL_TRUE;
     } else {
         *bypass_flag = OSAL_FALSE;
@@ -143,9 +143,9 @@ STATIC osal_void hh503_csi_set_addr_filter_type(osal_u8 user_index, oal_bool_enu
 
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x150);
     if (addr_filter_type == OSAL_TRUE) {
-        reg_val.bits._Ct2OCslOSswOIzRCAORzOwzOsmx_ |= switch_bitmap;
+        reg_val.bits.xCt2OCslOSswOIzRCAORzOwzOsmx_ |= switch_bitmap;
     } else {
-        reg_val.bits._Ct2OCslOSswOIzRCAORzOwzOsmx_ &= (~switch_bitmap);
+        reg_val.bits.xCt2OCslOSswOIzRCAORzOwzOsmx_ &= (~switch_bitmap);
     }
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x150, reg_val.u32);
 }
@@ -159,7 +159,7 @@ STATIC osal_void hh503_csi_get_addr_filter_type(osal_u8 user_index, oal_bool_enu
     u_csi_user_frm_subtype reg_val = {{0}};
 
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x150);
-    if (reg_val.bits._Ct2OCslOSswOIzRCAORzOwzOsmx_ & switch_bitmap) {
+    if (reg_val.bits.xCt2OCslOSswOIzRCAORzOwzOsmx_ & switch_bitmap) {
         *addr_filter_type = OSAL_TRUE;
     } else {
         *addr_filter_type = OSAL_FALSE;
@@ -187,13 +187,13 @@ STATIC osal_void hh503_csi_set_mac_frm_type_filter(
 
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x14C);
     if (user_index == HAL_CSI_USR_0) {
-        reg_val.bits._6Ngw6CBwdC_ywN_SwLtuW_ = toggle_bitmap(flag, reg_val.bits._6Ngw6CBwdC_ywN_SwLtuW_, bitmap);
+        reg_val.bits.x6Ngw6CBwdC_ywN_SwLtuW_ = toggle_bitmap(flag, reg_val.bits.x6Ngw6CBwdC_ywN_SwLtuW_, bitmap);
     } else if (user_index == HAL_CSI_USR_1) {
-        reg_val.bits._Ct2OCslOSswrOtwIORQGm_ = toggle_bitmap(flag, reg_val.bits._Ct2OCslOSswrOtwIORQGm_, bitmap);
+        reg_val.bits.xCt2OCslOSswrOtwIORQGm_ = toggle_bitmap(flag, reg_val.bits.xCt2OCslOSswrOtwIORQGm_, bitmap);
     } else if (user_index == HAL_CSI_USR_2) {
-        reg_val.bits._6Ngw6CBwdC_VwN_SwLtuW_ = toggle_bitmap(flag, reg_val.bits._6Ngw6CBwdC_VwN_SwLtuW_, bitmap);
+        reg_val.bits.x6Ngw6CBwdC_VwN_SwLtuW_ = toggle_bitmap(flag, reg_val.bits.x6Ngw6CBwdC_VwN_SwLtuW_, bitmap);
     } else if (user_index == HAL_CSI_USR_3) {
-        reg_val.bits._6Ngw6CBwdC_kwN_SwLtuW_ = toggle_bitmap(flag, reg_val.bits._6Ngw6CBwdC_kwN_SwLtuW_, bitmap);
+        reg_val.bits.x6Ngw6CBwdC_kwN_SwLtuW_ = toggle_bitmap(flag, reg_val.bits.x6Ngw6CBwdC_kwN_SwLtuW_, bitmap);
     } else {
     }
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x14C, reg_val.u32);
@@ -211,13 +211,13 @@ STATIC osal_void hh503_csi_get_mac_frm_type_filter(
 
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x14C);
     if (user_index == HAL_CSI_USR_0) {
-        frm_type_en_flag = reg_val.bits._6Ngw6CBwdC_ywN_SwLtuW_;
+        frm_type_en_flag = reg_val.bits.x6Ngw6CBwdC_ywN_SwLtuW_;
     } else if (user_index == HAL_CSI_USR_1) {
-        frm_type_en_flag = reg_val.bits._Ct2OCslOSswrOtwIORQGm_;
+        frm_type_en_flag = reg_val.bits.xCt2OCslOSswrOtwIORQGm_;
     } else if (user_index == HAL_CSI_USR_2) {
-        frm_type_en_flag = reg_val.bits._6Ngw6CBwdC_VwN_SwLtuW_;
+        frm_type_en_flag = reg_val.bits.x6Ngw6CBwdC_VwN_SwLtuW_;
     } else if (user_index == HAL_CSI_USR_3) {
-        frm_type_en_flag = reg_val.bits._6Ngw6CBwdC_kwN_SwLtuW_;
+        frm_type_en_flag = reg_val.bits.x6Ngw6CBwdC_kwN_SwLtuW_;
     } else {
     }
 
@@ -291,13 +291,13 @@ STATIC osal_void hh503_csi_set_usr_ppdu_format(osal_u8 user_index, osal_u8 ppdu_
 
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x160);
     if (user_index == HAL_CSI_USR_0) {
-        reg_val.bits._Ct2OCslOSsw3OGG4SOtvwIzR_ = toggle_bitmap(flag, reg_val.bits._Ct2OCslOSsw3OGG4SOtvwIzR_, bitmap);
+        reg_val.bits.xCt2OCslOSsw3OGG4SOtvwIzR_ = toggle_bitmap(flag, reg_val.bits.xCt2OCslOSsw3OGG4SOtvwIzR_, bitmap);
     } else if (user_index == HAL_CSI_USR_1) {
-        reg_val.bits._6Ngw6CBwdC_0wuuFdwNi_SGL_ = toggle_bitmap(flag, reg_val.bits._6Ngw6CBwdC_0wuuFdwNi_SGL_, bitmap);
+        reg_val.bits.x6Ngw6CBwdC_0wuuFdwNi_SGL_ = toggle_bitmap(flag, reg_val.bits.x6Ngw6CBwdC_0wuuFdwNi_SGL_, bitmap);
     } else if (user_index == HAL_CSI_USR_2) {
-        reg_val.bits._Ct2OCslOSswZOGG4SOtvwIzR_ = toggle_bitmap(flag, reg_val.bits._Ct2OCslOSswZOGG4SOtvwIzR_, bitmap);
+        reg_val.bits.xCt2OCslOSswZOGG4SOtvwIzR_ = toggle_bitmap(flag, reg_val.bits.xCt2OCslOSswZOGG4SOtvwIzR_, bitmap);
     } else if (user_index == HAL_CSI_USR_3) {
-        reg_val.bits._Ct2OCslOSswiOGG4SOtvwIzR_ = toggle_bitmap(flag, reg_val.bits._Ct2OCslOSswiOGG4SOtvwIzR_, bitmap);
+        reg_val.bits.xCt2OCslOSswiOGG4SOtvwIzR_ = toggle_bitmap(flag, reg_val.bits.xCt2OCslOSswiOGG4SOtvwIzR_, bitmap);
     } else {
     }
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x160, reg_val.u32);
@@ -314,13 +314,13 @@ STATIC osal_void hh503_csi_get_usr_ppdu_format(osal_u8 user_index, osal_u8 ppdu_
     bitmap = 0x1 << ppdu_type;
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x160);
     if (user_index == HAL_CSI_USR_0) {
-        *flag = (reg_val.bits._Ct2OCslOSsw3OGG4SOtvwIzR_ & bitmap) ? OSAL_TRUE : OSAL_FALSE;
+        *flag = (reg_val.bits.xCt2OCslOSsw3OGG4SOtvwIzR_ & bitmap) ? OSAL_TRUE : OSAL_FALSE;
     } else if (user_index == HAL_CSI_USR_1) {
-        *flag = (reg_val.bits._6Ngw6CBwdC_0wuuFdwNi_SGL_ & bitmap) ? OSAL_TRUE : OSAL_FALSE;
+        *flag = (reg_val.bits.x6Ngw6CBwdC_0wuuFdwNi_SGL_ & bitmap) ? OSAL_TRUE : OSAL_FALSE;
     } else if (user_index == HAL_CSI_USR_2) {
-        *flag = (reg_val.bits._Ct2OCslOSswZOGG4SOtvwIzR_ & bitmap) ? OSAL_TRUE : OSAL_FALSE;
+        *flag = (reg_val.bits.xCt2OCslOSswZOGG4SOtvwIzR_ & bitmap) ? OSAL_TRUE : OSAL_FALSE;
     } else if (user_index == HAL_CSI_USR_3) {
-        *flag = (reg_val.bits._Ct2OCslOSswiOGG4SOtvwIzR_ & bitmap) ? OSAL_TRUE : OSAL_FALSE;
+        *flag = (reg_val.bits.xCt2OCslOSswiOGG4SOtvwIzR_ & bitmap) ? OSAL_TRUE : OSAL_FALSE;
     } else {
     }
 }
@@ -337,24 +337,24 @@ STATIC osal_void hh503_csi_set_usr_frm_subtype(osal_u8 user_index, osal_u16 subt
     switch_bitmap = 0x1 << user_index;
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x150);
     if (flag == OSAL_TRUE) {
-        reg_val.bits._6Ngw6CBwN_SwCdjLtuWwSGL6QwWh_ |= switch_bitmap;
+        reg_val.bits.x6Ngw6CBwN_SwCdjLtuWwSGL6QwWh_ |= switch_bitmap;
     } else {
-        reg_val.bits._6Ngw6CBwN_SwCdjLtuWwSGL6QwWh_ &= (~switch_bitmap);
+        reg_val.bits.x6Ngw6CBwN_SwCdjLtuWwSGL6QwWh_ &= (~switch_bitmap);
     }
 
     if (user_index < HAL_CSI_USR_2) {
         if (user_index == HAL_CSI_USR_0) {
-            reg_val.bits._6Ngw6CBwdC_ywN_SwCdjLtuW_ = subtype;
+            reg_val.bits.x6Ngw6CBwdC_ywN_SwCdjLtuW_ = subtype;
         }
         if (user_index == HAL_CSI_USR_1) {
-            reg_val.bits._Ct2OCslOSswrOtwIOsSyRQGm_ = subtype;
+            reg_val.bits.xCt2OCslOSswrOtwIOsSyRQGm_ = subtype;
         }
     } else {
         if (user_index == HAL_CSI_USR_2) {
-            reg_val.bits._6Ngw6CBwdC_VwN_SwCdjLtuW_ = subtype;
+            reg_val.bits.x6Ngw6CBwdC_VwN_SwCdjLtuW_ = subtype;
         }
         if (user_index == HAL_CSI_USR_3) {
-            reg_val.bits._6Ngw6CBwdC_kwN_SwCdjLtuW_ = subtype;
+            reg_val.bits.x6Ngw6CBwdC_kwN_SwCdjLtuW_ = subtype;
         }
     }
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x150, reg_val.u32);
@@ -370,14 +370,14 @@ STATIC osal_void hh503_csi_get_usr_frm_subtype(osal_u8 usr_id, osal_u8 *subtype,
 
     bitmap = 0x1 << usr_id;
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x150);
-    *flag = (reg_val.bits._6Ngw6CBwN_SwCdjLtuWwSGL6QwWh_ & bitmap) ? OSAL_TRUE : OSAL_FALSE;
+    *flag = (reg_val.bits.x6Ngw6CBwN_SwCdjLtuWwSGL6QwWh_ & bitmap) ? OSAL_TRUE : OSAL_FALSE;
 
     if (usr_id <= HAL_CSI_USR_1) {
-        *subtype = (usr_id == HAL_CSI_USR_0) ? reg_val.bits._6Ngw6CBwdC_ywN_SwCdjLtuW_
-                                             : reg_val.bits._Ct2OCslOSswrOtwIOsSyRQGm_;
+        *subtype = (usr_id == HAL_CSI_USR_0) ? reg_val.bits.x6Ngw6CBwdC_ywN_SwCdjLtuW_
+                                             : reg_val.bits.xCt2OCslOSswrOtwIOsSyRQGm_;
     } else if (usr_id <= HAL_CSI_USR_3) {
-        *subtype = (usr_id == HAL_CSI_USR_2) ? reg_val.bits._6Ngw6CBwdC_VwN_SwCdjLtuW_
-                                             : reg_val.bits._6Ngw6CBwdC_kwN_SwCdjLtuW_;
+        *subtype = (usr_id == HAL_CSI_USR_2) ? reg_val.bits.x6Ngw6CBwdC_VwN_SwCdjLtuW_
+                                             : reg_val.bits.x6Ngw6CBwdC_kwN_SwCdjLtuW_;
     }
 }
 
@@ -391,20 +391,20 @@ STATIC osal_void hh503_csi_set_sample_period(osal_u8 user_index, osal_u16 period
         u_csi_usr01_sample_period sample_period = {{0}};
         sample_period.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x164);
         if (user_index == HAL_CSI_USR_0) {
-            sample_period.bits._Ct2OCslOSsw3OszIGxmOGmwlv4_ = period;
+            sample_period.bits.xCt2OCslOSsw3OszIGxmOGmwlv4_ = period;
         }
         if (user_index == HAL_CSI_USR_1) {
-            sample_period.bits._6Ngw6CBwdC_0wCGSuoWwuW_BiF_ = period;
+            sample_period.bits.x6Ngw6CBwdC_0wCGSuoWwuW_BiF_ = period;
         }
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x164, sample_period.u32);
     } else {
         u_csi_usr23_sample_period sample_period = {{0}};
         sample_period.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x168);
         if (user_index == HAL_CSI_USR_2) {
-            sample_period.bits._Ct2OCslOSswZOszIGxmOGmwlv4_ = period;
+            sample_period.bits.xCt2OCslOSswZOszIGxmOGmwlv4_ = period;
         }
         if (user_index == HAL_CSI_USR_3) {
-            sample_period.bits._Ct2OCslOSswiOszIGxmOGmwlv4_ = period;
+            sample_period.bits.xCt2OCslOSswiOszIGxmOGmwlv4_ = period;
         }
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x168, sample_period.u32);
     }
@@ -419,19 +419,19 @@ STATIC osal_void hh503_csi_get_sample_period(osal_u8 user_index, osal_u16 *perio
         u_csi_usr01_sample_period sample_period = {{0}};
         sample_period.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x164);
         if (user_index == HAL_CSI_USR_0) {
-            *period = sample_period.bits._Ct2OCslOSsw3OszIGxmOGmwlv4_;
+            *period = sample_period.bits.xCt2OCslOSsw3OszIGxmOGmwlv4_;
         }
         if (user_index == HAL_CSI_USR_1) {
-            *period = sample_period.bits._6Ngw6CBwdC_0wCGSuoWwuW_BiF_;
+            *period = sample_period.bits.x6Ngw6CBwdC_0wCGSuoWwuW_BiF_;
         }
     } else {
         u_csi_usr23_sample_period sample_period = {{0}};
         sample_period.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x168);
         if (user_index == HAL_CSI_USR_2) {
-            *period = sample_period.bits._Ct2OCslOSswZOszIGxmOGmwlv4_;
+            *period = sample_period.bits.xCt2OCslOSswZOszIGxmOGmwlv4_;
         }
         if (user_index == HAL_CSI_USR_3) {
-            *period = sample_period.bits._Ct2OCslOSswiOszIGxmOGmwlv4_;
+            *period = sample_period.bits.xCt2OCslOSswiOszIGxmOGmwlv4_;
         }
     }
     wifi_printf("\r\n hh503_csi_get_sample_period user_index: 0x%x, *period: 0x%x\n", user_index, *period);
@@ -451,8 +451,8 @@ STATIC osal_void hh503_csi_clr_rpt_cnt(hal_csi_rpt_cnt_enum err_type)
 
     // note that hal_csi_rpt_cnt_enum is as same as bits.cfg_csi_rpt_cnt_clr[0~4]
     switch_bitmap = 0x1 << err_type;
-    reg_val0.bits._Ct2OCslOwGROCoROCxw_ |= switch_bitmap;
-    reg_val1.bits._Ct2OCslOwGROCoROCxw_ &= (~switch_bitmap);
+    reg_val0.bits.xCt2OCslOwGROCoROCxw_ |= switch_bitmap;
+    reg_val1.bits.xCt2OCslOwGROCoROCxw_ &= (~switch_bitmap);
 
     // first write bits.cfg_csi_rpt_cnt_clr[err_type] 1 then write 0, to clear the count
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x16C, reg_val0.u32);
@@ -467,7 +467,7 @@ osal_u32 hh503_csi_get_blk_num_cnt(osal_void)
 {
     u_rpt_csi_cnt reg_val = {{0}};
     reg_val.u32 = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0x190);
-    return reg_val.bits.__uLw6CBwjoKwhdSw6hL_;
+    return reg_val.bits.x_uLw6CBwjoKwhdSw6hL_;
 }
 
 /*****************************************************************************
@@ -485,7 +485,7 @@ STATIC osal_void hh503_csi_set_tsf(osal_u8 hal_vap_id)
 {
     u_diag_control1 reg_val = {{0}};
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x18C);
-    reg_val.bits._Ct2O4lz2ORstOsmx_ = hal_vap_id;
+    reg_val.bits.xCt2O4lz2ORstOsmx_ = hal_vap_id;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18C, reg_val.u32);
 }
 
@@ -496,7 +496,7 @@ STATIC osal_void hal_csi_phy_close_channel(osal_void)
 {
     u_chn_csi reg_val;
     reg_val.u32 = hal_reg_read(HH503_PHY_BANK5_BASE_0x2EC);
-    reg_val.bits._Ct2OCslOxxRtOmo_ = 0;
+    reg_val.bits.xCt2OCslOxxRtOmo_ = 0;
     reg_val.bits.cfg_csi_en = 0;
     hal_reg_write(HH503_PHY_BANK5_BASE_0x2EC, reg_val.u32);
 }
@@ -744,7 +744,7 @@ osal_void hal_csi_set_ack_resp_flt(void)
     u_csi_buff_set reg_val = {{0}};
     reg_val.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x16C);
     /* csi ack默认上报通道关闭，将寄存器值写为1 */
-    reg_val.bits._Ct2OCslO4lwmCROwmsGOCRwxOtxROmo_ = 1;
+    reg_val.bits.xCt2OCslO4lwmCROwmsGOCRwxOtxROmo_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x16C, reg_val.u32);
 }
 

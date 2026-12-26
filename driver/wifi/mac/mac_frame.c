@@ -47,6 +47,22 @@ extern "C" {
 
 #define MAC_DATA_HEADER_LEN 4
 
+#define WPA_KEY_INFO_INSTALL (1U << 6)
+#define WPA_KEY_INFO_ACK (1U << 7)
+#define WPA_KEY_INFO_MIC (1U << 8)
+#define WPA_KEY_INFO_SECURE (1U << 9)
+#define WPA_KEY_INFO_ENCR_KEY_DATA (1U << 12)
+
+typedef enum {
+    MAC_EAPOL_PTK_1_4 = 0,
+    MAC_EAPOL_PTK_2_4,
+    MAC_EAPOL_PTK_3_4,
+    MAC_EAPOL_PTK_4_4,
+    MAC_EAPOL_GTK_1_2,
+    MAC_EAPOL_GTK_2_2,
+    MAC_EAPOL_BUTT
+} mac_eapol_num;
+
 /*****************************************************************************
     函数声明
 *****************************************************************************/
@@ -647,6 +663,21 @@ static osal_u8 mac_set_he_ppe_thresholds_field(const hmac_vap_stru *hmac_vap, os
     return ppe_byte_len;
 }
 
+/* 填充wiphy中的sta he cap ie */
+osal_void mac_set_wiphy_sta_he_cap(osal_void *vap, osal_u8 *mac_cap, osal_u8 *phy_cap,
+    osal_u8 *mcs_nss, osal_u8 *ppe)
+{
+    hmac_vap_stru *hmac_vap = (hmac_vap_stru *)vap;
+
+    if (vap == OSAL_NULL || mac_cap == OSAL_NULL || phy_cap == OSAL_NULL || mcs_nss == OSAL_NULL || ppe == OSAL_NULL) {
+        return;
+    }
+    mac_set_sta_he_mac_capinfo_field(hmac_vap, mac_cap);
+    mac_set_sta_he_phy_capinfo_field(hmac_vap, phy_cap);
+    mac_set_he_tx_rx_mcs_nss_field(hmac_vap, mcs_nss);
+    mac_set_he_ppe_thresholds_field(hmac_vap, ppe);
+}
+
 /*****************************************************************************
  函 数 名  : hmac_set_he_capabilities_ie
  功能描述  : 填充he capabilities信息
@@ -1091,8 +1122,10 @@ osal_void mac_set_country_ie_etc(const osal_void *vap, osal_u8 *buffer, osal_u8 
 
     if (band == WLAN_BAND_2G) {
         ret = mac_set_country_ie_2g_etc(rd_info, &(buffer[index]), &len);
+#ifdef _PRE_WLAN_SUPPORT_5G
     } else if (band == WLAN_BAND_5G) {
         ret = mac_set_country_ie_5g_etc(rd_info, &(buffer[index]), &len);
+#endif
     } else {
         ret = OAL_FAIL;
     }
@@ -4340,6 +4373,52 @@ osal_void mac_set_wur_operation_ie(osal_void *vap, osal_u8 *buffer, osal_u8 *ie_
 }
 #endif
 
+/* 判断 eapol第几帧 */
+osal_void hmac_eapol_key_log(const mac_eapol_header_stru *eapol_header, oal_bool_enum_uint8 is_rx)
+{
+    mac_eapol_key_stru *key = NULL;
+    osal_u16 keyinfo, key_data_length;
+    mac_eapol_num idx;
+    osal_char *eapol_str[MAC_EAPOL_BUTT] = {"1/4", "2/4", "3/4", "4/4", "1/2", "2/2"};
+    const osal_char *dir_str = (is_rx == OAL_TRUE) ? "rx" : "tx";
+
+    if (eapol_header->type != IEEE802_1X_TYPE_EAPOL_KEY) {
+        return;
+    }
+    if ((osal_u16)(oal_net2host_short(eapol_header->length)) < (osal_u16)OAL_SIZEOF(mac_eapol_key_stru)) {
+        return;
+    }
+    key = (mac_eapol_key_stru *)(eapol_header + 1);
+    keyinfo = (key->key_info[0] << 8) | key->key_info[1]; /* 8: 高位移位 */
+    key_data_length = (key->key_data_length[0] << 8) | key->key_data_length[1]; /* 8: 高位移位 */
+
+    if ((key->key_info[1] & WPA_KEY_INFO_KEY_TYPE) != 0) {
+        if ((keyinfo & WPA_KEY_INFO_ACK) != 0) {
+            idx = ((keyinfo & WPA_KEY_INFO_INSTALL) != 0) ? MAC_EAPOL_PTK_3_4 : MAC_EAPOL_PTK_1_4;
+        } else {
+            idx = (key_data_length == 0) ? MAC_EAPOL_PTK_4_4 : MAC_EAPOL_PTK_2_4;
+        }
+    } else {
+        idx = ((keyinfo & WPA_KEY_INFO_ACK) != 0) ? MAC_EAPOL_GTK_1_2 : MAC_EAPOL_GTK_2_2;
+    }
+
+    wifi_printf_always("wifi:%s eapol %s\r\n", dir_str, eapol_str[idx]);
+}
+
+osal_bool hmac_is_rx_ucast_frame_for_current_bss(const osal_void *vap, const osal_u8 *mac_hdr)
+{
+    osal_u8 dest_mac[WLAN_MAC_ADDR_LEN];
+    const hmac_vap_stru *hmac_vap = vap;
+
+    mac_get_address1((osal_u8 *)mac_hdr, dest_mac);
+    if (ether_is_multicast(dest_mac) == OSAL_TRUE) {
+        return OSAL_FALSE;
+    }
+    if (memcmp(dest_mac, mac_mib_get_station_id(hmac_vap), WLAN_MAC_ADDR_LEN) != 0) {
+        return OSAL_FALSE;
+    }
+    return OSAL_TRUE;
+}
 #ifdef __cplusplus
 #if __cplusplus
 }

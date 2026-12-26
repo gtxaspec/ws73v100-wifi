@@ -45,7 +45,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_M2S_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 #ifdef _PRE_WLAN_FEATURE_M2S
 
@@ -763,103 +763,25 @@ oal_bool_enum_uint8 hmac_m2s_switch_apply_and_confirm(hal_to_dmac_device_stru *h
 }
 
 /*****************************************************************************
- 函 数 名  : hmac_m2s_get_bss_max_nss
- 功能描述  : 获取某个BSS的最大支持空间流
-*****************************************************************************/
-wlan_nss_enum_uint8 hmac_m2s_get_bss_max_nss(const hmac_vap_stru *hmac_vap, const oal_netbuf_stru *netbuf,
-    osal_u16 frame_len, oal_bool_enum_uint8 assoc_status)
-{
-    osal_u8 *frame_body = OSAL_NULL; /* 获取帧体起始指针 */
-    osal_u8 *ht_mcs_bitmask = OSAL_NULL;
-    wlan_nss_enum_uint8 nss = WLAN_SINGLE_NSS;
-    osal_u16 vht_mcs_map, msg_idx;
-    osal_u16 offset = MAC_TIME_STAMP_LEN + MAC_BEACON_INTERVAL_LEN + MAC_CAP_INFO_LEN; /* 设置Beacon帧的field偏移量 */
-    osal_u8 *ie = OSAL_NULL;
-
-    if (osal_unlikely(hmac_vap == OSAL_NULL || netbuf == OSAL_NULL)) {
-        oam_error_log0(0, OAM_SF_M2S, "{hmac_m2s_get_bss_max_nss::param null.}");
-        return WLAN_USER_HT_NSS_LIMIT;
-    }
-
-    frame_body = oal_netbuf_rx_data(netbuf); /* 获取帧体起始指针 */
-    ie = mac_find_ie_etc(MAC_EID_HT_CAP, frame_body + offset, frame_len - offset); /* 查ht ie */
-    if (ie != OSAL_NULL) {
-        msg_idx = MAC_IE_HDR_LEN + MAC_HT_CAPINFO_LEN + MAC_HT_AMPDU_PARAMS_LEN;
-        ht_mcs_bitmask = &ie[msg_idx];
-        for (nss = WLAN_SINGLE_NSS; nss < WLAN_USER_HT_NSS_LIMIT; nss++) {
-            if (ht_mcs_bitmask[nss] == 0) {
-                break;
-            }
-        }
-        nss = (nss != WLAN_SINGLE_NSS) ? (--nss) : nss;
-
-        /* 如果是考虑up状态，并且是ht协议时，按照此值返回 */
-        if (assoc_status == OSAL_TRUE && (hmac_vap->protocol == WLAN_HT_MODE ||
-            hmac_vap->protocol == WLAN_HT_ONLY_MODE || WLAN_HT_11G_MODE == hmac_vap->protocol)) {
-            return nss;
-        }
-    }
-
-    /* 查vht ie */
-    ie = mac_find_ie_etc(MAC_EID_VHT_CAP, frame_body + offset, frame_len - offset);
-    /* 增加兼容性，还需从私有vendor ie里面查找vht ie */
-    if (ie == OSAL_NULL) {
-        ie = hmac_ie_find_vendor_vht_ie(frame_body + offset, frame_len - offset);
-    }
-
-    if (ie != OSAL_NULL) {
-        msg_idx = MAC_IE_HDR_LEN + MAC_VHT_CAP_INFO_FIELD_LEN;
-
-        vht_mcs_map = oal_make_word16(ie[msg_idx], ie[msg_idx + 1]);
-
-        for (nss = WLAN_SINGLE_NSS; nss < WLAN_USER_VHT_NSS_LIMIT; nss++) {
-            if (wlan_get_vht_max_support_mcs(vht_mcs_map & 0x3) == WLAN_INVALD_VHT_MCS) {
-                break;
-            }
-            vht_mcs_map >>= 2;  /* 右移2位 */
-        }
-        nss = (nss != WLAN_SINGLE_NSS) ? (--nss) : nss;
-
-        /* 如果是考虑up状态，并且是vht协议时，按照此值返回 */
-        if (assoc_status == OSAL_TRUE && (hmac_vap->protocol == WLAN_VHT_MODE ||
-            hmac_vap->protocol == WLAN_VHT_ONLY_MODE || hmac_vap->protocol == WLAN_HE_MODE)) {
-            return nss;
-        }
-    }
-
-    return nss;
-}
-
-/*****************************************************************************
- 函 数 名  : hmac_m2s_scan_get_num_sounding_dim
+ 函 数 名  : hmac_scan_get_num_sounding_dim
  功能描述  : 取对端的number of sounding dimension数
 *****************************************************************************/
 osal_u8 hmac_m2s_scan_get_num_sounding_dim(const oal_netbuf_stru *netbuf, osal_u16 frame_len)
 {
     osal_u8 *vht_cap_ie = OSAL_NULL;
     osal_u8 *frame_body = OSAL_NULL;
-    osal_u16 offset;
     osal_u16 vht_cap_filed_low;
     osal_u16 vht_cap_filed_high;
     osal_u32 vht_cap_field;
-    osal_u16 msg_idx;
+    osal_u16 msg_idx = MAC_IE_HDR_LEN;
     osal_u8 num_sounding_dim = 0;
 
     /* 获取帧体起始指针 */
     frame_body = oal_netbuf_rx_data(netbuf);
-
-    /* 设置Beacon帧的field偏移量 */
-    offset = MAC_TIME_STAMP_LEN + MAC_BEACON_INTERVAL_LEN + MAC_CAP_INFO_LEN;
-    vht_cap_ie = mac_find_ie_etc(MAC_EID_VHT_CAP, frame_body + offset, frame_len - offset);
-    /* 增加兼容性，还需从私有vendor vht ie里面查找number of sounding dimension */
+    vht_cap_ie = hmac_ie_find_vht_ie(frame_body, frame_len);
     if (vht_cap_ie == OSAL_NULL) {
-        vht_cap_ie = hmac_ie_find_vendor_vht_ie(frame_body + offset, frame_len - offset);
-        if (vht_cap_ie == OSAL_NULL) {
-            return num_sounding_dim;
-        }
+        return num_sounding_dim;
     }
-
-    msg_idx = MAC_IE_HDR_LEN;
 
     /* 解析VHT capablities info field */
     vht_cap_filed_low = oal_make_word16(vht_cap_ie[msg_idx], vht_cap_ie[msg_idx + 1]);

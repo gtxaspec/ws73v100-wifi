@@ -1,22 +1,10 @@
-
+// ******************************************************************************
 // Copyright     :  Copyright (c) CompanyNameMagicTag 2020-2020. All rights reserved.
-
-
-
-
-
-
-
-
 
 #ifndef __EXT_TSF_REG_REG_OFFSET_H__
 #define __EXT_TSF_REG_REG_OFFSET_H__
 
-
 #define HH503_MAC_WL0_EXT_TSF_CTRL_BASE                       (0x50007000)
-
-
-
 
 
 #define HH503_MAC_WL0_EXT_TSF_CTRL_BASE_0x0            (HH503_MAC_WL0_EXT_TSF_CTRL_BASE + 0x0)
@@ -51,4 +39,4 @@
 #define HH503_MAC_WL0_EXT_TSF_CTRL_BASE_0x74 (HH503_MAC_WL0_EXT_TSF_CTRL_BASE + 0x74)
 #define HH503_MAC_WL0_EXT_TSF_CTRL_BASE_0x78      (HH503_MAC_WL0_EXT_TSF_CTRL_BASE + 0x78)
 
-#endif 
+#endif // __EXT_TSF_REG_REG_OFFSET_H__

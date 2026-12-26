@@ -351,6 +351,11 @@ OAL_STATIC osal_u32 alg_cca_opt_rx_update_rssi(const hmac_vap_stru *hmac_vap, hm
     } else {
         oal_rssi_smooth(&(cca_opt->rx_data_rssi), rx_rssi);
     }
+
+#ifdef _PRE_WLAN_FEATURE_INTRF_MODE
+    alg_intrf_mode_rx_process(hmac_vap, cca_opt->rx_mgmt_rssi, cca_opt->rx_data_rssi);
+#endif
+
     return OAL_SUCC;
 }
 

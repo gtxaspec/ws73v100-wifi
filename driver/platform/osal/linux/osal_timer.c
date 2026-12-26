@@ -14,40 +14,21 @@
 #else
 #include <linux/sched.h>
 #endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39)
+#include <linux/ktime.h>
+#endif
 #include <linux/rtc.h>
 #include "soc_osal.h"
 #include "osal_inner.h"
 
-int osal_hrtimer_create(osal_hrtimer *hrtimer)
-{
-    return -1;
-}
-EXPORT_SYMBOL(osal_hrtimer_create);
-
-int osal_hrtimer_start(osal_hrtimer *hrtimer)
-{
-    return -1;
-}
-EXPORT_SYMBOL(osal_hrtimer_start);
-
-int osal_hrtimer_destroy(osal_hrtimer *hrtimer)
-{
-    return -1;
-}
-EXPORT_SYMBOL(osal_hrtimer_destroy);
+#define OSAL_S_TO_US 1000000
+#define OSAL_US_TO_NS 1000
 
 struct timer_list_info {
     struct timer_list time_list;
     unsigned long data;
     void (*handler)(td_uintptr_t);
 };
-
-unsigned long osal_timer_get_private_data(const void *data)
-{
-    struct timer_list_info *list_info = container_of(data, typeof(*list_info), time_list);
-    return list_info->data;
-}
-EXPORT_SYMBOL(osal_timer_get_private_data);
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4,14,0)
 static void timer_callback(struct timer_list *os_timer)
@@ -145,6 +126,7 @@ int osal_timer_destroy(osal_timer *timer)
 }
 EXPORT_SYMBOL(osal_timer_destroy);
 
+#ifndef CONFIG_NO_SUPPORT_OSAL
 unsigned long osal_msleep(unsigned int msecs)
 {
     return msleep_interruptible(msecs);
@@ -175,11 +157,44 @@ unsigned int osal_jiffies_to_msecs(const unsigned int n)
 }
 EXPORT_SYMBOL(osal_jiffies_to_msecs);
 
-unsigned long long osal_sched_clock(void)
+unsigned long osal_msecs_to_jiffies(const unsigned int m)
 {
-    return sched_clock();
+    return msecs_to_jiffies(m);
 }
-EXPORT_SYMBOL(osal_sched_clock);
+EXPORT_SYMBOL(osal_msecs_to_jiffies);
+#endif
+
+osal_u64 osal_get_monotonic_boottime_s(void)
+{
+    return osal_get_monotonic_boottime_ms() >> 10;  // 10: ms->s
+}
+EXPORT_SYMBOL(osal_get_monotonic_boottime_s);
+
+osal_u64 osal_get_monotonic_boottime_ms(void)
+{
+    return osal_get_monotonic_boottime_us() >> 10;  // 10: us->ms
+}
+EXPORT_SYMBOL(osal_get_monotonic_boottime_ms);
+
+osal_u64 osal_get_monotonic_boottime_us(void)
+{
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 17, 0))
+    struct timespec64 ts;
+    ts = ktime_to_timespec64(ktime_get_boottime());
+#elif (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
+    struct timespec ts;
+    ts = ktime_to_timespec(ktime_get_boottime());
+#else
+    struct timeval tv;
+    do_gettimeofday(&tv);
+#endif
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 39))
+    return ((osal_u64)(ts.tv_sec) * OSAL_S_TO_US) + (osal_u64)(ts.tv_nsec / OSAL_US_TO_NS);
+#else
+    return ((osal_u64)tv.tv_sec * OSAL_S_TO_US) + (osal_u64)tv.tv_usec;
+#endif
+}
+EXPORT_SYMBOL(osal_get_monotonic_boottime_us);
 
 void osal_gettimeofday(osal_timeval *tv)
 {
@@ -207,12 +222,6 @@ void osal_gettimeofday(osal_timeval *tv)
 #endif
 }
 EXPORT_SYMBOL(osal_gettimeofday);
-
-unsigned long osal_msecs_to_jiffies(const unsigned int m)
-{
-    return msecs_to_jiffies(m);
-}
-EXPORT_SYMBOL(osal_msecs_to_jiffies);
 
 unsigned long long osal_get_jiffies(void)
 {
@@ -251,46 +260,3 @@ void osal_rtc_time_to_tm(unsigned long time, osal_rtc_time *tm)
     OSAL_TM_COVERT(tm, systm);
 }
 EXPORT_SYMBOL(osal_rtc_time_to_tm);
-
-void osal_rtc_tm_to_time(const osal_rtc_time *tm, unsigned long *time)
-{
-    struct rtc_time _tm;
-    struct rtc_time *systm = &_tm;
-
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(5,10,0)
-    ktime_t tmp_tm;
-#endif
-
-    if (tm == NULL || time == NULL) {
-        osal_log("parameter invalid!\n");
-        return;
-    }
-
-    OSAL_TM_COVERT(systm, tm);
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 19, 0)
-    *time = rtc_tm_to_time64(systm);
-#endif
-
-#if LINUX_VERSION_CODE < KERNEL_VERSION(5,10,0)
-    rtc_tm_to_time(systm, time);
-#else
-    tmp_tm = rtc_tm_to_ktime(_tm);
-    *time = (unsigned long)tmp_tm;
-#endif
-}
-EXPORT_SYMBOL(osal_rtc_tm_to_time);
-
-int osal_rtc_valid_tm(const osal_rtc_time *tm)
-{
-    struct rtc_time _tm;
-    struct rtc_time *systm = &_tm;
-
-    if (tm == NULL) {
-        osal_log("parameter invalid!\n");
-        return OSAL_FAILURE;
-    }
-
-    OSAL_TM_COVERT(systm, tm);
-    return rtc_valid_tm(systm);
-}
-EXPORT_SYMBOL(osal_rtc_valid_tm);

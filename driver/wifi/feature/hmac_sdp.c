@@ -491,17 +491,6 @@ OAL_STATIC osal_u8 *hmac_sdp_find_attribute(osal_u8 attr_id, osal_u8 *attr_ies_i
     return attr_ies;
 }
 
-/* 将底层DMAC接收到的SDP数据信息发送给上层供应用程序解析 */
-OAL_STATIC osal_u32 hmac_sdp_send_data_to_host(const hmac_vap_stru *hmac_vap, const oal_sdp_info *sdp_param)
-{
-    frw_msg msg_info = {0};
-
-    msg_info.data = (osal_void *)sdp_param;
-    msg_info.data_len = (osal_u16)OAL_SIZEOF(oal_sdp_info);
-
-    return (osal_u32)frw_asyn_host_post_msg(WLAN_MSG_H2W_SDP_RX_DATA, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
-}
-
 OAL_STATIC osal_u32 hmac_sdp_get_publish_local_id(const osal_u8 *name, osal_u8 *local_handle)
 {
     osal_u32 index;
@@ -524,30 +513,35 @@ OAL_STATIC osal_u32 hmac_sdp_get_publish_local_id(const osal_u8 *name, osal_u8 *
 osal_u32 hmac_sdp_send_followup_to_host(const hmac_vap_stru *hmac_vap, oal_sdp_info *sdp_info, osal_u8 *data,
     osal_u8 len)
 {
-    osal_u32 ret;
+    osal_s32 ret;
+    frw_msg msg_info = {0};
+    osal_u8 *sdp_data = OSAL_NULL;
 
     /* 此处申请内存注意释放，由wal_sdp_proc_rx_data释放 */
-    sdp_info->data = (osal_u8 *)oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL, len + 1, OAL_TRUE);
-    if (sdp_info->data == OSAL_NULL) {
+    sdp_data = (osal_u8 *)oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL, len + 1, OAL_TRUE);
+    if (sdp_data == OSAL_NULL) {
         oam_error_log0(0, OAM_SF_SDP, "{hmac_sdp_send_followup_to_host:alloc mem failed!}");
         return OAL_FAIL;
     }
+    (osal_void)memset_s(sdp_data, len + 1, 0, len + 1);
 
-    if (memcpy_s(sdp_info->data, len, data, len) != EOK) {
+    if (memcpy_s(sdp_data, len, data, len) != EOK) {
         oam_error_log0(0, OAM_SF_SDP, "hmac_sdp_send_followup_to_host:action_hdr memcpy fail.");
-        oal_mem_free(sdp_info->data, OAL_TRUE);
+        oal_mem_free(sdp_data, OAL_TRUE);
         return OAL_FAIL;
     }
 
     sdp_info->len = len;
-    sdp_info->data[len] = 0;
+    sdp_data[len] = 0;
     /* 打印服务名第0,3位，方便定位问题 */
     oam_info_log2(0, OAM_SF_SDP, "{recv sdp data::peer XX:%d:%d}", sdp_info->name[0], sdp_info->name[3]);
 
-    ret = hmac_sdp_send_data_to_host(hmac_vap, sdp_info);
+    msg_info.data = (osal_void *)sdp_data;
+    msg_info.data_len = len + 1;
+
+    ret = frw_asyn_host_post_msg(WLAN_MSG_H2W_SDP_RX_DATA, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
+    oal_mem_free(sdp_data, OAL_TRUE);
     if (ret != OAL_SUCC) {
-        oal_mem_free(sdp_info->data, OAL_TRUE);
-        sdp_info->data = OSAL_NULL;
         oam_warning_log0(0, OAM_SF_SDP, "{hmac_sdp_send_followup_to_host::send data to host failed!}");
         return ret;
     }
@@ -966,22 +960,28 @@ osal_void hmac_sdp_feature_hook_unregister(osal_void)
 
 osal_u32 hmac_sdp_msg_init(osal_void)
 {
+    static const msg_hook_array_stru msg_hook_array[] = {
+        {WLAN_MSG_W2H_CFG_SDP_START_SUBSCRIBE, hmac_sdp_start_subscribe},
+        {WLAN_MSG_W2H_CFG_SDP_CANCEL_SUBSCRIBE, hmac_sdp_cancel_subscribe},
+        {WLAN_MSG_W2H_CFG_SDP_DW_PRD_TIME_CFG, hmac_sdp_dw_prd_time_cfg},
+        {WLAN_MSG_W2H_CFG_SDP_INIT, hmac_sdp_init_enable},
+        {WLAN_MSG_W2H_CFG_SDP_SEND_DATA, hmac_sdp_send_data},
+        {WLAN_MSG_W2H_CFG_SDP_TEST_SYNC_PRIVATE, hmac_sdp_test},
+    };
 #ifdef _PRE_WLAN_SUPPORT_CCPRIV_CMD
-    /* ccpriv命令注册 */
-    hmac_ccpriv_register((const osal_s8 *)"sdp_enable", hmac_ccpriv_sdp_init);
-    hmac_ccpriv_register((const osal_s8 *)"sdp_start_subscribe", hmac_ccpriv_sdp_start_subscribe);
-    hmac_ccpriv_register((const osal_s8 *)"sdp_cancle_subscribe", hmac_ccpriv_sdp_cancle_func);
-    hmac_ccpriv_register((const osal_s8 *)"sdp_send_data", hmac_ccpriv_sdp_send_data);
-    hmac_ccpriv_register((const osal_s8 *)"sdp_dw_prd_time_cfg", hmac_ccpriv_sdp_dw_prd_time_cfg);
-#endif
+    static const ccpriv_cmd_func_stru cmd_func[] = {
+        {(const osal_s8 *)"sdp_enable", hmac_ccpriv_sdp_init},
+        {(const osal_s8 *)"sdp_start_subscribe", hmac_ccpriv_sdp_start_subscribe},
+        {(const osal_s8 *)"sdp_cancle_subscribe", hmac_ccpriv_sdp_cancle_func},
+        {(const osal_s8 *)"sdp_send_data", hmac_ccpriv_sdp_send_data},
+        {(const osal_s8 *)"sdp_dw_prd_time_cfg", hmac_ccpriv_sdp_dw_prd_time_cfg},
+    };
 
+    /* ccpriv命令注册 */
+    hmac_ccpriv_register_array(cmd_func, osal_array_size(cmd_func));
+#endif
     /* 消息注册 */
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SDP_START_SUBSCRIBE, hmac_sdp_start_subscribe);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SDP_CANCEL_SUBSCRIBE, hmac_sdp_cancel_subscribe);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SDP_DW_PRD_TIME_CFG, hmac_sdp_dw_prd_time_cfg);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SDP_INIT, hmac_sdp_init_enable);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SDP_SEND_DATA, hmac_sdp_send_data);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_SDP_TEST_SYNC_PRIVATE, hmac_sdp_test);
+    frw_msg_hook_register_array(msg_hook_array, osal_array_size(msg_hook_array));
     return OAL_SUCC;
 }
 

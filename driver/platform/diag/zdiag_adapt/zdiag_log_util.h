@@ -36,6 +36,8 @@ extern "C" {
     + ((((td_u32)(THIS_FILE_ID)) & 0x3FFF) << 18))
 #define ext_diag_log_msg_mk_id_i(id) ((((((td_u32)(ext_check_default_id(id))) << 4) & 0x3FFF0) + DIAG_LOG_LEVEL_INFO) \
     + ((((td_u32)(THIS_FILE_ID)) & 0x3FFF) << 18))
+#define ext_diag_log_msg_mk_id_n(id) ((((((td_u32)(ext_check_default_id(id))) << 4) & 0x3FFF0) + \
+    DIAG_LOG_LEVEL_NOTICE) + ((((td_u32)(THIS_FILE_ID)) & 0x3FFF) << 18))
 
 #define ext_makeu32(a, b) ((osal_u32)(((osal_u16)(a)) | ((osal_u32)((osal_u16)(b))) << 16))
 #define ext_diag_dev_log_msg_id(file, line, level) ext_makeu32(((((osal_u16)(line)) << 4) + (level)), (file))
@@ -110,6 +112,23 @@ do { \
 } while (0)
 #define ext_diag_info_log_buff(id, log_info, data_size, fmt, type) \
     zdiag_log_print_buff_press_prv(ext_diag_log_msg_mk_id_i(id), ext_diag_log_msg_mk_mod_id(0), log_info, data_size)
+
+#define ext_diag_notice_log0(id, fmt) \
+        zdiag_log_print0_press_prv(ext_diag_log_msg_mk_id_n(id), ext_diag_log_msg_mk_mod_id(0))
+#define ext_diag_notice_log1(id, fmt, p1) \
+        zdiag_log_print1_press_prv(ext_diag_log_msg_mk_id_n(id), ext_diag_log_msg_mk_mod_id(0), p1)
+#define ext_diag_notice_log2(id, fmt, p1, p2) \
+        zdiag_log_print2_press_prv(ext_diag_log_msg_mk_id_n(id), ext_diag_log_msg_mk_mod_id(0), p1, p2)
+#define ext_diag_notice_log3(id, fmt, p1, p2, p3) \
+    do { \
+        zdiag_log_msg3 log_msg = {p1, p2, p3}; \
+        zdiag_log_print3_press_prv(ext_diag_log_msg_mk_id_n(id), ext_diag_log_msg_mk_mod_id(0), &log_msg); \
+    } while (0)
+#define ext_diag_notice_log4(id, fmt, p1, p2, p3, p4) \
+    do { \
+        zdiag_log_msg4 log_msg = {p1, p2, p3, p4}; \
+        zdiag_log_print4_press_prv(ext_diag_log_msg_mk_id_n(id), ext_diag_log_msg_mk_mod_id(0), &log_msg); \
+    } while (0)
 
 
 #ifdef __cplusplus

@@ -321,14 +321,14 @@ osal_u8 hal_device_find_all_up_vap(const hal_to_dmac_device_stru *hal_device, os
     osal_u8 up_vap_num = 0;
     osal_u32 work_vap_bitmap;
 
-    if (hal_device == OSAL_NULL) {
+    if (hal_device == OSAL_NULL || vap_id == OSAL_NULL) {
         oam_error_log0(0, OAM_SF_CFG, "hal_device_find_all_up_vap::hal_device is NULL");
         return 0;
     }
     work_vap_bitmap = hal_device->work_vap_bitmap;
 
     vap_num = (osal_u8)oal_bit_get_num_four_byte(hal_device->work_vap_bitmap);
-    if (vap_num >= lenth) {
+    if (vap_num > lenth) {
         oam_error_log2(0, OAM_SF_CFG, "hal_device_find_all_up_vap::up vap num[%d]> %d", vap_num, lenth);
         return 0;
     }
@@ -344,10 +344,6 @@ osal_u8 hal_device_find_all_up_vap(const hal_to_dmac_device_stru *hal_device, os
         }
 
         if (hal_vap->hal_vap_state == HAL_VAP_STATE_UP) {
-            if (vap_id == OSAL_NULL) {
-                oam_error_log0(0, OAM_SF_CFG, "hal_device_find_all_up_vap::vap_id is NULL");
-                return OAL_ERR_CODE_PTR_NULL;
-            }
             vap_id[up_vap_num++] = hal_vap->mac_vap_id;
         }
     }

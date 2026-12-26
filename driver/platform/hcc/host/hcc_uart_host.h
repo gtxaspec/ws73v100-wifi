@@ -72,6 +72,8 @@ typedef struct hcc_uart_priv_data_t {
 } hcc_uart_priv_data;
 
 /* 函数声明 */
+td_u32 tty_read_timeout_get(td_void);
+td_void tty_read_timeout_set(td_u32 timeout_ms);
 td_s32 ps_write_tty(const td_u8 *data, td_u32 count, td_bool hcc_flag);
 td_s32 ps_read_tty(td_u8 *data, td_s32 len);
 void hcc_uart_set_transfer_mode(td_u8 mode);

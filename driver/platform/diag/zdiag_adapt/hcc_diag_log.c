@@ -16,28 +16,18 @@
 #include "zdiag_adapt_layer.h"
 #include "zdiag_tx_proc.h"
 
+#include "plat_hcc_srv.h"
+
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
 #endif
 #endif
 
-static td_void hcc_diag_log_mem_free(hcc_queue_type queue_id, td_u8 *buf, td_u8 *user_param)
-{
-    osal_kfree(buf);
-}
+static td_void hcc_diag_log_mem_free(hcc_queue_type queue_id, td_u8 *buf, td_u8 *user_param);
+static td_u32 hcc_diag_log_mem_alloc(hcc_queue_type queue_id, td_u32 len, td_u8 **buf, td_u8 **user_param);
 
-static td_u32 hcc_diag_log_mem_alloc(hcc_queue_type queue_id, td_u32 len, td_u8 **buf, td_u8 **user_param)
-{
-    *buf = (td_u8 *)osal_kmalloc(len, OSAL_GFP_ATOMIC);
-    if (*buf == TD_NULL) {
-        oal_print_err("hcc_diag_log_mem_alloc - len %d fail\r\n", len);
-        return EXT_ERR_FAILURE;
-    }
-    *user_param = TD_NULL;
-    return EXT_ERR_SUCCESS;
-}
-
+#if defined(WSCFG_PLAT_DIAG_LOG_OUT)
 #define HCC_DATA_DUMP_LINE_SIZE 16
 static td_void hcc_send_device_data_dump(td_u8 *hcc_buf, td_u16 len)
 {
@@ -160,7 +150,6 @@ static td_u32 hcc_diag_log_rx_proc_func_etc(
 }
 #endif
 
-td_u32 hcc_plat_host_rx_proc(hcc_queue_type queue_id, td_u8 sub_type, td_u8 *buf, td_u32 len, td_u8 *user_param);
 static td_u32 hcc_oam_rx_proc(hcc_queue_type queue_id, td_u8 subtype,
     td_u8 *buf, td_u32 len, td_u8 *user_param)
 {
@@ -172,13 +161,34 @@ static td_u32 hcc_oam_rx_proc(hcc_queue_type queue_id, td_u8 subtype,
 #endif
     }
 }
+#endif
+
+static td_void hcc_diag_log_mem_free(hcc_queue_type queue_id, td_u8 *buf, td_u8 *user_param)
+{
+    osal_kfree(buf);
+}
+
+static td_u32 hcc_diag_log_mem_alloc(hcc_queue_type queue_id, td_u32 len, td_u8 **buf, td_u8 **user_param)
+{
+    *buf = (td_u8 *)osal_kmalloc(len, OSAL_GFP_ATOMIC);
+    if (*buf == TD_NULL) {
+        oal_print_err("hcc_diag_log_mem_alloc - len %d fail\r\n", len);
+        return EXT_ERR_FAILURE;
+    }
+    *user_param = TD_NULL;
+    return EXT_ERR_SUCCESS;
+}
 
 hcc_adapt_ops g_hcc_diag_adapt_ops = {
     .free = hcc_diag_log_mem_free,
     .alloc = hcc_diag_log_mem_alloc,
     .start_subq = TD_NULL,
     .stop_subq = TD_NULL,
+#if defined(WSCFG_PLAT_DIAG_LOG_OUT)
     .rx_proc = hcc_oam_rx_proc,
+#else
+    .rx_proc = hcc_plat_host_rx_proc,
+#endif
 };
 
 td_s32 hcc_diag_log_init(td_void)
@@ -200,14 +210,6 @@ td_void hcc_diag_log_exit(td_void)
     hcc_service_deinit(HCC_CHANNEL_AP, HCC_ACTION_TYPE_OAM);
     return;
 }
-
-osal_module_export(hcc_diag_log_init);
-osal_module_export(hcc_diag_log_exit);
-osal_module_export(hcc_send_device_data2diag_etc);
-
-#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-osal_module_license("GPL");
-#endif
 
 #ifdef __cplusplus
 #if __cplusplus

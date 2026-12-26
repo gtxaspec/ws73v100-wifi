@@ -11,6 +11,7 @@ extern "C" {
 #endif
 #endif
 #define TEMP_CODE_COMP_TIMER_PERIOD (1000)  // 刷新温度配置的定时器1s
+#define TEMP_CODE_BUTT (0xFF)  // 无效温度码
 // 温度码配置更新
 osal_void rf_temp_code_config_comp_value(hal_to_dmac_device_stru *device,
     wlan_channel_band_enum_uint8 band, osal_bool is_init)
@@ -18,7 +19,7 @@ osal_void rf_temp_code_config_comp_value(hal_to_dmac_device_stru *device,
     osal_s16 cur_temp = 0;
     osal_u32 ret;
     osal_u8 cur_temp_code;
-    static osal_u8 old_temp_code = 0;
+    static osal_u8 old_temp_code = TEMP_CODE_BUTT; // 设置初始温度码为无效值
     osal_u8 bank_sel;
     hal_device_stru *hal_device = (hal_device_stru *)device;
     osal_u8 rf_id;
@@ -28,8 +29,8 @@ osal_void rf_temp_code_config_comp_value(hal_to_dmac_device_stru *device,
         return;
     }
     cur_temp_code = fe_hal_rf_get_temp_code_by_temperate(cur_temp);
-    // 对于非初始化情况 判断是否需要刷新温度码补偿配置
-    if ((is_init == OSAL_FALSE) &&
+    // 对于非初始化情况 判断是否需要刷新温度码补偿配置 初次进入先刷新一遍 保证使用ate校准的ipa值
+    if ((is_init == OSAL_FALSE) && (old_temp_code != TEMP_CODE_BUTT) &&
         (fe_hal_rf_need_config_temp_code(old_temp_code, cur_temp_code, cur_temp) == OSAL_FALSE)) {
         return;
     }

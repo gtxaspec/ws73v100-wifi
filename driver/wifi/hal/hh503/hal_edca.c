@@ -24,7 +24,6 @@ extern "C" {
 oal_bool_enum_uint8 g_wfa_aifsn_lock[WLAN_WME_AC_BUTT] = {OSAL_FALSE};
 oal_bool_enum_uint8 g_wfa_cw_lock[WLAN_WME_AC_BUTT] = {OSAL_FALSE};
 
-#ifdef _PRE_WLAN_FEATURE_EDCA_OPT
 /*****************************************************************************
 功能描述  : EDCA优化特性下清空mac部分统计寄存器
 *****************************************************************************/
@@ -36,8 +35,6 @@ osal_void hh503_set_counter1_clear(osal_void)
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x13C, val | oal_mask(0x3, 0x19));
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x13C, val & oal_mask_inverse(0x3, 0x19));
 }
-#endif
-
 
 /*****************************************************************************
  功能描述  : hh503更新新的mu edca lifetime参数到寄存器
@@ -151,7 +148,7 @@ osal_void hh503_close_mu_edca_func(osal_void)
 
     edca_para = (hh503_mu_edca_func_en *)&reg_val;
 
-    edca_para->_Ct2OISOm4CzOtSoCOmo_ = 0x0;
+    edca_para->xCt2OISOm4CzOtSoCOmo_ = 0x0;
 
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0xC8, reg_val);
 }
@@ -165,11 +162,11 @@ osal_void hh503_set_mu_edca_func_en(osal_u8 bk, osal_u8 be, osal_u8 vi, osal_u8 
 
     edca_para = (hh503_mu_edca_func_en *)&reg_val;
 
-    edca_para->_6NgwG6wjKwSdwWF6GwFBCw6QGhhWowG66WCCwWh_ = (bk == 0) ? 0x1 : 0x0;
-    edca_para->_Ct2OzCOymOISOm4CzO4lsOCAzoomxOzCCmssOmo_ = (be == 0) ? 0x1 : 0x0;
-    edca_para->_6NgwG6wqBwSdwWF6GwFBCw6QGhhWowG66WCCwWh_ = (vi == 0) ? 0x1 : 0x0;
-    edca_para->_6NgwG6wqiwSdwWF6GwFBCw6QGhhWowG66WCCwWh_ = (vo == 0) ? 0x1 : 0x0;
-    edca_para->_Ct2OISOm4CzOtSoCOmo_ = 0x1;
+    edca_para->x6NgwG6wjKwSdwWF6GwFBCw6QGhhWowG66WCCwWh_ = (bk == 0) ? 0x1 : 0x0;
+    edca_para->xCt2OzCOymOISOm4CzO4lsOCAzoomxOzCCmssOmo_ = (be == 0) ? 0x1 : 0x0;
+    edca_para->x6NgwG6wqBwSdwWF6GwFBCw6QGhhWowG66WCCwWh_ = (vi == 0) ? 0x1 : 0x0;
+    edca_para->x6NgwG6wqiwSdwWF6GwFBCw6QGhhWowG66WCCwWh_ = (vo == 0) ? 0x1 : 0x0;
+    edca_para->xCt2OISOm4CzOtSoCOmo_ = 0x1;
 
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0xC8, reg_val);
 }
@@ -182,7 +179,7 @@ osal_void hh503_enable_machw_edca(osal_void)
 {
     u_pa_control1 pa_ctrl;
     pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-    pa_ctrl.bits._6NgwWF6GwWh_ = 1;
+    pa_ctrl.bits.x6NgwWF6GwWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_ctrl.u32);
 }
 
@@ -198,19 +195,19 @@ osal_void hh503_vap_set_machw_aifsn_all_ac(osal_u8 bk, osal_u8 be, osal_u8 vi, o
 
     aifsn.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x94);
     if (!g_wfa_aifsn_lock[WLAN_WME_AC_BE]) {
-        aifsn.bits._Ct2OzCOymOzltsOsxvROoSI_ = be;
+        aifsn.bits.xCt2OzCOymOzltsOsxvROoSI_ = be;
     }
 
     /* 有wfa配置指定ac的aifsn时，不做改动 */
     if (!g_wfa_aifsn_lock[WLAN_WME_AC_BK]) {
-        aifsn.bits._6NgwG6wjKwGBNCwCoiLwhdS_ = bk;
+        aifsn.bits.x6NgwG6wjKwGBNCwCoiLwhdS_ = bk;
         }
     if (!g_wfa_aifsn_lock[WLAN_WME_AC_VI]) {
-        aifsn.bits._6NgwG6wqBwGBNCwCoiLwhdS_ = vi;
+        aifsn.bits.x6NgwG6wqBwGBNCwCoiLwhdS_ = vi;
     }
 
     if (!g_wfa_aifsn_lock[WLAN_WME_AC_VO]) {
-        aifsn.bits._6NgwG6wqiwGBNCwCoiLwhdS_ = vo;
+        aifsn.bits.x6NgwG6wqiwGBNCwCoiLwhdS_ = vo;
     }
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x94, aifsn.u32);
 }
@@ -225,16 +222,16 @@ osal_void hh503_vap_set_machw_aifsn_ac_atom(wlan_wme_ac_type_enum_uint8 ac, osal
     aifsn.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x94);
     switch (ac) {
         case WLAN_WME_AC_BE:
-            aifsn.bits._Ct2OzCOymOzltsOsxvROoSI_ = aifs;
+            aifsn.bits.xCt2OzCOymOzltsOsxvROoSI_ = aifs;
             break;
         case WLAN_WME_AC_BK:
-            aifsn.bits._6NgwG6wjKwGBNCwCoiLwhdS_ = aifs;
+            aifsn.bits.x6NgwG6wjKwGBNCwCoiLwhdS_ = aifs;
             break;
         case WLAN_WME_AC_VI:
-            aifsn.bits._6NgwG6wqBwGBNCwCoiLwhdS_ = aifs;
+            aifsn.bits.x6NgwG6wqBwGBNCwCoiLwhdS_ = aifs;
             break;
         case WLAN_WME_AC_VO:
-            aifsn.bits._6NgwG6wqiwGBNCwCoiLwhdS_ = aifs;
+            aifsn.bits.x6NgwG6wqiwGBNCwCoiLwhdS_ = aifs;
             break;
         default:
             break;
@@ -266,13 +263,13 @@ osal_void hh503_vap_get_machw_aifsn_ac(wlan_wme_ac_type_enum_uint8 ac, osal_u8 *
     reg_aifsn.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x94);
 
     if (ac == WLAN_WME_AC_BE) {
-        *aifs = reg_aifsn.bits._Ct2OzCOymOzltsOsxvROoSI_;
+        *aifs = reg_aifsn.bits.xCt2OzCOymOzltsOsxvROoSI_;
     } else if (ac == WLAN_WME_AC_BK) {
-        *aifs = reg_aifsn.bits._6NgwG6wjKwGBNCwCoiLwhdS_;
+        *aifs = reg_aifsn.bits.x6NgwG6wjKwGBNCwCoiLwhdS_;
     } else if (ac == WLAN_WME_AC_VI) {
-        *aifs = reg_aifsn.bits._6NgwG6wqBwGBNCwCoiLwhdS_;
+        *aifs = reg_aifsn.bits.x6NgwG6wqBwGBNCwCoiLwhdS_;
     } else if (ac == WLAN_WME_AC_VO) {
-        *aifs = reg_aifsn.bits._6NgwG6wqiwGBNCwCoiLwhdS_;
+        *aifs = reg_aifsn.bits.x6NgwG6wqiwGBNCwCoiLwhdS_;
     }
 }
 #ifdef _PRE_WLAN_CFGID_DEBUG
@@ -317,23 +314,23 @@ osal_void hh503_vap_set_edca_machw_cw_atom(osal_u8 cwmax, osal_u8 cwmin, osal_u8
     cwminmaxac.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x98);
     switch (ac_type) {
         case WLAN_WME_AC_BK:
-            cwminmaxac.bits._Ct2OzCOydOCqIz8_ = cwmax;
-            cwminmaxac.bits._6NgwG6wjKw6TSBh_ = cwmin;
+            cwminmaxac.bits.xCt2OzCOydOCqIz8_ = cwmax;
+            cwminmaxac.bits.x6NgwG6wjKw6TSBh_ = cwmin;
             break;
 
         case WLAN_WME_AC_BE:
-            cwminmaxac.bits._6NgwG6wjWw6TSGP_ = cwmax;
-            cwminmaxac.bits._Ct2OzCOymOCqIlo_ = cwmin;
+            cwminmaxac.bits.x6NgwG6wjWw6TSGP_ = cwmax;
+            cwminmaxac.bits.xCt2OzCOymOCqIlo_ = cwmin;
             break;
 
         case WLAN_WME_AC_VI:
-            cwminmaxac.bits._Ct2OzCOPlOCqIz8_ = cwmax;
-            cwminmaxac.bits._6NgwG6wqBw6TSBh_ = cwmin;
+            cwminmaxac.bits.xCt2OzCOPlOCqIz8_ = cwmax;
+            cwminmaxac.bits.x6NgwG6wqBw6TSBh_ = cwmin;
             break;
 
         case WLAN_WME_AC_VO:
-            cwminmaxac.bits._Ct2OzCOPvOCqIz8_ = cwmax;
-            cwminmaxac.bits._6NgwG6wqiw6TSBh_ = cwmin;
+            cwminmaxac.bits.xCt2OzCOPvOCqIz8_ = cwmax;
+            cwminmaxac.bits.x6NgwG6wqiw6TSBh_ = cwmin;
             break;
 
         default:
@@ -402,23 +399,23 @@ osal_void hh503_vap_get_edca_machw_cw(osal_u8 *cwmax, osal_u8 *cwmin, osal_u8 ac
     cwminmaxac.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x98);
     switch (ac_type) {
         case WLAN_WME_AC_BK:
-            *cwmax = cwminmaxac.bits._Ct2OzCOydOCqIz8_;
-            *cwmin = cwminmaxac.bits._6NgwG6wjKw6TSBh_;
+            *cwmax = cwminmaxac.bits.xCt2OzCOydOCqIz8_;
+            *cwmin = cwminmaxac.bits.x6NgwG6wjKw6TSBh_;
             break;
 
         case WLAN_WME_AC_BE:
-            *cwmax = cwminmaxac.bits._6NgwG6wjWw6TSGP_;
-            *cwmin = cwminmaxac.bits._Ct2OzCOymOCqIlo_;
+            *cwmax = cwminmaxac.bits.x6NgwG6wjWw6TSGP_;
+            *cwmin = cwminmaxac.bits.xCt2OzCOymOCqIlo_;
             break;
 
         case WLAN_WME_AC_VI:
-            *cwmax = cwminmaxac.bits._Ct2OzCOPlOCqIz8_;
-            *cwmin = cwminmaxac.bits._6NgwG6wqBw6TSBh_;
+            *cwmax = cwminmaxac.bits.xCt2OzCOPlOCqIz8_;
+            *cwmin = cwminmaxac.bits.x6NgwG6wqBw6TSBh_;
             break;
 
         case WLAN_WME_AC_VO:
-            *cwmax = cwminmaxac.bits._Ct2OzCOPvOCqIz8_;
-            *cwmin = cwminmaxac.bits._6NgwG6wqiw6TSBh_;
+            *cwmax = cwminmaxac.bits.xCt2OzCOPvOCqIz8_;
+            *cwmin = cwminmaxac.bits.x6NgwG6wqiw6TSBh_;
             break;
 
         default:
@@ -434,8 +431,8 @@ osal_void hh503_vap_set_machw_edca_bkbe_lifetime(osal_u16 be, osal_u16 bk)
 {
     u_acbkbe_edca_lifetimelmt limit = {.u32 = 0};
 
-    limit.bits._6NgwG6wjKwoBNWLBSWwqGo_ = bk;
-    limit.bits._Ct2OzCOymOxltmRlImOPzx_ = be;
+    limit.bits.x6NgwG6wjKwoBNWLBSWwqGo_ = bk;
+    limit.bits.xCt2OzCOymOxltmRlImOPzx_ = be;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0xBC, limit.u32);
 }
 
@@ -447,8 +444,8 @@ osal_void hh503_vap_get_machw_edca_bkbe_lifetime(osal_u16 *be, osal_u16 *bk)
     u_acbkbe_edca_lifetimelmt limit;
 
     limit.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0xBC);
-    *bk = limit.bits._6NgwG6wjKwoBNWLBSWwqGo_;
-    *be = limit.bits._Ct2OzCOymOxltmRlImOPzx_;
+    *bk = limit.bits.x6NgwG6wjKwoBNWLBSWwqGo_;
+    *be = limit.bits.xCt2OzCOymOxltmRlImOPzx_;
 }
 
 /*****************************************************************************
@@ -458,8 +455,8 @@ osal_void hh503_vap_set_machw_edca_vivo_lifetime(osal_u16 vo, osal_u16 vi)
 {
     u_acvivo_edca_lifetimelmt limit = {.u32 = 0};
 
-    limit.bits._6NgwG6wqBwoBNWLBSWwqGo_ = vi;
-    limit.bits._6NgwG6wqiwoBNWLBSWwqGo_ = vo;
+    limit.bits.x6NgwG6wqBwoBNWLBSWwqGo_ = vi;
+    limit.bits.x6NgwG6wqiwoBNWLBSWwqGo_ = vo;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0xC0, limit.u32);
 }
 
@@ -471,8 +468,8 @@ osal_void hh503_vap_get_machw_edca_vivo_lifetime(osal_u16 *vo, osal_u16 *vi)
     u_acvivo_edca_lifetimelmt limit;
 
     limit.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0xC0);
-    *vi = limit.bits._6NgwG6wqBwoBNWLBSWwqGo_;
-    *vo = limit.bits._6NgwG6wqiwoBNWLBSWwqGo_;
+    *vi = limit.bits.x6NgwG6wqBwoBNWLBSWwqGo_;
+    *vo = limit.bits.x6NgwG6wqiwoBNWLBSWwqGo_;
 }
 #endif
 
@@ -482,8 +479,8 @@ osal_void hh503_vap_get_machw_edca_vivo_lifetime(osal_u16 *vo, osal_u16 *vi)
 osal_void hh503_vap_set_machw_txop_limit_bkbe(osal_u16 be, osal_u16 bk)
 {
     u_edca_txoplimit_acbkbe limit = {.u32 = 0};
-    limit.bits._6NgwG6wjKwLPiuwoBSBL_ = bk;
-    limit.bits._Ct2OzCOymOR8vGOxlIlR_ = be;
+    limit.bits.x6NgwG6wjKwLPiuwoBSBL_ = bk;
+    limit.bits.xCt2OzCOymOR8vGOxlIlR_ = be;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0xB0, limit.u32);
 }
 
@@ -494,8 +491,8 @@ osal_void hh503_vap_get_machw_txop_limit_bkbe(osal_u16 *be, osal_u16 *bk)
 {
     u_edca_txoplimit_acbkbe limit;
     limit.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0xB0);
-    *be = limit.bits._Ct2OzCOymOR8vGOxlIlR_;
-    *bk = limit.bits._6NgwG6wjKwLPiuwoBSBL_;
+    *be = limit.bits.xCt2OzCOymOR8vGOxlIlR_;
+    *bk = limit.bits.x6NgwG6wjKwLPiuwoBSBL_;
 }
 
 /*****************************************************************************
@@ -504,8 +501,8 @@ osal_void hh503_vap_get_machw_txop_limit_bkbe(osal_u16 *be, osal_u16 *bk)
 osal_void hh503_vap_set_machw_txop_limit_vivo(osal_u16 vo, osal_u16 vi)
 {
     u_edca_txoplimit_acvivo limit = {.u32 = 0};
-    limit.bits._6NgwG6wqBwLPiuwoBSBL_ = vi;
-    limit.bits._6NgwG6wqiwLPiuwoBSBL_ = vo;
+    limit.bits.x6NgwG6wqBwLPiuwoBSBL_ = vi;
+    limit.bits.x6NgwG6wqiwLPiuwoBSBL_ = vo;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0xB4, limit.u32);
 }
 
@@ -517,8 +514,8 @@ osal_void hh503_vap_get_machw_txop_limit_vivo(osal_u16 *vo, osal_u16 *vi)
     u_edca_txoplimit_acvivo limit;
 
     limit.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0xB4);
-    *vi = limit.bits._6NgwG6wqBwLPiuwoBSBL_;
-    *vo= limit.bits._6NgwG6wqiwLPiuwoBSBL_;
+    *vi = limit.bits.x6NgwG6wqBwLPiuwoBSBL_;
+    *vo= limit.bits.x6NgwG6wqiwLPiuwoBSBL_;
 }
 /*****************************************************************************
  函 数 名  : hh503_vap_get_machw_txop_limit_ac
@@ -532,13 +529,13 @@ osal_void hh503_vap_get_machw_txop_limit_ac(wlan_wme_ac_type_enum_uint8 ac, osal
     vivo_limit.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0xB4);
 
     if (ac == WLAN_WME_AC_BE) {
-        *txop = bebk_limit.bits._Ct2OzCOymOR8vGOxlIlR_;
+        *txop = bebk_limit.bits.xCt2OzCOymOR8vGOxlIlR_;
     } else if (ac == WLAN_WME_AC_BK) {
-        *txop = bebk_limit.bits._6NgwG6wjKwLPiuwoBSBL_;
+        *txop = bebk_limit.bits.x6NgwG6wjKwLPiuwoBSBL_;
     } else if (ac == WLAN_WME_AC_VI) {
-        *txop = vivo_limit.bits._6NgwG6wqBwLPiuwoBSBL_;
+        *txop = vivo_limit.bits.x6NgwG6wqBwLPiuwoBSBL_;
     } else if (ac == WLAN_WME_AC_VO) {
-        *txop = vivo_limit.bits._6NgwG6wqiwLPiuwoBSBL_;
+        *txop = vivo_limit.bits.x6NgwG6wqiwLPiuwoBSBL_;
     }
 }
 /*****************************************************************************
@@ -548,8 +545,8 @@ osal_void hh503_vap_set_txop_duration_threshold(osal_u32 txop_duration_th, osal_
 {
     u_tx_param_val_pilot2 tx;
     tx.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x118);
-    tx.bits._6NgwLPiuwFd_GLBihwLQ_W_ = txop_duration_th;
-    tx.bits._Ct2Orrz8OsRzOPzGOlo4m83_ = vap_idx;
+    tx.bits.x6NgwLPiuwFd_GLBihwLQ_W_ = txop_duration_th;
+    tx.bits.xCt2Orrz8OsRzOPzGOlo4m83_ = vap_idx;
 
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x118, tx.u32);
 }

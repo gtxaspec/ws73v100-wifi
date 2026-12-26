@@ -12,6 +12,7 @@
 ext_errno diag_cmd_filter_set(td_u16 cmd_id, td_pvoid cmd_param, td_u16 cmd_param_size, diag_option *option);
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 void diag_enable_all_switch(void);
+void diag_enable_level_switch(td_u32 level);
 #endif
 
 #endif

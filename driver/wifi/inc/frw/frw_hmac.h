@@ -19,7 +19,7 @@ extern "C" {
 #endif
 #endif
 
-#define TIME_OUT_MS 2000
+#define TIME_OUT_MS 5000
 
 typedef struct {
     osal_u32 data;  /* 配置消息的输入数据buffer指针，内存由调用者分配, 由frw释放 */
@@ -46,6 +46,12 @@ typedef struct {
 } frw_msg_adapt_comm;
 
 typedef osal_s32 (*frw_msg_callback)(hmac_vap_stru *hmac_vap, frw_msg *msg);
+
+typedef struct {
+    osal_u16 msg_id;
+    frw_msg_callback msg_cb;
+} msg_hook_array_stru;
+
 /*
      约定：对于hmac侧而言：
            send： wal/hmac -> dmac
@@ -60,6 +66,7 @@ typedef osal_s32 (*frw_msg_callback)(hmac_vap_stru *hmac_vap, frw_msg *msg);
 */
 /* 用于wal->hmac的同步配置 */
 
+osal_s32 frw_msg_hook_register_array(const msg_hook_array_stru msg_hook_array[], osal_u32 msg_hook_array_len);
 osal_s32 frw_msg_hook_register(osal_u16 msg_id, frw_msg_callback msg_cb);
 osal_void frw_msg_hook_unregister(osal_u16 msg_id);
 osal_s32 frw_netbuf_hook_register(osal_u16 netbuf_type, frw_msg_callback msg_cb);

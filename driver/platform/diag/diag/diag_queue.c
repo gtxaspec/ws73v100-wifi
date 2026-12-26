@@ -10,7 +10,7 @@
 
 diag_queue *init_diag_queue(osal_void)
 {
-    diag_queue *que = (diag_queue *)kmalloc(sizeof(diag_queue), GFP_KERNEL);
+    diag_queue *que = (diag_queue *)osal_kmalloc(sizeof(diag_queue), OSAL_GFP_KERNEL);
     if (que == NULL) {
         return NULL;
     }

@@ -20,6 +20,9 @@
 #include "alg_common_rom.h"
 #include "msg_vap_manage_rom.h"
 #include "msg_wow_rom.h"
+#ifdef _PRE_WLAN_FEATURE_FORWARD_LAYER
+#include "hmac_forward_layer.h"
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -709,7 +712,7 @@ typedef struct {
 /* 驱动上报事件触发WPA开始SAE认证 */
 typedef struct {
     osal_u8 bssid[WLAN_MAC_ADDR_LEN];
-    osal_u8 *ssid;
+    osal_u8 ssid[OAL_IEEE80211_MAX_SSID_LEN];
     osal_u32 ssid_len;
     osal_u32 key_mgmt_suite;
     osal_u16 status;
@@ -2340,7 +2343,9 @@ typedef struct hmac_vap_tag {
     frw_timeout_stru recovery_timer_40m; /* 40M恢复定时器 */
 #endif
     /* -->> Features End */
-
+#ifdef _PRE_WLAN_FEATURE_FORWARD_LAYER
+    hmac_forward_info forward_info; /* 硬加速结构体 */
+#endif
     /* -->> Features Array Start */
     osal_void **hmac_vap_feature_arr;
     /* -->> Features Array Start */
@@ -2794,8 +2799,8 @@ static INLINE__ osal_u32 mac_mib_wpa_akm_match_suites(const hmac_vap_stru *hmac_
     osal_u8 idx_local;
     osal_u8 idx_peer;
 
-    for (idx_local = 0; idx_local < WLAN_PAIRWISE_CIPHER_SUITES; idx_local++) {
-        for (idx_peer = 0; idx_peer < WLAN_PAIRWISE_CIPHER_SUITES; idx_peer++) {
+    for (idx_local = 0; idx_local < WLAN_AUTHENTICATION_SUITES; idx_local++) {
+        for (idx_peer = 0; idx_peer < WLAN_AUTHENTICATION_SUITES; idx_peer++) {
             if (hmac_vap->mib_info->wlan_mib_privacy.wlan_mib_rsna_cfg.wpa_akm_suites[idx_local] ==
                 pul_suites[idx_peer]) {
                 return pul_suites[idx_peer];
@@ -2810,8 +2815,8 @@ static INLINE__ osal_u32 mac_mib_rsn_akm_match_suites(const hmac_vap_stru *hmac_
     osal_u8 idx_local;
     osal_u8 idx_peer;
 
-    for (idx_local = 0; idx_local < WLAN_PAIRWISE_CIPHER_SUITES; idx_local++) {
-        for (idx_peer = 0; idx_peer < WLAN_PAIRWISE_CIPHER_SUITES; idx_peer++) {
+    for (idx_local = 0; idx_local < WLAN_AUTHENTICATION_SUITES; idx_local++) {
+        for (idx_peer = 0; idx_peer < WLAN_AUTHENTICATION_SUITES; idx_peer++) {
             if (hmac_vap->mib_info->wlan_mib_privacy.wlan_mib_rsna_cfg.rsn_akm_suites[idx_local] ==
                 pul_suites[idx_peer]) {
                 return pul_suites[idx_peer];
@@ -5278,7 +5283,7 @@ osal_u32 hmac_mib_get_shpreamble_etc(hmac_vap_stru *hmac_vap, osal_u8 *len, osal
 osal_u32 hmac_mib_set_shpreamble_etc(hmac_vap_stru *hmac_vap, osal_u8 len, const osal_u8 *param);
 osal_u32 hmac_vap_find_user_by_macaddr_etc(hmac_vap_stru *hmac_vap, const osal_u8 *sta_mac_addr,
     osal_u16 *user_idx);
-osal_u32 hmac_chip_find_user_by_macaddr(osal_u8 chip_id, osal_u8 *sta_mac_addr, osal_u16 *user_idx);
+osal_u32 hmac_device_find_user_by_macaddr_etc(osal_u8 *sta_mac_addr, osal_u16 *user_idx);
 osal_u8 hmac_vap_get_ap_usr_opern_bandwidth(hmac_vap_stru *hmac_vap, hmac_user_stru *hmac_user);
 osal_u8 hmac_vap_get_bandwith(hmac_vap_stru *hmac_vap, wlan_channel_bandwidth_enum_uint8 bss_cap);
 void hmac_vap_set_tx_power_etc(hmac_vap_stru *hmac_vap, osal_u8 tx_power);

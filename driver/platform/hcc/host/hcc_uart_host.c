@@ -51,10 +51,11 @@ extern "C" {
 #define FLOW_CTRL_ENABLE  1
 #define FLOW_CTRL_DISABLE 0
 #define PUBLIC_BUF_MAX (8 * 1024)
-#define TTY_READ_TIMOUT 100
-#define TTY_WRITE_TIMOUT 1000
+#define TTY_READ_TIMOUT_DEFAULT_MS  1000
+#define TTY_WRITE_TIMOUT_DEFAULT_MS 1000
 
 #define DELAY_500MS 500
+#define DELAY_10MS 10
 
 typedef struct uart_packet_end_t {
     td_u8 packet_end;
@@ -66,6 +67,8 @@ typedef enum {
     HCC_UART_TYPE_FRAG,
     HCC_UART_PKT_TYPE_MAX,
 } hcc_uart_packet_type;
+
+static td_u32 g_tty_read_timeout_ms = TTY_READ_TIMOUT_DEFAULT_MS;
 
 struct platform_device *g_uart_device = TD_NULL;
 struct tty_struct *g_tty_device = TD_NULL;
@@ -97,6 +100,16 @@ hcc_uart_priv_data *hcc_get_uart_priv_data(td_void)
         return NULL;
     }
     return (hcc_uart_priv_data *)dev_get_drvdata(&g_uart_device->dev);
+}
+
+td_u32 tty_read_timeout_get(td_void)
+{
+    return g_tty_read_timeout_ms;
+}
+
+td_void tty_read_timeout_set(td_u32 timeout_ms)
+{
+    g_tty_read_timeout_ms = timeout_ms;
 }
 
 static td_void hcc_dfx_uart_recv_head_err_inc(td_void)
@@ -158,7 +171,7 @@ td_s32 ps_write_tty(const td_u8 *data, td_u32 count, td_bool hcc_flag)
 {
     td_s32 ret;
     td_s32 tty_write_cnt;
-    td_s32 total_write_cnt = count;
+    td_s32 total_write_cnt = (td_s32)count;
     td_s32 write_fail_cnt = 0;
     struct tty_struct *tty = g_tty_device;
     const td_u8 *write_pos = data;
@@ -184,11 +197,11 @@ td_s32 ps_write_tty(const td_u8 *data, td_u32 count, td_bool hcc_flag)
             break;
         }
         if (tty_write_cnt <= 0) {
-            ret = osal_wait_timeout_interruptible(&uart_priv->tx_wait, NULL, NULL, TTY_WRITE_TIMOUT);
+            ret = osal_wait_timeout_interruptible(&uart_priv->tx_wait, NULL, NULL, TTY_WRITE_TIMOUT_DEFAULT_MS);
             if (ret <= 0 && write_fail_cnt++ > UART_RETRY_TOTAL_CNT) {
                 osal_mutex_unlock(&uart_priv->tx_lock);
                 hcc_printf_err_log("ps_write_tty ret=%d cnt=%d written=%u total=%u\r\n",
-                    tty_write_cnt, write_fail_cnt, write_pos - data, count);
+                    tty_write_cnt, write_fail_cnt, (td_u32)(write_pos - data), count);
                 return EXT_ERR_FAILURE;
             }
             continue;
@@ -223,7 +236,7 @@ td_s32 ps_read_tty(td_u8 *data, td_s32 len)
     }
 
     if (osal_wait_timeout_interruptible(&uart_priv->rx_wait, rx_wait_cond_func,
-        (void *)(uintptr_t)len, TTY_READ_TIMOUT) == 0) {
+        (void *)(uintptr_t)len, g_tty_read_timeout_ms) == 0) {
         hcc_printf_err_log("ps_read_tty timeout, len %u, cur_len %u\r\n", len, uart_priv->rx_cur_len);
         return -EFAULT;
     }
@@ -238,7 +251,7 @@ td_s32 ps_read_tty(td_u8 *data, td_s32 len)
                   &(uart_priv->rx_raw_buf[len]), (uart_priv->rx_cur_len - len)) != EOK) {
         hcc_printf_err_log("ps_read_tty: memmove_s fail\r\n");
     }
-    uart_priv->rx_cur_len -= len;
+    uart_priv->rx_cur_len -= (td_u32)len;
     osal_spin_unlock(&uart_priv->rx_lock);
     return len;
 }
@@ -255,12 +268,12 @@ static td_s32 patch_tty_receive(td_void *disc_data, const td_u8 *data, td_s32 le
     osal_spin_lock(&uart_priv->rx_lock);
     cur_len = uart_priv->rx_cur_len;
     max_len = uart_priv->rx_max_len;
-    if (cur_len + len <= max_len) {
+    if (cur_len + (td_u32)len <= max_len) {
         if (memcpy_s(&(uart_priv->rx_raw_buf[cur_len]), max_len - cur_len, data, len) != EOK) {
             osal_spin_unlock(&uart_priv->rx_lock);
             return EXT_ERR_FAILURE;
         }
-        uart_priv->rx_cur_len = cur_len + len;
+        uart_priv->rx_cur_len = cur_len + (td_u32)len;
         osal_wait_wakeup(&uart_priv->rx_wait);
     } else {
         osal_spin_unlock(&uart_priv->rx_lock);
@@ -306,8 +319,12 @@ static struct tty_struct *ps_tty_kopen(const char* dev_name)
     }
 
     /* open tty */
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0))
+    tty = tty_kopen_exclusive(dev_no);
+#else
     tty = tty_kopen(dev_no);
-    if (tty == TD_NULL) {
+#endif
+    if (IS_ERR_OR_NULL(tty)) {
         hcc_printf_err_log("open tty %s failed ret=%d\r\n", dev_name, PTR_ERR_OR_ZERO(tty));
         return TD_NULL;
     }
@@ -428,7 +445,7 @@ static td_s32 ps_open_tty_drv(void)
     uart_priv->baud_rate = UART_BAUD_RATE_1M;
     while (!is_occtty_ready()) {
         sysfs_notify(hcc_get_sys_object(), NULL, "install");
-        osal_msleep(DELAY_500MS);
+        osal_msleep(DELAY_10MS);
     }
     if (wait_for_completion_timeout(&uart_priv->ldisc_installed,
         (td_u32)msecs_to_jiffies(PLAT_WAIT_TTY_OPEN_TIMEOUT_MS)) == 0) {
@@ -544,6 +561,9 @@ static td_bool hcc_rx_buf_update(hcc_uart_priv_data *uart_priv, const td_u8 *dat
 
     if (uart_priv->rx_cur_len > 0) {
         /* if curr packet is breaked package, first copy all uart buf data to public buf */
+        if (uart_priv->rx_cur_len > uart_priv->rx_max_len) {
+            return TD_FALSE;
+        }
         ptr = uart_priv->rx_raw_buf + uart_priv->rx_cur_len;
         if (unlikely(memcpy_s(ptr, uart_priv->rx_max_len - uart_priv->rx_cur_len,
             data, count) != EOK)) {
@@ -615,7 +635,7 @@ static td_s32 hcc_uart_recv_data(td_void *disc_data, const td_u8 *data, td_s32 l
         return EXT_ERR_FAILURE;
     }
 
-    data_len = uart_priv->rx_cur_len;
+    data_len = (td_s32)uart_priv->rx_cur_len;
     hcc_dfx_uart_recv_total_len_stat(len);
     while (data_len > 0) {
         if (hcc_uart_recv_decode_data(uart_priv, &data_len) == HCC_UART_PKT_TYPE_MAX) {
@@ -743,6 +763,8 @@ static td_s32 hcc_uart_reinit(hcc_bus *bus)
     tty_driver_flush_buffer(tty);
     hcc_tty_rx_buf_set(uart_priv, 0);
 
+    osal_mdelay(2); // Wait 2 ms for QUIT process.
+
     tty_lock(tty);
     ps_ktty_set_termios(tty, g_uart_baud_rate, FLOW_CTRL_ENABLE); /* 对于老版本reinit时也在内核态切波特率 */
     tty_unlock(tty);
@@ -791,7 +813,7 @@ static hcc_bus *hcc_uart_bus_init(td_void)
 
         bus->bus_ops = &g_uart_opt_ops;
         bus->tx_sched_count = 0;
-        bus->state = 1;
+        bus->state = HCC_ENABLE;
         bus->hcc_bus_dfx = hcc_uart_dfx_recv_stat_print;
         g_uart_bus = bus;
         hcc_tty_recv_func = patch_tty_receive;
@@ -837,6 +859,10 @@ static td_s32 hcc_tty_open(struct tty_struct *tty)
     g_tty_device = tty;
     complete(&uart_priv->ldisc_installed);
 #endif
+
+    if (g_uart_bus != TD_NULL) {
+        g_uart_bus->state = HCC_ENABLE;
+    }
     return EXT_ERR_SUCCESS;
 }
 
@@ -847,6 +873,9 @@ static td_s32 hcc_tty_open(struct tty_struct *tty)
  */
 static td_void hcc_tty_close(struct tty_struct *tty)
 {
+    if (g_uart_bus != TD_NULL) {
+        g_uart_bus->state = HCC_DISABLE;
+    }
     /* Flush any pending characters in the driver and discipline. */
     tty_ldisc_flush(tty);
     tty_driver_flush_buffer(tty);
@@ -865,7 +894,13 @@ static td_void hcc_tty_close(struct tty_struct *tty)
  *                data -> recive data ptr
  *                count-> recive data count
  */
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0))
+static td_void hcc_tty_receive(struct tty_struct *tty, const td_u8 *data, const td_u8 *tty_flags, size_t count)
+#elif defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0))
+static td_void hcc_tty_receive(struct tty_struct *tty, const td_u8 *data, const char *tty_flags, td_s32 count)
+#else
 static td_void hcc_tty_receive(struct tty_struct *tty, const td_u8 *data, char *tty_flags, td_s32 count)
+#endif
 {
     hcc_uart_priv_data *uart_priv = tty->disc_data;
     hcc_tty_recv_func(uart_priv, data, count);
@@ -901,7 +936,10 @@ static td_void hcc_tty_flush_buffer(struct tty_struct *tty)
 }
 
 static struct tty_ldisc_ops g_hcc_ldisc_ops = {
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE < KERNEL_VERSION(5, 13, 0))
     .magic = TTY_LDISC_MAGIC,
+#endif
+    .num = N_HW_BFG,
     .name = "n_ps",
     .open = hcc_tty_open,
     .close = hcc_tty_close,
@@ -918,8 +956,11 @@ static td_s32 hcc_uart_init(td_s32 ldisc_num)
         hcc_printf_err_log("ldisc num %d invalid\n", ldisc_num);
         return EXT_ERR_FAILURE;
     }
-
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0))
+    return tty_register_ldisc(&g_hcc_ldisc_ops);
+#else
     return tty_register_ldisc(ldisc_num, &g_hcc_ldisc_ops);
+#endif
 #else
     return EXT_ERR_SUCCESS;
 #endif
@@ -934,8 +975,12 @@ static td_void hcc_uart_exit(td_s32 ldisc_num)
         hcc_printf_err_log("ldisc num %d invalid\r\n", ldisc_num);
         return;
     }
-
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0))
+    tty_unregister_ldisc(&g_hcc_ldisc_ops);
+    ret = 0;
+#else
     ret = tty_unregister_ldisc(ldisc_num);
+#endif
     if (ret != 0) {
         hcc_printf_err_log("unregister ldisc ret %d\r\n", ret);
     }
@@ -1077,6 +1122,9 @@ td_void hcc_adapt_uart_unload(td_void)
     ps_close_tty_drv();
     platform_driver_unregister(&g_hcc_uart_driver);
     platform_device_unregister(&g_hcc_uart_device);
+#if LINUX_VERSION_CODE < KERNEL_VERSION(4, 14, 0)
+    bfgx_user_ctrl_exit();
+#endif
 }
 #ifdef __cplusplus
 #if __cplusplus

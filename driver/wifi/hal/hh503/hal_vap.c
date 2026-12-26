@@ -31,7 +31,7 @@ osal_void hh503_set_11ax_vap_idx(osal_u8 hal_vap_idx)
 {
     u_tx_param_val_pilot2 tx;
     tx.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x118);
-    tx.bits._Ct2Orrz8OsRzOPzGOlo4m83_ = hal_vap_idx;
+    tx.bits.xCt2Orrz8OsRzOPzGOlo4m83_ = hal_vap_idx;
 
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x118, tx.u32);
 }
@@ -354,15 +354,15 @@ osal_void hh503_vap_clr_opmode(const hal_to_dmac_vap_stru *hal_vap, wlan_vap_mod
     /* 解决VAP DOWN操作时，清除PA CONTROL寄存器对应bit错误 */
     if (vap_id == HAL_VAP_VAP0) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._6NgwqGuywSiFW_ = 0;
+        pa_ctrl2.bits.x6NgwqGuywSiFW_ = 0;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else if (vap_id == HAL_VAP_VAP1) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._Ct2OPzGrOIv4m_ = 0;
+        pa_ctrl2.bits.xCt2OPzGrOIv4m_ = 0;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else {
         vap2_mode_set0.u32 =  hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x118);
-        vap2_mode_set0.bits._6NgwqGuVwSiFW_ = 0;
+        vap2_mode_set0.bits.x6NgwqGuVwSiFW_ = 0;
         hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x118, vap2_mode_set0.u32);
     }
 }
@@ -396,15 +396,15 @@ osal_void hh503_vap_set_opmode(hal_to_dmac_vap_stru *hal_vap, wlan_vap_mode_enum
 
     if (vap_id == HAL_VAP_VAP0) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._6NgwqGuywSiFW_ = vap_mode_value;
+        pa_ctrl2.bits.x6NgwqGuywSiFW_ = vap_mode_value;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else if (vap_id == HAL_VAP_VAP1) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._Ct2OPzGrOIv4m_ = vap_mode_value;
+        pa_ctrl2.bits.xCt2OPzGrOIv4m_ = vap_mode_value;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else {
         vap2_mode_set0.u32 =  hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x118);
-        vap2_mode_set0.bits._6NgwqGuVwSiFW_ = vap_mode_value;
+        vap2_mode_set0.bits.x6NgwqGuVwSiFW_ = vap_mode_value;
         hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x118, vap2_mode_set0.u32);
     }
 }
@@ -440,24 +440,24 @@ osal_void hal_vap_set_ops(const hal_to_dmac_vap_stru *hal_vap, osal_u8 ops_ctrl,
     if (ops_ctrl == 0) {
         p2p_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x18);
         /* 取消P2P ops 节能 */
-        p2p_ctrl1.bits._Ct2OGZGOzGGOGsOmo_ = 0;
+        p2p_ctrl1.bits.xCt2OGZGOzGGOGsOmo_ = 0;
         hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x18, p2p_ctrl1.u32);
     } else {
         u_pa_control1 pa_ctrl;
         pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-        pa_ctrl.bits._Ct2OGZGOGsOmo_ = 1;
+        pa_ctrl.bits.xCt2OGZGOGsOmo_ = 1;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_ctrl.u32);
 
         p2p_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x18);
         /* 设置P2P机会节能使能 */
-        p2p_ctrl1.bits._Ct2OGZGOzGGOGsOmo_ = 1;
+        p2p_ctrl1.bits.xCt2OGZGOzGGOGsOmo_ = 1;
         /* mode软件配对应的vap ID */
-        p2p_ctrl1.bits._Ct2OGZGOPzGOsmx_ = hal_vap->vap_id;
+        p2p_ctrl1.bits.xCt2OGZGOPzGOsmx_ = hal_vap->vap_id;
         hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x18, p2p_ctrl1.u32);
 
         /* 设置OPS 节能CT_WINDOW 参数 */
         reg.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x20);
-        reg.bits._Ct2OGZGOCROqlo4vqOPzx_ = ct_window;
+        reg.bits.xCt2OGZGOCROqlo4vqOPzx_ = ct_window;
         hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x20, reg.u32);
     }
 }
@@ -474,7 +474,7 @@ osal_void hal_vap_set_noa(const hal_to_dmac_vap_stru *hal_vap, osal_u32 start_ts
     if (count == 0) {
         /* 取消noa */
         reg_ctr2.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x1C);
-        reg_ctr2.bits._Ct2OGZGOovzOvGmw_ = 2; /* 2:10 */
+        reg_ctr2.bits.xCt2OGZGOovzOvGmw_ = 2; /* 2:10 */
         hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x1C, reg_ctr2.u32); /* 左移2位 */
     } else {
         g_noa_count = count;
@@ -484,12 +484,12 @@ osal_void hal_vap_set_noa(const hal_to_dmac_vap_stru *hal_vap, osal_u32 start_ts
         p2p_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x18);
         /* mode软件配对应的vap ID */
         // reg = (reg & ~HH503_MAC_CFG_P2P_VAP_SEL_MASK) | (hal_vap->vap_id << HH503_MAC_CFG_P2P_VAP_SEL_OFFSET);
-        p2p_ctrl.bits._Ct2OGZGOPzGOsmx_ = hal_vap->vap_id;
+        p2p_ctrl.bits.xCt2OGZGOPzGOsmx_ = hal_vap->vap_id;
         /* 设置P2P  cfg_p2p_absent_suspend_en absent 不使能suspend */
         hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x18, p2p_ctrl.u32);
 
         pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-        pa_ctrl.bits._Ct2OGZGOGsOmo_ = 1;
+        pa_ctrl.bits.xCt2OGZGOGsOmo_ = 1;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_ctrl.u32);
 
         /* 设置noa 参数 */
@@ -499,13 +499,13 @@ osal_void hal_vap_set_noa(const hal_to_dmac_vap_stru *hal_vap, osal_u32 start_ts
 
         /* 设置P2P NOA 使能和noa count 参数 ，清空twt相关寄存器 */
         reg_ctr2.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x1C);
-        reg_ctr2.bits._Ct2OGZGOovzOvGmw_ = 2; /* 2:10 */
+        reg_ctr2.bits.xCt2OGZGOovzOvGmw_ = 2; /* 2:10 */
         hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x1C, reg_ctr2.u32); /* 左移2位 */
 
-        reg_ctr2.bits._Ct2OGZGOovzOCvSoR_ = count;
-        reg_ctr2.bits._Ct2OGZGOovzOvGmw_ = 3;  /* 3表示开启自校准功能 */
-        reg_ctr2.bits._6NgwLTLwWh_ = 0;
-        reg_ctr2.bits._Ct2ORqROqzdmOR8Omo_ = 0;
+        reg_ctr2.bits.xCt2OGZGOovzOCvSoR_ = count;
+        reg_ctr2.bits.xCt2OGZGOovzOvGmw_ = 3;  /* 3表示开启自校准功能 */
+        reg_ctr2.bits.x6NgwLTLwWh_ = 0;
+        reg_ctr2.bits.xCt2ORqROqzdmOR8Omo_ = 0;
         hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x1C, reg_ctr2.u32);
     }
 

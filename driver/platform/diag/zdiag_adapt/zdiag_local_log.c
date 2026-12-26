@@ -18,6 +18,7 @@
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 #include "ini.h"
 #endif
+#include "zdiag_filter.h"
 #include "diag_cmd_connect.h"
 #include "diag_cmd_filter.h"
 #include "zdiag_adapt_os.h"
@@ -40,7 +41,6 @@ extern "C" {
 
 #define OAM_GET_CFG_FAIL        0
 #define OAM_FILE_MAX_CNT        20 /* save file count max num */
-#define OAM_FILE_MAX_NAME_LEN   128 /* save file name max len */
 
 // Use byte unit, avoid cases: 1024 (10) * 1024 (10) * 4096 (12) = (32), overflow
 // if Use 1K unit, file_max_size = OAM_FILE_K_SIZE * OAM_FILE_SIZE_K_UNIT;
@@ -68,7 +68,13 @@ typedef struct {
 
 static oam_file_manage_stru g_file_mng; // refactored based on g_diag_local_log.filemng
 
-td_u8 g_local_log_dbg_level = PLAT_LOG_ERR;
+static td_u8 g_local_log_dbg_level = PLAT_LOG_ERR;
+static td_bool g_local_log_inited = TD_FALSE;
+
+td_u8 zdiag_get_local_log_level(td_void)
+{
+    return g_local_log_dbg_level;
+}
 
 /*****************************************************************************
   3 函数实现
@@ -142,8 +148,10 @@ static int osal_klib_mkdir(const char *name, umode_t mode)
         oam_error(" dir [%s] error=%d\n", name, (int)error);
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE <= KERNEL_VERSION(5, 15, 0))
         error = vfs_mkdir(path.dentry->d_inode, dentry, mode);
-#else
+#elif defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE < KERNEL_VERSION(6, 2, 0))
         error = vfs_mkdir(&init_user_ns, path.dentry->d_inode, dentry, mode);
+#else
+        error = vfs_mkdir(&nop_mnt_idmap, path.dentry->d_inode, dentry, mode);
 #endif
         oam_error(" dir [%s] error=%d\n", name, (int)error);
     }
@@ -155,17 +163,14 @@ static int osal_klib_mkdir(const char *name, umode_t mode)
 static void *diag_local_log_file_create(td_u16 file_pos)
 {
     int ret; // unsigned long f_ret;
-    char time[OAM_TIME_BUF_LEN] = {0};
     void *fp; // vs: FILE *file = NULL;
     char *file_path;
 
     file_path = g_file_mng.file_path[file_pos];
 
-    zdiag_local_log_get_sys_time(time, OAM_TIME_BUF_LEN);
-
     memset_s(file_path, OAM_FILE_MAX_NAME_LEN, 0, OAM_FILE_MAX_NAME_LEN);
     ret = sprintf_s(file_path,
-        OAM_FILE_MAX_NAME_LEN, "%s/%d_log%s.bin", g_file_mng.file_dir, file_pos, time);
+        OAM_FILE_MAX_NAME_LEN, "%s/log_%02d.bin", g_file_mng.file_dir, file_pos);
     if (ret < 0) {
         oam_error("sprintf_s fail!\n");
         return NULL;
@@ -183,49 +188,12 @@ static void *diag_local_log_file_create(td_u16 file_pos)
 
 static void *diag_local_log_file_alter(td_u16 file_pos)
 {
-    void *fp; // vs: FILE *file = NULL;
-    int file_len;
-    const char *file_path;
-    file_path = g_file_mng.file_path[file_pos];
-
+    const char *file_path = g_file_mng.file_path[file_pos];
     if (file_path[0] == '\0') {
         return diag_local_log_file_create(file_pos);
     } else {
-        fp = osal_klib_fopen(file_path, O_APPEND | O_RDWR, KLIB_MODE_T);
-        if (fp == NULL) {
-            oam_error("filp_open [%s] failed! fp=%p! \n", file_path, fp);
-            return NULL;
-        }
-        oam_info("filp_open [%s] ok! fp=%p! \n", file_path, fp);
-
-        // get size of file
-        file_len = osal_klib_fseek(0, SEEK_END, fp);
-        oam_info("file[%s], file_len: %d\n", file_path, file_len);
-
-        // move fp->f_pos to the head of file
-        osal_klib_fseek(0, SEEK_SET, fp);
-        oam_info("file[%s], close file before unlink.\n", file_path);
-        osal_klib_fclose(fp); // first close, then unlink
-        fp = NULL;
-        if (file_len < 0) {
-            oam_error("file[%s] size[%d]\n", file_path, file_len);
-            return NULL;
-        } else if (file_len > 0) {
-            oam_info("unlink file[%s] size[%d]\n", file_path, file_len);
-            osal_klib_unlink(file_path);
-        }
+        return osal_klib_fopen(file_path, O_TRUNC | O_CREAT | O_RDWR, KLIB_MODE_T); // clear/create file
     }
-
-    // internel call osal_klib_fopen(file_path, O_CREAT | O_RDWR, KLIB_MODE_T)
-    fp = diag_local_log_file_create(file_pos);
-    if (fp == NULL) {
-        oam_error("filp_open [%s] failed! fp=%p! \n", g_file_mng.file_path[file_pos], fp);
-        return NULL;
-    }
-    file_path = g_file_mng.file_path[file_pos];
-    oam_info("file_pos = %d, open %s success\n", file_pos, file_path);
-
-    return fp;
 }
 
 void zdiag_local_file_add_header(struct file *fp)
@@ -240,9 +208,32 @@ void zdiag_local_file_add_header(struct file *fp)
     }
 }
 
-static void zdiag_local_log_dir_init(void)
+osal_s32 zdiag_local_log_get_stat(osal_char *file_name)
+{
+    return osal_klib_stat(file_name);
+}
+
+void zdiag_local_log_scan(void)
 {
     int ret;
+    td_u8 i;
+    char *file_path;
+
+    for (i = 0; i < g_file_mng.file_max_cnt; i++) {
+        file_path = g_file_mng.file_path[i];
+        ret = sprintf_s(file_path,
+            OAM_FILE_MAX_NAME_LEN, "%s/log_%02d.bin", g_file_mng.file_dir, i);
+        if ((ret < 0) || (zdiag_local_log_get_stat(file_path) != 0)) {
+            g_file_mng.file_cur_pos = i;
+            memset_s(file_path, OAM_FILE_MAX_NAME_LEN, 0, OAM_FILE_MAX_NAME_LEN);
+            break;
+        }
+    }
+}
+
+static osal_s32 zdiag_local_log_dir_init(void)
+{
+    osal_s32 ret = 0;
     char *dir_name = NULL;
     td_u8 file_num;
     td_u8 i;
@@ -256,24 +247,51 @@ static void zdiag_local_log_dir_init(void)
     }
 
     dir_name = g_file_mng.file_dir; // simplify dir_name operations
-    oam_info("dir_name: %s\n", dir_name);
-    ret = osal_klib_mkdir(dir_name, dir_mode);
-    if (ret != 0) {
-        oam_error("open dir [%s] fail!! ret=%d\n", dir_name, ret); // need check dir opmod
+    if (zdiag_local_log_get_stat(dir_name) != 0) {
+        ret = osal_klib_mkdir(dir_name, dir_mode);
+        if (ret != 0) {
+            oam_error("open dir [%s] fail!! ret=%d\n", dir_name, ret); // need check dir opmod
+            return ret;
+        }
     }
+
+    /* scan */
+    zdiag_local_log_scan();
 
     fp = diag_local_log_file_create(g_file_mng.file_cur_pos);
     if (fp == NULL) {
         oam_error("null fp param. \r\n");
-        return;
+        return EXT_FAILURE;
     }
     zdiag_local_file_add_header(fp);
+    osal_klib_fclose(fp);
+    return EXT_SUCCESS;
 }
 
+#ifdef CONFIG_NO_SUPPORT_INI
+static td_s32 zdiag_local_log_cfg_init(void)
+{
+    osal_s32 ret;
+    osal_s32 ini_value = (enum DIAG_LOG_MODE)WSCFG_PLAT_DIAG_LOG_OUT;
+    if (ini_value != DIAG_LOG_TO_FILE) {
+        return EXT_ERR_DIAG_NOT_SUPPORT;
+    }
+
+    ret = sprintf_s(g_file_mng.file_dir, OAM_FILE_MAX_NAME_LEN, "%s", CONFIG_INI_ZDIAG_FILE_DIR);
+    if (ret < 0) {
+        return EXT_ERR_DIAG_INVALID_PARAMETER;
+    }
+
+    g_file_mng.file_max_cnt = CONFIG_INI_ZDIAG_FILE_MAX_CNT;
+    g_file_mng.file_max_size = CONFIG_INI_ZDIAG_FILE_MAX_SIZE;
+
+    return OSAL_SUCCESS;
+}
+#else
 static td_s32 zdiag_local_log_cfg_init(void)
 {
     int ret = OSAL_SUCCESS;
-    osal_s32 ini_value = DIAG_LOG_TO_FILE;
+    osal_s32 ini_value = DIAG_LOG_DISABLE;
     char log_dir[OAM_FILE_MAX_NAME_LEN] = { '\0' };
 
     /* Get ini custom config datas, and Check */
@@ -283,7 +301,8 @@ static td_s32 zdiag_local_log_cfg_init(void)
         oam_warn("get ini diag_log_enable res: %d\n", ret);
         ret = EXT_ERR_DIAG_NO_INITILIZATION;
     }
-    if (ini_value != DIAG_LOG_TO_FILE) {
+    if (ini_value != DIAG_LOG_ENABLE) {
+        oam_error("ini local_log disable\n");
         return EXT_ERR_DIAG_NOT_SUPPORT;
     }
 
@@ -303,32 +322,35 @@ static td_s32 zdiag_local_log_cfg_init(void)
     /* 3, log file number count */
     ini_value = OAM_GET_CFG_FAIL;
     ret = get_cust_conf_int32_etc(INI_MODU_PLAT, OAM_LOG_COUNT, &ini_value);
-    if (ret != INI_SUCC) {
+    if (ret != INI_SUCC || ini_value <= OAM_GET_CFG_FAIL || ini_value > OAM_FILE_MAX_CNT) {
         oam_error("ini]file_max_count get fail, use default %d\n", OAM_FILE_CNT_DEFAULT);
-        g_file_mng.file_max_cnt = OAM_FILE_CNT_DEFAULT;
+        ini_value = OAM_FILE_CNT_DEFAULT;
     }
     g_file_mng.file_max_cnt = (td_u8)ini_value;
-    if (g_file_mng.file_max_cnt <= OAM_GET_CFG_FAIL || g_file_mng.file_max_cnt > OAM_FILE_MAX_CNT) {
-        g_file_mng.file_max_cnt = OAM_FILE_CNT_DEFAULT; /* Default File Count */
-    }
 
     /* 4, log file max size */
     ini_value = OAM_FILE_SIZE_DEFAULT;
     ret = get_cust_conf_int32_etc(INI_MODU_PLAT, OAM_LOG_SIZE, &ini_value);
-    if (ret != INI_SUCC) {
+    if (ret != INI_SUCC || ini_value <= OAM_FILE_SIZE_MIN || ini_value > OAM_FILE_MAX_SIZE) {
         oam_error("ini]file_max_size get fail, use default %d\n", OAM_FILE_SIZE_DEFAULT);
-        g_file_mng.file_max_size = OAM_FILE_SIZE_DEFAULT;
+        ini_value = OAM_FILE_SIZE_DEFAULT;
     }
     g_file_mng.file_max_size = ini_value;
-    if (g_file_mng.file_max_size <= OAM_FILE_SIZE_MIN || g_file_mng.file_max_size > OAM_FILE_MAX_SIZE) {
-        g_file_mng.file_max_size = OAM_FILE_SIZE_DEFAULT;
+
+    /* 5, log level */
+    ret = get_cust_conf_int32_etc(INI_MODU_PLAT, OAM_LOG_LEVEL, &ini_value);
+    if (ret != INI_SUCC || ini_value <= OAM_LOG_LEVEL_MIN || ini_value > OAM_LOG_LEVEL_MAX) {
+        oam_warn("get ini diag_log_level res: %d\n", ret);
+        ini_value = OAM_LOG_LEVEL_DEFAULT;
     }
+    g_local_log_dbg_level = ini_value;
 
     oam_debug("diag log dir[%s],cnt:%d,size:%d\n", g_file_mng.file_dir,
         g_file_mng.file_max_cnt, g_file_mng.file_max_size);
 
     return EXT_SUCCESS;
 }
+#endif
 
 void zdiag_local_log_cb_for_dev_bsp_ready(void)
 {
@@ -336,13 +358,16 @@ void zdiag_local_log_cb_for_dev_bsp_ready(void)
     if (zdiag_log_mode_get() == DIAG_LOG_TO_FILE) {
         // when local log enable, enable device zdiag filter
         // when local log disable, no need to diasable host and device zdiag filter
-        diag_sync_cfg_cmd_to_dev();
+        diag_sync_cfg_cmd_to_dev((td_u32)g_local_log_dbg_level);
     }
 }
 
 void zdiag_local_log_init(void)
 {
     td_s32 ret;
+    if (g_local_log_inited) {
+        return;
+    }
     ret = zdiag_local_log_cfg_init();
     if (ret != EXT_SUCCESS) {
         oal_print_err("zdiag local log, init res: %d!\n", ret);
@@ -354,8 +379,9 @@ void zdiag_local_log_init(void)
         // when local log enable, disable diag disconnect cmd when use both hso-conn and local-log
         diag_dis_cmd_support_or_not(TD_FALSE);
         // enable host zdiag filter, device filter leave to be sent when dev bsp ready
-        diag_enable_all_switch();
+        diag_enable_level_switch((td_u32)g_local_log_dbg_level);
     }
+    g_local_log_inited = TD_TRUE;
 }
 
 td_s32 osal_klib_unlink(const char *file_path)
@@ -380,7 +406,9 @@ td_s32 osal_klib_unlink(const char *file_path)
         oam_error("osal_klib_unlink[%s] fp[%p] dentry[%p] err\n", file_path, fp, dentry);
         return EXT_ERR_FAILURE;
     }
-#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE > KERNEL_VERSION(5, 15, 0))
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 2, 0))
+    ret = vfs_unlink(&nop_mnt_idmap, dentry->d_parent->d_inode, dentry, NULL);
+#elif defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE > KERNEL_VERSION(5, 15, 0))
     ret = vfs_unlink(&init_user_ns, dentry->d_parent->d_inode, dentry, NULL);
 #elif defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 13, 0))
     ret = vfs_unlink(dentry->d_parent->d_inode, dentry, NULL);
@@ -396,24 +424,15 @@ td_s32 osal_klib_unlink(const char *file_path)
 /* before called this, make sure that zdiag_log_mode_get() returns DIAG_LOG_TO_FILE */
 td_u32 zdiag_offline_log_output(td_u8 *hcc_buf, td_u16 len)
 {
-    td_u8 file_pos;
     void *fp;
-    td_s32 ret;
-    osal_u32 file_len = 0;
-    const char *file_path;
+    osal_s32 file_len = 0;
     zdiag_ctx_stru *ctx = zdiag_get_ctx();
+    td_u8 file_pos = g_file_mng.file_cur_pos;
+    const char *file_path = g_file_mng.file_path[file_pos];
 
-    file_pos = g_file_mng.file_cur_pos;
-    file_path = g_file_mng.file_path[file_pos];
-
-    if (hcc_buf == NULL) {
+    if (hcc_buf == NULL || file_path[0] == '\0') {
         return EXT_ERR_PTR_NULL;
     }
-    if (file_path[0] == '\0') {
-        oam_error("current file_path %s, abort!\r\n", file_path);
-        return EXT_ERR_DIAG_INVALID_PARAMETER;
-    }
-    oam_debug("zdiag append open file: %s, file_pos: %u. \n", file_path, file_pos);
 
     // here need append mode to add log at log file tail
     fp = osal_klib_fopen(file_path, O_APPEND | O_RDWR, KLIB_MODE_T);
@@ -423,9 +442,14 @@ td_u32 zdiag_offline_log_output(td_u8 *hcc_buf, td_u16 len)
     }
 
     file_len = osal_klib_fseek(0, SEEK_END, fp);
-    oam_debug("zdiag append open file: %s, seek file len: %d\n", file_path, file_len);
-    if ((file_len + len) > (unsigned long)g_file_mng.file_max_size) { // alter file when cur log file full
-        oam_warn("exp wr: %d, cur len: %lu, exceed!\n", (file_len + len), (unsigned long)g_file_mng.file_max_size);
+    if (file_len <= 0) {
+        osal_klib_fclose(fp);
+        return EXT_ERR_FS_IO_ERROR;
+    }
+    if (((osal_u32)file_len + len) > (unsigned long)g_file_mng.file_max_size) {
+        // alter file when cur log file full
+        oam_warn("exp wr: %u, cur len: %lu, exceed!\n", ((osal_u32)file_len + len),
+            (unsigned long)g_file_mng.file_max_size);
         osal_klib_fclose(fp);
         g_file_mng.file_cur_pos++;
         if (g_file_mng.file_cur_pos >= g_file_mng.file_max_cnt) {
@@ -441,14 +465,53 @@ td_u32 zdiag_offline_log_output(td_u8 *hcc_buf, td_u16 len)
         oam_info("new log file_path: %s \n", file_path);
         zdiag_local_file_add_header(fp);
     }
-    ret = osal_klib_fwrite(hcc_buf, len, fp);
-    if (ret <= 0) {
-        oam_error("write %s data failed, ret = %d\n", file_path, ret);
+
+    if (osal_klib_fwrite(hcc_buf, len, fp) <= 0) {
+        osal_klib_fclose(fp);
+        return EXT_ERR_FS_IO_ERROR;
     }
-    oam_debug("file_pos = %d, write %s success\n", file_pos, file_path);
 
     osal_klib_fclose(fp);
     ctx->tx_succ_cnt++;
+    return EXT_SUCCESS;
+}
+
+td_u32 zdiag_local_log_set_cfg(td_u8 enable, td_u8 level, td_char *path)
+{
+    td_u8 mode = (enable == 0) ? DIAG_LOG_TO_HSO : DIAG_LOG_TO_FILE;
+    td_bool connect = (enable == 0) ? TD_FALSE : TD_TRUE;
+    if (level >= OAM_LOG_LEVEL_MAX || path == TD_NULL) {
+        return EXT_ERR_DIAG_INVALID_PARAMETER;
+    }
+
+    // step1: pause log out
+    zdiag_set_enable(TD_FALSE, ACORE_HSO_ADDR);
+    diag_sync_con_cmd_to_dev(TD_FALSE);
+    if (!g_local_log_inited) {
+        if (zdiag_local_log_cfg_init() != EXT_SUCCESS) {
+            return EXT_ERR_DIAG_NO_INITILIZATION;
+        }
+        g_local_log_inited = TD_TRUE;
+    }
+
+    // step2: set path
+    if (osal_strcmp(g_file_mng.file_dir, path) != 0) {
+        strcpy_s(g_file_mng.file_dir, OAM_FILE_MAX_NAME_LEN, path);
+        if (zdiag_local_log_dir_init() != EXT_SUCCESS) {
+            return EXT_FAILURE;
+        }
+    }
+
+    // step3: set flag
+    diag_hcc_conn_state_set(connect);
+    zdiag_log_mode_set(mode);
+    diag_dis_cmd_support_or_not(!connect);
+
+    // step4: set level
+    if (connect) {
+        diag_sync_cfg_cmd_to_dev((td_u32)level);
+        diag_enable_level_switch((td_u32)level);
+    }
     return EXT_SUCCESS;
 }
 
@@ -459,15 +522,23 @@ void test_zdiag_local_log_output(void)
 {
     char buf[ZDIAG_TEST_LOCAL_LOG_OUTPUT_LEN];
     int i;
+    td_u32 ret;
 
     for (i = 0; i < ZDIAG_TEST_LOCAL_LOG_OUTPUT_LEN; ++i) {
         buf[i] = 'a' + i / ZDIAG_TEST_LOCAL_LOG_CHAR_COUNT;
     }
 
-    zdiag_offline_log_output(buf, sizeof(buf));
+    ret = zdiag_offline_log_output(buf, sizeof(buf));
+    if (ret == EXT_ERR_FS_IO_ERROR) {
+        oam_error("diag offline write failed! \n");
+    } else if (ret == EXT_ERR_PTR_NULL) {
+        oam_error("diag offline null ptr! \n");
+    } else if (ret != EXT_SUCCESS) {
+        oam_error("diag offline log ret:0x%x \n", ret);
+    }
 }
 
-#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE > KERNEL_VERSION(5, 10, 0))
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE > KERNEL_VERSION(5, 3, 0))
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 #endif
 #endif

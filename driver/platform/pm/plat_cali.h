@@ -132,6 +132,11 @@ custom_cali_func get_custom_exit_later_func(void);
 
 extern osal_void cali_dyn_mem_cfg(osal_void);
 extern osal_void bsle_cali_dyn_mem_cfg(osal_void);
+#ifdef CONFIG_NO_SUPPORT_INI
+td_void hwifi_config_cmu_xo_trim_temp_comp(td_void);
+#endif
+td_void hwifi_update_cmu_xo_trim_temp_comp_timer(td_void);
+td_void hwifi_config_get_cmu_xo_trim_temp_comp(td_void);
 
 #ifdef __cplusplus
 #if __cplusplus

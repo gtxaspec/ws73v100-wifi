@@ -14,6 +14,7 @@
 #include "frw_ext_if.h"
 #include "hmac_feature_interface.h"
 #include "hmac_btcoex.h"
+#include "frw_util_notifier.h"
 #include "hmac_stat.h"
 #ifdef __cplusplus
 #if __cplusplus
@@ -236,7 +237,7 @@ OAL_STATIC osal_u32 hmac_timeout_stat(osal_void *p_arg)
     osal_u32 tx_throughput_mbps = 0;
     osal_u32 rx_throughput_mbps = 0;
     hmac_device_stat_stru *hmac_device_stats = hmac_stat_get_device_stats();
-    osal_void *fhook = NULL;
+    hmac_stat_throughput_stru throughput = {0};
     unref_param(p_arg);
 
     dur_time = (osal_u32)(osal_get_time_stamp_ms() - g_hmac_stat_control.pre_time);
@@ -251,10 +252,10 @@ OAL_STATIC osal_u32 hmac_timeout_stat(osal_void *p_arg)
         rx_throughput_mbps = (rx_throughput >> BIT_OFFSET_7) / dur_time;
     }
 
-    fhook = hmac_get_feature_fhook(HMAC_FHOOK_BTCOEX_HAL_WIFI_BUSY_NOTIFY);
-    if (fhook != OSAL_NULL) {
-        ((hmac_btcoex_hal_wifi_busy_notify_cb)fhook)(tx_throughput_mbps, rx_throughput_mbps);
-    }
+    throughput.tx_throughput_mbps = tx_throughput_mbps;
+    throughput.rx_throughput_mbps = rx_throughput_mbps;
+    frw_util_notifier_notify(WLAN_UTIL_NOTIFIER_EVENT_STAT_THROUGHPUT, &throughput);
+
 #if defined(_PRE_WLAN_FEATURE_PK_MODE) && defined(_PRE_WLAN_FEATURE_NEGTIVE_DET)
     hmac_update_pk_mode(tx_throughput_mbps, rx_throughput_mbps);
 #endif

@@ -33,7 +33,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_TX_COMPLETE_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 #ifdef _PRE_WLAN_FEATURE_ALWAYS_TX
 OSAL_STATIC osal_void hmac_11ax_trigger_schedule_notify(const hal_to_dmac_device_stru *hal_device, osal_u8 ac_num)

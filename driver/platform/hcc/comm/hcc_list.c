@@ -24,7 +24,7 @@ td_void hcc_list_head_deinit(hcc_data_queue *hcc_queue)
 
 td_u32 hcc_list_head_init(hcc_data_queue *hcc_queue)
 {
-    td_u32 ret = osal_spin_lock_init(&hcc_queue->data_queue_lock);
+    td_u32 ret = (td_u32)osal_spin_lock_init(&hcc_queue->data_queue_lock);
     hcc_queue->data_queue.next = hcc_queue->data_queue.prev = &hcc_queue->data_queue;
     hcc_queue->qlen = 0;
     return ret;

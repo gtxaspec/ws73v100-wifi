@@ -286,12 +286,12 @@ osal_void hh503_set_phy_max_bw_field(hal_to_dmac_device_stru *hal_device, osal_u
         case HAL_PHY_MAX_BW_SECT_MAX_BANDWIDTH:
             // 配置最大phy带宽
             bandwidth = (wlan_channel_bandwidth_enum_uint8)data;
-            pa_ctrl.bits._Ct2OGAQOIz8Oyq_ = g_phy_bw_sec_tbl[bandwidth].bandwidth;
+            pa_ctrl.bits.xCt2OGAQOIz8Oyq_ = g_phy_bw_sec_tbl[bandwidth].bandwidth;
             break;
 
         case HAL_PHY_MAX_BW_SECT_MAX_NSS:
             // 配置最大nss
-            pa_ctrl.bits._6NgwuQtwSGPwhCC_ = (hal_device->cfg_cap_info->phy_chain == WLAN_PHY_CHAIN_DOUBLE) ? 1 : 0;
+            pa_ctrl.bits.x6NgwuQtwSGPwhCC_ = (hal_device->cfg_cap_info->phy_chain == WLAN_PHY_CHAIN_DOUBLE) ? 1 : 0;
             break;
 
         default:

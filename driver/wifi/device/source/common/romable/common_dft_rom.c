@@ -331,7 +331,8 @@ extern "C" {
 #endif
 
 #define DFT_REPORT_MEM_WATER_LINE 0x2000
-PATCH_T osal_void dft_report_to_hso_patch(const osal_u8 *data, osal_u16 len, osal_u32 msg_id)
+PATCH_T_FUNC(dft_report_to_hso)
+osal_void dft_report_to_hso_patch(const osal_u8 *data, osal_u16 len, osal_u32 msg_id)
 {
 #if defined (_PRE_WLAN_PLAT_URANUS) || defined (_PRE_WLAN_PLAT_WS83)
     osal_s32 ret;

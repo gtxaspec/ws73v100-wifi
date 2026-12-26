@@ -13,6 +13,15 @@ extern "C" {
 
 /* interface for wlan */
 
+#if defined(CONFIG_SUPPORT_UART_DEVICE_DETECT) && (CONFIG_SUPPORT_UART_DEVICE_DETECT != 0)
+/**
+ * @brief  Detect if device is connectable.
+ * @retval 0        Success.
+ * @retval Other    Failure.
+ */
+osal_s32 uapi_pm_device_detect(osal_void);
+#endif
+
 #ifdef __cplusplus
 #if __cplusplus
 }

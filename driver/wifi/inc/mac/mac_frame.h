@@ -131,9 +131,11 @@ extern "C" {
 #endif
 #define MAC_MOBILITY_DOMAIN_LEN 5
 
+#define MAC_P2P_CAPABILITY_ATTR_LEN 2
 #define MAC_P2P_ATTRIBUTE_HDR_LEN 3   /* P2P_ATTRIBUTE信息元素头部 1字节ATTRIBUTE + 2字节长度 */
 #define MAC_P2P_LISTEN_CHN_ATTR_LEN 5 /* LISTEN CHANNEL ATTRIBUTE长度 */
 #define MAC_P2P_MIN_IE_LEN 4          /* P2P IE的最小长度 */
+#define MAC_P2P_LISTEN_CHN_COUNTRY_CODE_FIELD_LEN 3 /* LISTEN CHANNEL ATTRIBUTE COUNRTY CODE FIELD 长度 */
 
 #define MAC_MIN_WPS_IE_LEN 5
 #define MAC_WPS_ATTRIBUTE_HDR_LEN 4   /* WPS_ATTRIBUTE信息元素头部 2字节ATTRIBUTE TYPE + 2字节长度 */
@@ -908,6 +910,13 @@ struct mac_frame_he_mu_edca_parameter_ie {
     mac_frame_he_mu_ac_parameter_stru       mu_ac_parameter[WLAN_WME_AC_BUTT];
 };
 typedef struct mac_frame_he_mu_edca_parameter_ie mac_frame_he_mu_edca_parameter_ie_stru;
+
+typedef struct {
+    mac_frame_he_mac_cap_stru mac_cap_info;
+    mac_frame_he_phy_cap_stru phy_cap_info;
+    mac_fram_he_mac_nsss_set_stru mcs_info;
+    mac_frame_ppe_thresholds_pre_field_stru ppe_thres;
+} mac_sta_he_cap_info;
 #endif /* #ifdef _PRE_WLAN_FEATURE_11AX */
 
 struct mac_frame_he_sr_control {
@@ -2303,6 +2312,8 @@ osal_void hmac_set_vht_opern_ie_etc(osal_void *vap, osal_u8 *buf, osal_u8 *ie_le
 #ifdef _PRE_WLAN_FEATURE_11AX
 osal_void hmac_set_he_capabilities_ie(osal_void *vap, osal_u8 *buf, osal_u8 *ie_len);
 osal_void hmac_set_he_operation_ie(osal_void *vap, osal_u8 *buf, osal_u8 *ie_len);
+osal_void mac_set_wiphy_sta_he_cap(osal_void *vap, osal_u8 *mac_cap, osal_u8 *phy_cap,
+    osal_u8 *mcs_nss, osal_u8 *ppe);
 #endif
 osal_u8 *hmac_find_ie_ext_ie(osal_u8 eid, osal_u8 ext_eid, osal_u8 *ie_addr, osal_s32 frame_len);
 
@@ -2352,6 +2363,8 @@ osal_void mac_add_wps_ie_etc(const osal_void *vap, osal_u8 *buffer, osal_u16 *ie
 osal_void mac_add_extend_app_ie_etc(const osal_void *vap, osal_u8 **buffer, app_ie_type_uint8 type);
 oal_bool_enum_uint8 mac_frame_is_null_data(oal_netbuf_stru *net_buf);
 
+osal_void hmac_eapol_key_log(const mac_eapol_header_stru *eapol_header, oal_bool_enum_uint8 is_rx);
+osal_bool hmac_is_rx_ucast_frame_for_current_bss(const osal_void *vap, const osal_u8 *mac_hdr);
 #ifdef __cplusplus
 #if __cplusplus
 }

@@ -58,7 +58,12 @@ osal_void wal_set_external_record_enable(osal_u8 enable_value)
         fs = oal_get_fs();
         oal_set_ds();
 
-        data_len = vfs_llseek(fp, 0, SEEK_END);
+        data_len = (osal_s32)vfs_llseek(fp, 0, SEEK_END);
+        if (data_len < 0) {
+            filp_close(fp, NULL);
+            return;
+        }
+
         g_line = data_len / WAL_FUNC_NAME_MAX_LEN;
         vfs_llseek(fp, 0, SEEK_SET);
 
@@ -79,7 +84,7 @@ static osal_void wal_wifi_external_record_to_file(osal_u8 *data, osal_u32 data_l
     static osal_s32 count = 1;
     osal_u32 cur_time;
     osal_s8 *print_buff;
-    osal_u32 string_len = 0;
+    osal_s32 string_len = 0;
 
     memset_s(&fs, sizeof(fs), 0, sizeof(fs));
     fp = filp_open(g_external_record_file_path, O_RDWR, 0644); // 0644 表示文件权限
@@ -130,7 +135,7 @@ static osal_void wal_wifi_external_record_to_file(osal_u8 *data, osal_u32 data_l
 osal_void wal_record_external_log_by_id(osal_u8 type, osal_u32 id)
 {
     osal_s8 *print_buff;
-    osal_u32 string_len = 0;
+    osal_s32 string_len = 0;
     if (g_wifi_external_record_enable == 0) {
         return;
     }
@@ -168,7 +173,11 @@ osal_void wal_record_external_log_by_id(osal_u8 type, osal_u32 id)
         default:
             break;
     }
-    wal_wifi_external_record_to_file(print_buff, string_len);
+
+    if (string_len > 0) {
+        wal_wifi_external_record_to_file(print_buff, string_len);
+    }
+
     oal_mem_free(print_buff, OAL_TRUE);
     return;
 }
@@ -176,7 +185,7 @@ osal_void wal_record_external_log_by_id(osal_u8 type, osal_u32 id)
 osal_void wal_record_external_log_by_name(osal_u8 type, osal_u8 *name, osal_u32 ret)
 {
     osal_s8 *print_buff;
-    osal_u32 string_len = 0;
+    osal_s32 string_len = 0;
     if (g_wifi_external_record_enable == 0) {
         return;
     }
@@ -212,7 +221,9 @@ osal_void wal_record_external_log_by_name(osal_u8 type, osal_u8 *name, osal_u32 
     }
 
     dft_report_params_etc(name, osal_strlen(name), SOC_DIAG_MSG_ID_WIFI_FRAME_MAX);
-    wal_wifi_external_record_to_file(print_buff, string_len);
+    if (string_len > 0) {
+        wal_wifi_external_record_to_file(print_buff, string_len);
+    }
     oal_mem_free(print_buff, OAL_TRUE);
     return;
 }
@@ -220,7 +231,7 @@ osal_void wal_record_external_log_by_name(osal_u8 type, osal_u8 *name, osal_u32 
 osal_void wal_record_wifi_external_log(osal_u8 type, const osal_s8 *name)
 {
     osal_s8 *print_buff;
-    osal_u32 string_len = 0;
+    osal_s32 string_len = 0;
     if (g_wifi_external_record_enable == 0) {
         return;
     }
@@ -261,7 +272,9 @@ osal_void wal_record_wifi_external_log(osal_u8 type, const osal_s8 *name)
     }
 
     dft_report_params_etc((osal_u8 *)name, osal_strlen(name), SOC_DIAG_MSG_ID_WIFI_FRAME_MAX);
-    wal_wifi_external_record_to_file(print_buff, string_len);
+    if (string_len > 0) {
+        wal_wifi_external_record_to_file(print_buff, string_len);
+    }
     oal_mem_free(print_buff, OAL_TRUE);
     return;
 }

@@ -201,7 +201,7 @@ extern osal_u8 hmac_ie_get_chan_num_etc(osal_u8   *frame_body, osal_u16   frame_
 extern oal_bool_enum_uint8 hmac_ie_check_p2p_action_etc(osal_u8 *payload);
 extern osal_u32 mac_ie_proc_ht_sta_etc(const hmac_vap_stru *hmac_vap, osal_u8            *payload,
     osal_u16 offset_len, hmac_user_stru *mac_user_ap, osal_u16 *amsdu_maxsize);
-extern osal_u8  *hmac_ie_find_vendor_vht_ie(osal_u8 *frame, osal_u16 frame_len);
+extern osal_u8 *hmac_ie_find_vht_ie(osal_u8 *frame, osal_u16 frame_len);
 
 #ifdef _PRE_WLAN_FEATURE_11AX
 extern osal_u32  hmac_ie_proc_he_opern_ie(hmac_vap_stru *hmac_vap, osal_u8 *payload, hmac_user_stru *hmac_user);

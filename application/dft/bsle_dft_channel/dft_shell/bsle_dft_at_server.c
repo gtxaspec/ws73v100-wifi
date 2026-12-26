@@ -7,6 +7,8 @@
 #include <string.h>
 #include "msg_queue.h"
 #include "securec.h"
+#include "endian.h"
+#include "osal_inner.h"
 #include "bsle_dft_chan_user.h"
 #include "bsle_dft_at_server.h"
 
@@ -15,10 +17,12 @@ static char *g_test_suite_functions_argv[TEST_SUITE_FUNCTIONS_MAX_ARGS];
 static int g_test_suite_functions_argc;
 #define TEST_SUITE_FUNCTIONS_MAX_FUNCS 150
 static unsigned int g_function_count = 0;
-static unsigned g_msgqueue_id = -1;
-
+#ifndef WSCFG_ANDROID
+static int g_msgqueue_id = -1;
+#endif
 uint8_t g_bp_dev_enable_state = -1;
 #define DFT_STRING_LEN 10
+#define DFT_STRING_COPY_LEN 11
 
 typedef struct {
     char *func_name;
@@ -33,7 +37,7 @@ typedef struct {
     uint8_t data[0];
 } sle_hci_dft_data_buff;
 
-static uint8_t bt_sdk_at_char_to_num_10(uint8_t ch, uint8_t *num)
+static int8_t bt_sdk_at_char_to_num_10(uint8_t ch, uint8_t *num)
 {
     if (ch >= '0' && ch <= '9') {
         *num = ch - '0';
@@ -42,7 +46,7 @@ static uint8_t bt_sdk_at_char_to_num_10(uint8_t ch, uint8_t *num)
     return -1;
 }
 
-static uint8_t bt_sdk_at_char_to_num_16(uint8_t ch, uint8_t *num)
+static int8_t bt_sdk_at_char_to_num_16(uint8_t ch, uint8_t *num)
 {
     if (ch >= '0' && ch <= '9') {
         *num = ch - '0';
@@ -57,14 +61,14 @@ static uint8_t bt_sdk_at_char_to_num_16(uint8_t ch, uint8_t *num)
     return -1;
 }
 
-static uint8_t bt_sdk_at_str_to_num16(uint8_t *str, uint16_t *num)
+static int8_t bt_sdk_at_str_to_num16(uint8_t *str, uint16_t *num)
 {
     uint8_t *str_cpy = str;
     uint8_t len = (uint8_t)strlen((char *)str_cpy);
     uint8_t tmp_num;
     uint8_t step = 10;
     uint32_t sum = 0;
-    uint8_t ret;
+    int8_t ret;
     if (len > 2) {  // len 2
         if (str_cpy[0] == '0' && (str_cpy[1] == 'x' || str_cpy[1] == 'X')) {
             str_cpy += 2;  // len 2
@@ -91,6 +95,42 @@ static uint8_t bt_sdk_at_str_to_num16(uint8_t *str, uint16_t *num)
     return 0;
 }
 
+static int8_t bt_sdk_at_str_to_signed_num16(uint8_t *str, uint16_t *num)
+{
+    uint8_t *str_cpy = str;
+    uint8_t len = (uint8_t)strlen((char *)str_cpy);
+    uint8_t tmp_num;
+    uint8_t step = 10;
+    uint8_t flag = 0;
+    uint32_t sum = 0;
+
+    int8_t ret;
+    if (len > 1) {
+        if (str_cpy[0] == '-') {
+            flag = 1;
+            len -= 1;
+            str_cpy++;
+        }
+    }
+
+    for (uint8_t i = 0; i < len; i++) {
+        ret = bt_sdk_at_char_to_num_10(str_cpy[i], &tmp_num);
+        if (ret == -1) {
+            return -1;
+        }
+
+        sum = sum * step + tmp_num;
+        if (sum > 0x7fff) {
+            return -1;
+        }
+    }
+    if (flag == 1) {
+        sum = 0xFFFF - sum + 1;
+    }
+    *num = (uint16_t)sum;
+    return 0;
+}
+
 uint8_t bt_sdk_at_str_to_num8(uint8_t *str, uint8_t *num)
 {
     uint8_t ret;
@@ -103,7 +143,7 @@ uint8_t bt_sdk_at_str_to_num8(uint8_t *str, uint8_t *num)
     return ret;
 }
 
-static uint8_t bt_sdk_at_str_to_data(uint8_t *str, uint16_t data_len, uint8_t *data)
+static int8_t bt_sdk_at_str_to_data(uint8_t *str, uint16_t data_len, uint8_t *data)
 {
     uint8_t *str_cpy = str;
     uint8_t len = (uint8_t)strlen((char *)str_cpy);
@@ -144,13 +184,13 @@ int sle_at_cmd_send_dft_data(int argc, char *argv[])
 {
     uint16_t data_len = 0;
     uint8_t index = 0;
-    uint8_t result = 0;
+    int result = 0;
 
     if ((argv == NULL) || (argc != 2)) {  // argc num 2
         printf("sle_at_cmd_send_dft_data parameter invaild.\r\n");
         return -1;
     }
-    result |= bt_sdk_at_str_to_num16((uint8_t *)argv[index++], &data_len);
+    result = bt_sdk_at_str_to_num16((uint8_t *)argv[index++], &data_len);
     if (data_len <= 0) {
         printf("[Error] sle_at_cmd_send_dft_data str to num failed!\r\n");
         return -1;
@@ -160,7 +200,7 @@ int sle_at_cmd_send_dft_data(int argc, char *argv[])
         printf("[Error] sle_at_cmd_send_dft_data malloc failed!\r\n");
         return -1;
     }
-    result |= bt_sdk_at_str_to_data((uint8_t *)(argv[index++]), data_len, data_buff);
+    result = bt_sdk_at_str_to_data((uint8_t *)(argv[index++]), data_len, data_buff);
     if (result != 0) {
         printf("[Error] sle_at_cmd_send_dft_data: param failed!\r\n");
         free(data_buff);
@@ -175,13 +215,13 @@ int ble_at_cmd_send_dft_data(int argc, char *argv[])
 {
     uint16_t data_len = 0;
     uint8_t index = 0;
-    uint8_t result = 0;
+    int result = 0;
 
     if ((argv == NULL) || (argc != 2)) {  // argc num 2
         printf("ble_at_cmd_send_dft_data parameter invaild.\r\n");
         return -1;
     }
-    result |= bt_sdk_at_str_to_num16((uint8_t *)argv[index++], &data_len);
+    result = bt_sdk_at_str_to_num16((uint8_t *)argv[index++], &data_len);
     if (data_len <= 0) {
         printf("[Error] ble_at_cmd_send_dft_data str to num failed!\r\n");
         return -1;
@@ -190,7 +230,7 @@ int ble_at_cmd_send_dft_data(int argc, char *argv[])
     if (data_buff == NULL) {
         printf("[Error] malloc failed!\r\n");
     }
-    result |= bt_sdk_at_str_to_data((uint8_t *)(argv[index++]), data_len, data_buff);
+    result = bt_sdk_at_str_to_data((uint8_t *)(argv[index++]), data_len, data_buff);
     if (result != 0) {
         printf("[Error] ble_at_cmd_send_dft_data: param failed!\r\n");
         free(data_buff);
@@ -204,6 +244,8 @@ int ble_at_cmd_send_dft_data(int argc, char *argv[])
 // 加载ko和命令准备
 static int bp_at_cmd_dev_enable(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     g_bp_dev_enable_state = 1;
     char *msg_argv[DFT_AGV_NUM_TWO] = {NULL};
     msg_argv[0] = "4";         // argc len 4
@@ -213,6 +255,8 @@ static int bp_at_cmd_dev_enable(int argc, char *argv[])
 
 static int bp_at_cmd_dev_disable(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     g_bp_dev_enable_state = 0;
     char *msg_argv[DFT_AGV_NUM_TWO] = {NULL};
     msg_argv[0] = "4";         // argc len 4
@@ -222,6 +266,8 @@ static int bp_at_cmd_dev_disable(int argc, char *argv[])
 
 static int ble_at_cmd_bp_init(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -234,6 +280,8 @@ static int ble_at_cmd_bp_init(int argc, char *argv[])
 
 static int ble_at_cmd_bp_deinit(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -262,14 +310,13 @@ static int ble_at_cmd_bp_xotrim_corse(int argc, char *argv[])
         printf("malloc fail\n");
         return -1;
     }
-    char temp_str[DFT_STRING_LEN] = "01BDFD0202";  // 粗调HCI命令
+    char temp_str[DFT_STRING_COPY_LEN] = "01BDFD0202";  // 粗调HCI命令
     ret = memcpy_s(data_buff, DFT_AGV_INDEX_TRIRTEEN, temp_str, sizeof(temp_str));
     if (ret != 0) {
         free(data_buff);
         printf("xotrim_corse memcpy_s fail\n");
         return -1;
     }
-    data_buff[DFT_STRING_LEN] = '\0';
     uint8_t value = 0;
     ret = bt_sdk_at_str_to_num8((uint8_t *)argv[0], &value); /* 0 arg idx */
     if (ret == -1) {
@@ -278,7 +325,7 @@ static int ble_at_cmd_bp_xotrim_corse(int argc, char *argv[])
         return -1;
     }
     char tmp_data_buff[DFT_AGV_NUM_TWO + 1];
-    bt_sdk_int2hex_str(value, &tmp_data_buff, sizeof(tmp_data_buff) - 1);
+    bt_sdk_int2hex_str(value, tmp_data_buff, sizeof(tmp_data_buff) - 1);
     tmp_data_buff[DFT_AGV_NUM_TWO] = '\0';
     ret = strcat_s(data_buff, DFT_AGV_INDEX_TRIRTEEN, tmp_data_buff);  // malloc size 13
     if (ret != 0) {
@@ -311,14 +358,13 @@ static int ble_at_cmd_bp_xotrim_fine(int argc, char *argv[])
         printf("malloc fail\n");
         return -1;
     }
-    char temp_str[DFT_STRING_LEN] = "01BDFD0203";  // 细调HCI命令
+    char temp_str[DFT_STRING_COPY_LEN] = "01BDFD0203";  // 细调HCI命令
     ret = memcpy_s(data_buff, DFT_AGV_INDEX_TRIRTEEN, temp_str, sizeof(temp_str));
     if (ret != 0) {
         free(data_buff);
         printf("xotrim fine memcpy_s fail\n");
         return -1;
     }
-    data_buff[DFT_STRING_LEN] = '\0';
     uint8_t value = 0;
     ret = bt_sdk_at_str_to_num8((uint8_t *)argv[0], &value); /* 0 arg idx */
     if (ret == -1) {
@@ -327,7 +373,7 @@ static int ble_at_cmd_bp_xotrim_fine(int argc, char *argv[])
         return -1;
     }
     char tmp_data_buff[DFT_AGV_NUM_TWO + 1] = {0};
-    bt_sdk_int2hex_str(value, &tmp_data_buff, sizeof(tmp_data_buff) - 1);
+    bt_sdk_int2hex_str(value, tmp_data_buff, sizeof(tmp_data_buff) - 1);
     tmp_data_buff[DFT_AGV_NUM_TWO] = '\0';
     ret = strcat_s(data_buff, DFT_AGV_INDEX_TRIRTEEN, tmp_data_buff);  // malloc size 13
     if (ret != 0) {
@@ -344,6 +390,8 @@ static int ble_at_cmd_bp_xotrim_fine(int argc, char *argv[])
 
 static int ble_at_cmd_bp_read_temp(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -356,6 +404,8 @@ static int ble_at_cmd_bp_read_temp(int argc, char *argv[])
 
 static int ble_at_cmd_bp_xotrim_wr_efuse(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -368,6 +418,8 @@ static int ble_at_cmd_bp_xotrim_wr_efuse(int argc, char *argv[])
 
 static int ble_at_cmd_bp_xotrim_rd_efuse(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -396,14 +448,13 @@ static int ble_at_cmd_bp_temp_wr_efuse(int argc, char *argv[])
         printf("malloc fail\n");
         return -1;
     }
-    char temp_str[DFT_STRING_LEN] = "01BDFD0307";  // 写温度进efuse
+    char temp_str[DFT_STRING_COPY_LEN] = "01BDFD0307";  // 写温度进efuse
     ret = memcpy_s(data_buff, DFT_AGV_INDEX_FIFTEEN, temp_str, sizeof(temp_str));
     if (ret != 0) {
         free(data_buff);
         printf("temp write efuse memcpy_s fail\n");
         return -1;
     }
-    data_buff[DFT_STRING_LEN] = '\0';
     uint16_t value = 0;
     ret = bt_sdk_at_str_to_num16((uint8_t *)argv[0], &value); /* 0 arg idx */
     if (ret == -1) {
@@ -412,7 +463,7 @@ static int ble_at_cmd_bp_temp_wr_efuse(int argc, char *argv[])
         return -1;
     }
     char tmp_data_buff[DFT_AGV_INDEX_FOUR + 1];
-    bt_sdk_int2hex_str(htobe16(value), &tmp_data_buff, sizeof(tmp_data_buff) - 1);
+    bt_sdk_int2hex_str(htobe16(value), tmp_data_buff, sizeof(tmp_data_buff) - 1);
     tmp_data_buff[DFT_AGV_INDEX_FOUR] = '\0';
     ret = strcat_s(data_buff, DFT_AGV_INDEX_FIFTEEN, tmp_data_buff);  // malloc size 13
     if (ret != 0) {
@@ -429,6 +480,8 @@ static int ble_at_cmd_bp_temp_wr_efuse(int argc, char *argv[])
 
 static int ble_at_cmd_bp_temp_rd_efuse(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -457,14 +510,13 @@ static int ble_at_cmd_bp_pwrcali_set_curve(int argc, char *argv[])
         printf("malloc fail\n");
         return -1;
     }
-    char temp_str[DFT_STRING_LEN] = "01BDFD0309";  // 设置功率拟合曲线常数项放大系数
+    char temp_str[DFT_STRING_COPY_LEN] = "01BDFD0309";  // 设置功率拟合曲线常数项放大系数
     ret = memcpy_s(data_buff, DFT_AGV_INDEX_FIFTEEN, temp_str, sizeof(temp_str));
     if (ret != 0) {
         free(data_buff);
         printf("pwrcali_set_curve memcpy_s fail\n");
         return -1;
     }
-    data_buff[DFT_STRING_LEN] = '\0';
     uint8_t value = 0;
     ret = bt_sdk_at_str_to_num8((uint8_t *)argv[0], &value); /* 0 arg idx */
     if (ret == -1) {
@@ -473,7 +525,7 @@ static int ble_at_cmd_bp_pwrcali_set_curve(int argc, char *argv[])
         return -1;
     }
     char flag_data_buff[DFT_AGV_NUM_TWO + 1];
-    bt_sdk_int2hex_str(value, &flag_data_buff, sizeof(flag_data_buff) - 1);
+    bt_sdk_int2hex_str(value, flag_data_buff, sizeof(flag_data_buff) - 1);
     flag_data_buff[DFT_AGV_NUM_TWO] = '\0';
     ret = strcat_s(data_buff, DFT_AGV_INDEX_FIFTEEN, flag_data_buff);  // malloc size 13
     value = 0;
@@ -484,7 +536,7 @@ static int ble_at_cmd_bp_pwrcali_set_curve(int argc, char *argv[])
         return -1;
     }
     char value_data_buff[DFT_AGV_NUM_TWO + 1];
-    bt_sdk_int2hex_str(value, &value_data_buff, sizeof(value_data_buff) - 1);
+    bt_sdk_int2hex_str(value, value_data_buff, sizeof(value_data_buff) - 1);
     value_data_buff[DFT_AGV_NUM_TWO] = '\0';
     ret = strcat_s(data_buff, DFT_AGV_INDEX_FIFTEEN, value_data_buff);  // malloc size 13
     if (ret != 0) {
@@ -517,14 +569,13 @@ static int ble_at_cmd_bp_pwrcali_set_pwr(int argc, char *argv[])
         printf("malloc fail\n");
         return -1;
     }
-    char temp_str[DFT_STRING_LEN] = "01BDFD050A";  // 下发功率，计算得到补偿值
+    char temp_str[DFT_STRING_COPY_LEN] = "01BDFD050A";  // 下发功率，计算得到补偿值
     ret = memcpy_s(data_buff, DFT_AGV_INDEX_NINETEEN, temp_str, sizeof(temp_str));
     if (ret != 0) {
         free(data_buff);
         printf("pwrcali_set_pwr memcpy_s fail\n");
         return -1;
     }
-    data_buff[DFT_STRING_LEN] = '\0';
     uint16_t value = 0;
     ret = bt_sdk_at_str_to_num16((uint8_t *)argv[0], &value); /* 0 arg idx */
     if (ret == -1) {
@@ -533,7 +584,7 @@ static int ble_at_cmd_bp_pwrcali_set_pwr(int argc, char *argv[])
         return -1;
     }
     char target_data_buff[DFT_AGV_INDEX_FOUR + 1];
-    bt_sdk_int2hex_str(htobe16(value), &target_data_buff, sizeof(target_data_buff) - 1);
+    bt_sdk_int2hex_str(htobe16(value), target_data_buff, sizeof(target_data_buff) - 1);
     target_data_buff[DFT_AGV_INDEX_FOUR] = '\0';
     ret = strcat_s(data_buff, DFT_AGV_INDEX_NINETEEN, target_data_buff);
     if (ret != 0) {
@@ -549,7 +600,7 @@ static int ble_at_cmd_bp_pwrcali_set_pwr(int argc, char *argv[])
         printf("pwrcali_set_pwr argv[1] bt_sdk_at_str_to_num8 fail\n");
         return -1;
     }
-    bt_sdk_int2hex_str(htobe16(value), &msr_data_buff, sizeof(msr_data_buff) - 1);
+    bt_sdk_int2hex_str(htobe16(value), msr_data_buff, sizeof(msr_data_buff) - 1);
     msr_data_buff[DFT_AGV_INDEX_FOUR] = '\0';
     ret = strcat_s(data_buff, DFT_AGV_INDEX_NINETEEN, msr_data_buff);  // malloc size 19
     if (ret != 0) {
@@ -566,6 +617,8 @@ static int ble_at_cmd_bp_pwrcali_set_pwr(int argc, char *argv[])
 
 static int ble_at_cmd_bp_pwrcali_rd_comp(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -578,6 +631,8 @@ static int ble_at_cmd_bp_pwrcali_rd_comp(int argc, char *argv[])
 
 static int ble_at_cmd_bp_pwrcali_set_comp(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -590,6 +645,8 @@ static int ble_at_cmd_bp_pwrcali_set_comp(int argc, char *argv[])
 
 static int ble_at_cmd_bp_pwrcali_wr_efuse(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -602,6 +659,8 @@ static int ble_at_cmd_bp_pwrcali_wr_efuse(int argc, char *argv[])
 
 static int ble_at_cmd_bp_pwrcali_rd_efuse(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -612,8 +671,38 @@ static int ble_at_cmd_bp_pwrcali_rd_efuse(int argc, char *argv[])
     return ble_at_cmd_send_dft_data(DFT_AGV_NUM_TWO, msg_argv);
 }
 
+static int ble_at_cmd_bp_xotrim_rd(int argc, char *argv[])
+{
+    osal_unused1(argc);
+    osal_unused1(argv);
+    if (g_bp_dev_enable_state != 1) {
+        printf("Please enable bt device factory test \n");
+        return -1;
+    }
+    char *msg_argv[DFT_AGV_NUM_TWO] = {NULL};
+    msg_argv[0] = "5";           // argc len 5
+    msg_argv[1] = "01BDFD010F";  // 读频偏校准efuse
+    return ble_at_cmd_send_dft_data(DFT_AGV_NUM_TWO, msg_argv);
+}
+
+static int ble_at_cmd_reset_xotrim_and_pwrcali(int argc, char *argv[])
+{
+    osal_unused1(argc);
+    osal_unused1(argv);
+    if (g_bp_dev_enable_state != 1) {
+        printf("Please enable bt device factory test \n");
+        return -1;
+    }
+    char *msg_argv[DFT_AGV_NUM_TWO] = {NULL};
+    msg_argv[0] = "5";           // argc len 5
+    msg_argv[1] = "01BDFD0110";  // 恢复功率初始值
+    return ble_at_cmd_send_dft_data(DFT_AGV_NUM_TWO, msg_argv);
+}
+
 static int ble_at_cmd_bp_ble_rst(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -708,6 +797,8 @@ static int ble_at_cmd_bp_ble_rx(int argc, char *argv[])
 
 static int ble_at_cmd_bp_ble_trx_end(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -720,6 +811,8 @@ static int ble_at_cmd_bp_ble_trx_end(int argc, char *argv[])
 
 static int ble_at_cmd_bp_sle_rst(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -749,14 +842,13 @@ static int ble_at_cmd_bp_sle_tx(int argc, char *argv[])
         printf("malloc fail\n");
         return -1;
     }
-    char temp_str[DFT_STRING_LEN] = "A102FC0C00";  // SLE TX调制信号
+    char temp_str[DFT_STRING_COPY_LEN] = "A102FC0C00";  // SLE TX调制信号
     ret = memcpy_s(data_buff, DFT_AGV_INDEX_THIRTY_FIVE, temp_str, sizeof(temp_str));
     if (ret != 0) {
         free(data_buff);
         printf("sle_tx memcpy_s fail\n");
         return -1;
     }
-    data_buff[DFT_STRING_LEN] = '\0';
     for (i = 0; i < 10; i++) {                                          // index :10(0-9)
         ret = strcat_s(data_buff, DFT_AGV_INDEX_THIRTY_FIVE, argv[i]);  // malloc size 35
         if (ret != 0) {
@@ -790,14 +882,13 @@ static int ble_at_cmd_bp_sle_rx(int argc, char *argv[])
         printf("malloc fail\n");
         return -1;
     }
-    char temp_str[DFT_STRING_LEN] = "A101FC0600";  // SLE RX调制信号
+    char temp_str[DFT_STRING_COPY_LEN] = "A101FC0600";  // SLE RX调制信号
     ret = memcpy_s(data_buff, DFT_AGV_INDEX_TWENTY_THREE, temp_str, sizeof(temp_str));
     if (ret != 0) {
         free(data_buff);
         printf("sle_rx memcpy_s fail\n");
         return -1;
     }
-    data_buff[DFT_STRING_LEN] = '\0';
     for (int i = 0; i < 5; i++) {                                        // index :5(0-4)
         ret = strcat_s(data_buff, DFT_AGV_INDEX_TWENTY_THREE, argv[i]);  // malloc string size 23
         if (ret != 0) {
@@ -815,6 +906,8 @@ static int ble_at_cmd_bp_sle_rx(int argc, char *argv[])
 
 static int ble_at_cmd_bp_sle_trx_end(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -825,13 +918,13 @@ static int ble_at_cmd_bp_sle_trx_end(int argc, char *argv[])
     return sle_at_cmd_send_dft_data(DFT_AGV_NUM_TWO, msg_argv);
 }
 
-static int ble_at_cmd_bt_lo_param_check(int argc, char *argv[])
+static int ble_at_cmd_bt_lo_param_check(int argc, char *argv[], int argc_exp)
 {
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
     }
-    if (argc != DFT_AGV_INDEX_TWO || argv == NULL) {
+    if (argc != argc_exp || argv == NULL) {
         printf("bt lo data parameter invaild.\r\n");
         return -1;
     }
@@ -840,7 +933,7 @@ static int ble_at_cmd_bt_lo_param_check(int argc, char *argv[])
 
 static int ble_at_cmd_bt_lo(int argc, char *argv[])
 {
-    int32_t ret = ble_at_cmd_bt_lo_param_check(argc, argv);
+    int32_t ret = ble_at_cmd_bt_lo_param_check(argc, argv, DFT_AGV_INDEX_TWO);
     if (ret != 0) {
         return ret;
     }
@@ -866,7 +959,7 @@ static int ble_at_cmd_bt_lo(int argc, char *argv[])
             goto cmdend;
         }
         char flag_data_buff[DFT_AGV_NUM_TWO + 1] = {0};
-        bt_sdk_int2hex_str(value, &flag_data_buff, sizeof(flag_data_buff) - 1);
+        bt_sdk_int2hex_str(value, flag_data_buff, sizeof(flag_data_buff) - 1);
         flag_data_buff[DFT_AGV_NUM_TWO] = '\0';
         ret = strcat_s(data_buff, DFT_AGV_INDEX_TWENTY_ONE, flag_data_buff);
         if (ret != 0) {
@@ -887,8 +980,97 @@ cmdend:
     return ret;
 }
 
+static int ble_at_cmd_bt_lo_gain_convert(char *argv[], char *data_buff)
+{
+    uint16_t gain = 0;
+    int32_t ret = 0;
+    ret = bt_sdk_at_str_to_signed_num16((uint8_t *)argv[2], &gain); // 第2+1个参数
+    if (ret != 0) {
+        printf("bt lo arg 3 err\n");
+        return ret;
+    }
+    uint16_t gain_l = (gain & 0xFF) << 8;
+    uint16_t gain_h = (gain & 0xFF00) >> 8;
+    gain = gain_l | gain_h;
+    char flag_data_buff_gain[DFT_AGV_INDEX_FOUR + 1] = {0};
+    bt_sdk_int2hex_str(gain, flag_data_buff_gain, sizeof(flag_data_buff_gain) - 1);
+    flag_data_buff_gain[DFT_AGV_INDEX_FOUR] = '\0';
+    ret = strcat_s(data_buff, DFT_AGV_INDEX_TWENTY_ONE, flag_data_buff_gain);
+    if (ret != 0) {
+        printf("bt lo strcat_s argv[0000] fail\n");
+        return ret;
+    }
+    return 0;
+}
+static int ble_at_cmd_bt_lo_cmd_analy(char *argv[], char *data_buff)
+{
+    int32_t ret = 0;
+    for (int i = 0; i < 2; i++) {  // index :2(0-1)
+        uint8_t value = 0;
+        ret = bt_sdk_at_str_to_num8((uint8_t *)argv[i], &value);
+        if (ret == -1) {
+            printf("bt lo argv[%d] bt_sdk_at_str_to_num8 fail\n", i);
+            return ret;
+        }
+        char flag_data_buff[DFT_AGV_NUM_TWO + 1] = {0};
+        bt_sdk_int2hex_str(value, flag_data_buff, sizeof(flag_data_buff) - 1);
+        flag_data_buff[DFT_AGV_NUM_TWO] = '\0';
+        ret = strcat_s(data_buff, DFT_AGV_INDEX_TWENTY_ONE, flag_data_buff);
+        if (ret != 0) {
+            printf("bt lo strcat_s argv[%d] fail\n", i);
+            return ret;
+        }
+        if (i == 0) {
+            ret = strcat_s(data_buff, DFT_AGV_INDEX_TWENTY_ONE, "0000");
+            if (ret != 0) {
+                printf("bt lo strcat_s argv[0000] fail\n");
+                return ret;
+            }
+        } else {
+            ret = ble_at_cmd_bt_lo_gain_convert(&argv[0], data_buff);
+            if (ret != 0) {
+                return ret;
+            }
+        }
+    }
+    return 0;
+}
+static int ble_at_cmd_bt_lo_with_gain(int argc, char *argv[])
+{
+    int32_t ret = ble_at_cmd_bt_lo_param_check(argc, argv, DFT_AGV_INDEX_THREE);
+    if (ret != 0) {
+        return ret;
+    }
+    char *msg_argv[DFT_AGV_NUM_TWO] = {NULL};
+    msg_argv[0] = "10";                           // argc len 10
+    char *data_buff = malloc(sizeof(char) * 21);  // malloc size 21
+    if (data_buff == NULL) {
+        printf("malloc fail\n");
+        return -1;
+    }
+    char temp_str[DFT_STRING_LEN] = "01B7FD06";  // 单音调测HCI命令
+    ret = memcpy_s(data_buff, DFT_AGV_INDEX_TWENTY_ONE, temp_str, sizeof(temp_str));
+    if (ret != 0) {
+        printf("bt lo memcpy_s fail\n");
+        goto cmdend;
+    }
+    data_buff[DFT_STRING_LEN - DFT_AGV_NUM_TWO] = '\0';
+    ret = ble_at_cmd_bt_lo_cmd_analy(&argv[0], data_buff);
+    if (ret != 0) {
+        goto cmdend;
+    }
+    data_buff[DFT_AGV_INDEX_TWENTY_ONE - 1] = '\0';
+    msg_argv[1] = data_buff;
+    ret = ble_at_cmd_send_dft_data(DFT_AGV_NUM_TWO, msg_argv);
+cmdend:
+    free(data_buff);
+    return ret;
+}
+
 static int ble_at_cmd_get_sle_rssi(int argc, char *argv[])
 {
+    osal_unused1(argc);
+    osal_unused1(argv);
     if (g_bp_dev_enable_state != 1) {
         printf("Please enable bt device factory test \n");
         return -1;
@@ -948,10 +1130,13 @@ void bgh_dft_command_register(void)
         "bpcmd^sle_rx", "bpcmd sle_rx <channel> <phy> <format> <pilot_ratio> <interval>", ble_at_cmd_bp_sle_rx);
     add_function("bpcmd^sle_trx_end", "bpcmd sle_trx_end", ble_at_cmd_bp_sle_trx_end);
     add_function("bpcmd^bt_lo", "bpcmd bt_lo <freq> <mode>", ble_at_cmd_bt_lo);
+    add_function("bpcmd^bt_lo_gain", "bpcmd bt_lo_gain <freq> <mode> <gain>", ble_at_cmd_bt_lo_with_gain);
     add_function("bpcmd^get_sle_rssi", "bpcmd get_sle_rssi", ble_at_cmd_get_sle_rssi);
 
     add_function("sle_send_dft_data", "sle_send_dft_data  < len >  [ data ]", sle_at_cmd_send_dft_data);
     add_function("ble_send_dft_data", "ble_send_dft_data  < len >  [ data ]", ble_at_cmd_send_dft_data);
+    add_function("bpcmd^xotrim_rd_reg", "bpcmd xotrim_rd_reg", ble_at_cmd_bp_xotrim_rd);
+    add_function("bpcmd^cali_reset", "bpcmd cali_reset", ble_at_cmd_reset_xotrim_and_pwrcali);
 }
 
 static char test_suite_cmd_helper_split(char *result[], char res_len, char *str, char split_char)
@@ -993,7 +1178,15 @@ static void test_suite_functions_split_command(char *command)
 
 static errno_t handle_msg(char *buf, int buf_size)
 {
-    int ret = test_suite_recv_msg(g_msgqueue_id, CLIENT_TYPE, buf, buf_size); /* server删除从client发送来的消息 */
+    int ret = 0;
+#ifdef WSCFG_ANDROID
+    if (buf_size <= 1) {
+        return EINVAL;
+    }
+    (void)fgets(buf, buf_size-1, stdin);
+#else
+    ret = test_suite_recv_msg(g_msgqueue_id, CLIENT_TYPE, buf, buf_size); /* server删除从client发送来的消息 */
+#endif
     if (strlen((char*)buf) <= 0) {
         return EINVAL;
     }
@@ -1004,11 +1197,13 @@ static errno_t handle_msg(char *buf, int buf_size)
             printf("client Quit!\n");
             return -EINTR;
         }
+#ifndef WSCFG_ANDROID
         if (strncasecmp(buf, START_MSG, 5) == 0) {                       // start len 5
             test_suite_send_msg(g_msgqueue_id, SERVER_TYPE, START_MSG);  // 发送一条启动消息
             return EOK;
         }
-        for (int i = 0; i < g_function_count; i++) {
+#endif
+        for (unsigned int i = 0; i < g_function_count; i++) {
             if (strncasecmp(g_test_suite_functions_argv[0], g_test_suite_functions_known_funcs[i].func_name,
                 strlen(g_test_suite_functions_argv[0])) == 0) {
                 g_test_suite_functions_known_funcs[i].func(
@@ -1022,11 +1217,13 @@ static errno_t handle_msg(char *buf, int buf_size)
 
 int cmd_main_add_functions(void)
 {
-    g_msgqueue_id = test_suite_new_queue();
+#ifndef WSCFG_ANDROID
+    g_msgqueue_id = (unsigned)test_suite_new_queue();
     if (g_msgqueue_id < 0) {
         printf("create queue error");
         return -1;
     }
+#endif
     char buf[SIZE];
     bgh_dft_command_register();
     while (1) {
@@ -1037,5 +1234,9 @@ int cmd_main_add_functions(void)
             break;
         }
     }
+#ifdef WSCFG_ANDROID
+    return 0;
+#else
     return test_suite_delete_queue(g_msgqueue_id); /* 最后由server删除消息队列 */
+#endif
 }

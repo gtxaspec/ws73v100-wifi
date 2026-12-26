@@ -380,7 +380,9 @@ osal_void hmac_dfs_cac_timeout_fn_report(hmac_device_stru *hmac_device, hmac_vap
             "{[DFS]hmac_dfs_cac_timeout_fn_etc::hmac_get_channel_idx_from_num_etc failed=%d}", ul_ret);
     }
     cac_event.type = HMAC_CAC_FINISHED;
+#ifdef _PRE_WLAN_SUPPORT_5G
     cac_event.freq = hmac_regdomain_get_freq_map_5g_etc()[idx].freq;
+#endif
     cac_event.bw_mode = hmac_vap->channel.en_bandwidth;
     ul_ret = hmac_dfs_cac_event_report(hmac_vap, &cac_event);
     if (ul_ret != OAL_SUCC) {
@@ -591,7 +593,9 @@ osal_void hmac_dfs_cac_stop_etc(hmac_device_stru *hmac_device, hmac_vap_stru *hm
         // 调用内核接口通知应用层CAC停止
         idx = hmac_vap->channel.chan_idx;
         cac_event.type = HMAC_CAC_ABORTED;
+#ifdef _PRE_WLAN_SUPPORT_5G
         cac_event.freq = hmac_regdomain_get_freq_map_5g_etc()[idx].freq;
+#endif
         cac_event.bw_mode = hmac_vap->channel.en_bandwidth;
         ul_ret = hmac_dfs_cac_event_report(hmac_vap, &cac_event);
         if (ul_ret != OAL_SUCC) {
@@ -684,7 +688,9 @@ osal_void hmac_dfs_cac_start_etc(hmac_device_stru *hmac_device, hmac_vap_stru *h
     // 通知wal CAC启动
     idx = hmac_vap->channel.chan_idx;
     cac_event.type = HMAC_CAC_STARTED;
+#ifdef _PRE_WLAN_SUPPORT_5G
     cac_event.freq = hmac_regdomain_get_freq_map_5g_etc()[idx].freq;
+#endif
     cac_event.bw_mode = hmac_vap->channel.en_bandwidth;
     ul_ret = hmac_dfs_cac_event_report(hmac_vap, &cac_event);
     if (ul_ret != OAL_SUCC) {

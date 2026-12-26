@@ -291,7 +291,7 @@ static INLINE__ osal_void proc_sniffer_free_buff(void)
     (osal_void)hmac_unregister_netbuf_hook(&g_sniffer_mgmt_netbuf_hook);
 }
 
-static INLINE__ osal_s32 proc_sniffer_reset_buff(osal_s32 old_file_num, osal_s32 new_file_num, osal_s32 new_file_len)
+static INLINE__ osal_u32 proc_sniffer_reset_buff(osal_s32 old_file_num, osal_s32 new_file_num, osal_s32 new_file_len)
 {
     osal_s32 i;
 
@@ -305,18 +305,18 @@ static INLINE__ osal_s32 proc_sniffer_reset_buff(osal_s32 old_file_num, osal_s32
     for (i = 0; i < new_file_num; i++) {
         g_sniffer_st.buffer[i] = (char *)vmalloc(new_file_len);
         if (!g_sniffer_st.buffer[i]) {
-            return -ENOMEM;
+            return OAL_FAIL;
         }
         proc_init_file_content(i, new_file_len);
     }
 
     proc_set_cur_file_index_to_first();
-    return 0;
+    return OAL_SUCC;
 }
 
 static INLINE__ osal_u32 proc_sniffer_init_buff(void)
 {
-    osal_s32 ret;
+    osal_u32 ret;
 
     if ((g_sniffer_st.buffer[g_sniffer_st.cur_file] != OSAL_NULL) &&
         (g_sniffer_st.max_file_num == g_sniffer_st.new_file_num) &&
@@ -324,7 +324,7 @@ static INLINE__ osal_u32 proc_sniffer_init_buff(void)
         return OAL_SUCC;
     }
     ret = proc_sniffer_reset_buff(g_sniffer_st.max_file_num, g_sniffer_st.new_file_num, g_sniffer_st.new_file_len);
-    if (ret) {
+    if (ret != OAL_SUCC) {
         osal_s32 i;
         for (i = 0; i < PCAP_FILE_NUM; i++) {
             if (g_sniffer_st.buffer[i]) {

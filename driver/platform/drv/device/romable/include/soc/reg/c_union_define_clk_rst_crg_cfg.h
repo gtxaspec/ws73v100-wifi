@@ -193,7 +193,7 @@ typedef union {
         osal_u32 soft_rst_rf_wb_n : 1;       /* [17]  */
         osal_u32 soft_rst_coex_n : 1;        /* [18]  */
         osal_u32 soft_rst_cpu_trace_n : 1;   /* [19]  */
-        osal_u32 _CiNLw_CLwSihBLi_wh_ : 1;     /* [20]  */
+        osal_u32 xCiNLw_CLwSihBLi_wh_ : 1;     /* [20]  */
         osal_u32 soft_rst_diag_n : 1;        /* [21]  */
         osal_u32 soft_rst_pkt_ram_n : 1;     /* [22]  */
         osal_u32 soft_rst_bt_sub_n : 1;      /* [23]  */
@@ -223,11 +223,11 @@ typedef union {
 typedef union {
     /* Define the struct bits */
     struct {
-        osal_u32 _CiNLw_CLwT6udwSWSw6Lowh_ : 1; /* [0]  */
+        osal_u32 xCiNLw_CLwT6udwSWSw6Lowh_ : 1; /* [0]  */
         osal_u32 reserved_0 : 1;              /* [1]  */
-        osal_u32 _SG6wSGBhwFBqwhdS_ : 6;        /* [7..2]  */
-        osal_u32 _SG6wSGBhw6oKWh_ : 1;          /* [8]  */
-        osal_u32 _TLiuwFBqwWh_ : 1;             /* [9]  */
+        osal_u32 xSG6wSGBhwFBqwhdS_ : 6;        /* [7..2]  */
+        osal_u32 xSG6wSGBhw6oKWh_ : 1;          /* [8]  */
+        osal_u32 xTLiuwFBqwWh_ : 1;             /* [9]  */
         osal_u32 reserved_1 : 22;             /* [31..10]  */
     } bits;
 

@@ -61,7 +61,6 @@ EXPORT_SYMBOL(oal_chip_get_version_etc);
 EXPORT_SYMBOL(oal_chip_get_device_num_etc);
 EXPORT_SYMBOL(oal_board_get_service_vap_start_id);
 EXPORT_SYMBOL(g_auc_wlan_service_device_per_chip);
-MODULE_LICENSE("GPL");
 
 #ifdef __cplusplus
 #if __cplusplus

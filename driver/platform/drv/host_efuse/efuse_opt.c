@@ -36,10 +36,15 @@
 static osal_u32 efuse_wait_busy_status(osal_void)
 {
     osal_s32 times = RETRY_TIMES;
-    u_efuse_ctrl_st efuse_ctrl_st;
+    u_efuse_ctrl_st efuse_ctrl_st = {0};
+    ext_errno err;
 
     while (times) {
-        hcc_read_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_CTRL_ST_REG, &(efuse_ctrl_st.u32));
+        err = hcc_read_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_CTRL_ST_REG, &(efuse_ctrl_st.u32));
+        if (err != EXT_ERR_SUCCESS) {
+            return OAL_FAIL;
+        }
+
         if (efuse_ctrl_st.bits.efuse_ctrl_busy == 0) {
             break;
         }
@@ -54,11 +59,16 @@ static osal_u32 efuse_wait_busy_status(osal_void)
 
 static osal_u32 efuse_check_status(osal_void)
 {
-    u_efuse_ctrl_st efuse_ctrl_st;
+    u_efuse_ctrl_st efuse_ctrl_st = {0};
     osal_s32 times = RETRY_TIMES;
+    ext_errno err;
 
     while (times) {
-        hcc_read_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_CTRL_ST_REG, &(efuse_ctrl_st.u32));
+        err = hcc_read_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_CTRL_ST_REG, &(efuse_ctrl_st.u32));
+        if (err != EXT_ERR_SUCCESS) {
+            return OAL_FAIL;
+        }
+
         if (efuse_ctrl_st.bits.efuse_boot_st == 1) {
             break;
         }
@@ -74,10 +84,15 @@ static osal_u32 efuse_check_status(osal_void)
 static osal_u32 efuse_wait_read_completion(osal_void)
 {
     td_s32 times = RETRY_TIMES;
-    u_efuse_ctrl_st efuse_ctrl_st;
+    u_efuse_ctrl_st efuse_ctrl_st = {0};
+    ext_errno err;
 
     while (times) {
-        hcc_read_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_CTRL_ST_REG, &(efuse_ctrl_st.u32));
+        err = hcc_read_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_CTRL_ST_REG, &(efuse_ctrl_st.u32));
+        if (err != EXT_ERR_SUCCESS) {
+            return OAL_FAIL;
+        }
+
         if (efuse_ctrl_st.bits.efuse_rd_st == 1 && efuse_ctrl_st.bits.efuse_ctrl_busy == 0) {
             break;
         }
@@ -93,16 +108,30 @@ static osal_u32 efuse_wait_read_completion(osal_void)
 static osal_u32 efuse_normal_read(osal_u32 addr, osal_u8 *data)
 {
     td_u32 readdata;
+    ext_errno err;
+
     if (efuse_check_status() != OAL_SUCC) {
         return OAL_FAIL;
     }
-    hcc_write_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_WR_ADDR_REG, (addr >> BIT_TO_BYTE));
-    hcc_write_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_MODE_EN_REG, READ_EN);
+
+    err = hcc_write_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_WR_ADDR_REG, (addr >> BIT_TO_BYTE));
+    if (err != EXT_ERR_SUCCESS) {
+        return OAL_FAIL;
+    }
+
+    err = hcc_write_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_MODE_EN_REG, READ_EN);
+    if (err != EXT_ERR_SUCCESS) {
+        return OAL_FAIL;
+    }
 
     if (efuse_wait_read_completion() != OAL_SUCC) {
         return OAL_FAIL;
     }
-    hcc_read_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_RDATA_REG, &readdata);
+
+    err = hcc_read_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_RDATA_REG, &readdata);
+    if (err != EXT_ERR_SUCCESS) {
+        return OAL_FAIL;
+    }
 
     *data = (osal_u8)readdata;
     return OAL_SUCC;
@@ -110,17 +139,31 @@ static osal_u32 efuse_normal_read(osal_u32 addr, osal_u8 *data)
 
 static osal_u32 efuse_normal_write(osal_u32 addr)
 {
-    u_efuse_ctrl_st efuse_ctrl_st;
+    u_efuse_ctrl_st efuse_ctrl_st = {0};
+    ext_errno err;
+
     if (efuse_check_status() != OAL_SUCC) {
         return OAL_FAIL;
     }
 
-    hcc_write_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_WR_ADDR_REG, addr);
-    hcc_write_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_MODE_EN_REG, WRITE_EN);
+    err = hcc_write_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_WR_ADDR_REG, addr);
+    if (err != EXT_ERR_SUCCESS) {
+        return OAL_FAIL;
+    }
+
+    err = hcc_write_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_MODE_EN_REG, WRITE_EN);
+    if (err != EXT_ERR_SUCCESS) {
+        return OAL_FAIL;
+    }
+
     if (efuse_wait_busy_status() != OAL_SUCC) {
         return OAL_FAIL;
     }
-    hcc_read_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_CTRL_ST_REG, &(efuse_ctrl_st.u32));
+    err = hcc_read_reg(HCC_CHANNEL_AP, EFUSE_CTRL_RB_EFUSE_CTRL_ST_REG, &(efuse_ctrl_st.u32));
+    if (err != EXT_ERR_SUCCESS) {
+        return OAL_FAIL;
+    }
+
     if (efuse_ctrl_st.bits.efuse_pgm_err == 1) {
         return OAL_FAIL;
     } else {
@@ -139,7 +182,7 @@ static osal_u32 efuse_drv_read(osal_u16 start_bit, osal_u16 bit_cnt, osal_u8 *da
     osal_u16 read_times;
     osal_u16 start_bit_aligned;
     osal_u16 start_byte_offset;
-    osal_u8 tmpdata[EFUSE_READ_MAX_BYTES + 2];
+    osal_u8 tmpdata[EFUSE_READ_MAX_BYTES + 2] = {0};
     osal_u16 index = 0;
 
     if ((bit_cnt > (EFUSE_READ_MAX_BYTES * SIZE_8_BITS)) ||
@@ -159,12 +202,13 @@ static osal_u32 efuse_drv_read(osal_u16 start_bit, osal_u16 bit_cnt, osal_u8 *da
     while (read_times > 0) {
         ret = efuse_normal_read((osal_u32)start_bit_aligned, &(tmpdata[index]));
         if (ret != OAL_SUCC) {
-            break;
+            return ret;
         }
         index++;
         read_times--;
         start_bit_aligned = start_bit_aligned + SIZE_8_BITS;
     }
+
     for (index = 0; index < bit_cnt; index++) {
         osal_u16 byte_pos = index / SIZE_8_BITS;
         osal_u16 byte_offset = index  % SIZE_8_BITS;
@@ -342,17 +386,13 @@ osal_u32 uapi_efuse_read(osal_efuse_id efuse_id, osal_u8 *data, osal_u8 data_len
 {
     td_u16 start_bit;
     td_u16 size;
-    td_u32 ret;
+
     if (efuse_id >= EXT_EFUSE_MAX || data == NULL || data_len == 0) {
         return OAL_FAIL;
     }
     start_bit = g_efuse_cfg[efuse_id].id_start_bit;
     size = g_efuse_cfg[efuse_id].id_size;
-    ret = efuse_drv_read(start_bit, size, data, data_len);
-    if (ret != OAL_SUCC) {
-        return OAL_FAIL;
-    }
-    return OAL_SUCC;
+    return efuse_drv_read(start_bit, size, data, data_len);
 }
 osal_module_export(uapi_efuse_read);
 
@@ -360,7 +400,7 @@ osal_u32 uapi_efuse_write(osal_efuse_id efuse_id, osal_u8 *data, osal_u8 len)
 {
     td_u16 start_bit;
     td_u16 size;
-    td_u32 ret;
+
     td_u16 bit_size = len * SIZE_8_BITS;
     if (efuse_id >= EXT_EFUSE_MAX || data == NULL || len == 0) {
         return OAL_FAIL;
@@ -368,11 +408,7 @@ osal_u32 uapi_efuse_write(osal_efuse_id efuse_id, osal_u8 *data, osal_u8 len)
     start_bit = g_efuse_cfg[efuse_id].id_start_bit;
     size = g_efuse_cfg[efuse_id].id_size;
     size = osal_min(size, bit_size);
-    ret = efuse_drv_write(start_bit, size, data, len);
-    if (ret != OAL_SUCC) {
-        return ret;
-    }
-    return OAL_SUCC;
+    return efuse_drv_write(start_bit, size, data, len);
 }
 osal_module_export(uapi_efuse_write);
 #endif
@@ -380,7 +416,7 @@ osal_module_export(uapi_efuse_write);
 osal_u32 efuse_write_dev_addr(osal_u8 *pc_addr, osal_u8 addr_len)
 {
     osal_u8 zero_mac[WLAN_MAC_ADDR_LEN] = {0};
-    osal_u8 tmp_mac[WLAN_MAC_ADDR_LEN];
+    osal_u8 tmp_mac[WLAN_MAC_ADDR_LEN] = {0};
     osal_u32 ret = OAL_FAIL;
     osal_u32 index;
 
@@ -391,8 +427,7 @@ osal_u32 efuse_write_dev_addr(osal_u8 *pc_addr, osal_u8 addr_len)
             if (ret == OAL_FAIL) {
                 return ret;
             }
-            ret = uapi_efuse_lock(EXT_EFUSE_LOCK_IPV4_MAC_ADDR_01_ID + index);
-            return ret;
+            return uapi_efuse_lock(EXT_EFUSE_LOCK_IPV4_MAC_ADDR_01_ID + index);
         }
     }
     return ret;
@@ -402,12 +437,11 @@ osal_module_export(efuse_write_dev_addr);
 osal_u32 efuse_write_spark_addr(osal_u8 *pc_addr, osal_u8 addr_len)
 {
     osal_u8 zero_mac[WLAN_MAC_ADDR_LEN] = {0};
-    osal_u8 tmp_mac[WLAN_MAC_ADDR_LEN];
+    osal_u8 tmp_mac[WLAN_MAC_ADDR_LEN] = {0};
     osal_u32 ret = OAL_FAIL;
     if ((uapi_efuse_read(EXT_EFUSE_SLE_EFUSE_ID, tmp_mac, WLAN_MAC_ADDR_LEN) == OAL_SUCC) &&
             (memcmp(tmp_mac, zero_mac, WLAN_MAC_ADDR_LEN) == 0)) {
-        ret = uapi_efuse_write(EXT_EFUSE_SLE_EFUSE_ID, pc_addr, addr_len);
-        return ret;
+        return uapi_efuse_write(EXT_EFUSE_SLE_EFUSE_ID, pc_addr, addr_len);
     }
     return ret;
 }
@@ -415,7 +449,6 @@ osal_module_export(efuse_write_spark_addr);
 
 osal_u32 efuse_write_pid_vid(osal_u16 pid, osal_u16 vid)
 {
-    osal_u32 ret = OAL_SUCC;
     osal_u16 read_data = 0;
     if ((uapi_efuse_read(EXT_EFUSE_LOCK_USB_SDIO_PID_ID,
         (osal_u8 *)(&read_data), sizeof(read_data)) == OAL_SUCC) && (read_data == 0)) {
@@ -434,8 +467,7 @@ osal_u32 efuse_write_pid_vid(osal_u16 pid, osal_u16 vid)
     } else {
         return OAL_FAIL;
     }
-    ret = uapi_efuse_lock(EXT_EFUSE_LOCK_USB_SDIO_PID_ID);
-    return ret;
+    return uapi_efuse_lock(EXT_EFUSE_LOCK_USB_SDIO_PID_ID);
 }
 osal_module_export(efuse_write_pid_vid);
 
@@ -545,7 +577,7 @@ osal_u32 uapi_efuse_write(osal_efuse_id id, osal_u8 *data, osal_u8 data_len)
 
     msg_data.id = id;
     msg_data.len = data_len;
-    ret = memcpy_s(msg_data.data, MAX_EFUSE_DATA_LEN, data, data_len);
+    ret = (osal_u32)memcpy_s(msg_data.data, MAX_EFUSE_DATA_LEN, data, data_len);
     if (ret != EXT_ERR_SUCCESS) {
         oal_print_err("host_write_efuse copy param fail %d!\r\n", ret);
     }

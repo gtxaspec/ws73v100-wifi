@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) CompanyNameMagicTag 2020-2023. All rights reserved.
  * Description: Source file of the corresponding operation function implementation of board, chip, device.
  * Create: 2020-01-01
@@ -26,9 +26,6 @@ extern "C" {
 /*****************************************************************************
     全局变量定义
 *****************************************************************************/
-/* mac模块板子的全局控制变量 */
-mac_board_stru g_st_mac_board;
-
 mac_device_voe_custom_stru g_st_mac_voe_custom_param = {OSAL_TRUE, OSAL_TRUE, OSAL_TRUE, OSAL_TRUE};
 
 osal_u32 g_random_scan_oui = 0;
@@ -74,7 +71,6 @@ osal_u8 g_auc_mac_device_radio_cap[WLAN_SERVICE_DEVICE_MAX_NUM_PER_CHIP] = {
 #endif
 };
 
-mac_board_stru *g_pst_mac_board = &g_st_mac_board;
 mac_device_capability_stru *g_pst_mac_device_capability = &g_st_mac_device_capability[0];
 
 osal_u8 g_hmac_user_res_num = WLAN_ASOC_USER_MAX_NUM_LIMIT;
@@ -97,11 +93,6 @@ osal_u8 *mac_get_user_res_num_addr(osal_void)
     return &g_hmac_user_res_num;
 }
 
-mac_board_stru *mac_get_pst_mac_board(osal_void)
-{
-    return g_pst_mac_board;
-}
-
 mac_device_voe_custom_stru *mac_get_pst_mac_voe_custom_param(osal_void)
 {
     return &g_st_mac_voe_custom_param;
@@ -122,52 +113,20 @@ osal_u8 *mac_get_device_radio_cap(osal_void)
     return g_auc_mac_device_radio_cap;
 }
 
-osal_u32 mac_board_init_etc(void)
+static osal_u32 mac_device_init_protocol_band_cap(hmac_device_stru *hmac_device, osal_u8 device_id)
 {
-    memset_s(g_pst_mac_board, OAL_SIZEOF(mac_board_stru), 0, OAL_SIZEOF(mac_board_stru));
-
-    return OAL_SUCC;
-}
-
-static osal_u32 mac_device_init_protocol_band_cap(hmac_device_stru *hmac_device,
-    osal_u8 device_id, osal_u32 chip_ver)
-{
-    switch (chip_ver) {
-        case WLAN_CHIP_VERSION_WF51V100H:
-            hmac_device->band_cap = (hmac_device_check_5g_enable(device_id) == OSAL_TRUE) ?
-                WLAN_BAND_CAP_2G_5G : WLAN_BAND_CAP_2G;
+    hmac_device->band_cap = (hmac_device_check_5g_enable(device_id) == OSAL_TRUE) ?
+        WLAN_BAND_CAP_2G_5G : WLAN_BAND_CAP_2G;
 #ifdef _PRE_WLAN_FEATURE_11AX
-            hmac_device->protocol_cap = WLAN_PROTOCOL_CAP_HE;
+    hmac_device->protocol_cap = WLAN_PROTOCOL_CAP_HE;
 #else
 #ifdef _PRE_WLAN_FEATURE_11AC2G
-            hmac_device->protocol_cap = WLAN_PROTOCOL_CAP_VHT;
+    hmac_device->protocol_cap = WLAN_PROTOCOL_CAP_VHT;
 #else
-            hmac_device->protocol_cap = WLAN_PROTOCOL_CAP_HT;
+    hmac_device->protocol_cap = WLAN_PROTOCOL_CAP_HT;
 #endif
 #endif
-            break;
 
-        case WLAN_CHIP_VERSION_WF51V100L:
-#ifdef _PRE_WLAN_FEATURE_11AX
-            hmac_device->protocol_cap = WLAN_PROTOCOL_CAP_HE;
-            hmac_device->band_cap = (hmac_device_check_5g_enable(device_id) == OSAL_TRUE) ?
-                WLAN_BAND_CAP_2G_5G : WLAN_BAND_CAP_2G;
-#else
-#ifdef _PRE_WLAN_FEATURE_11AC2G
-            hmac_device->protocol_cap = WLAN_PROTOCOL_CAP_VHT;
-            hmac_device->band_cap = WLAN_BAND_CAP_2G;
-#else
-            hmac_device->protocol_cap = WLAN_PROTOCOL_CAP_HT;
-            hmac_device->band_cap = WLAN_BAND_CAP_2G;
-#endif
-#endif
-            break;
-
-        default:
-            oam_warning_log1(0, OAM_SF_CFG,
-                "{mac_device_init_protocol_band_cap::chip_ver is not supportted[0x%x].}", chip_ver);
-            return OAL_ERR_CODE_CONFIG_UNSUPPORT;
-    }
     return OAL_SUCC;
 }
 
@@ -224,9 +183,8 @@ static osal_void mac_device_init(hmac_device_stru *hmac_device)
 /*****************************************************************************
  功能描述 : 初始化device级别参数
 *****************************************************************************/
-osal_u32 mac_device_init_etc(hmac_device_stru *hmac_device, osal_u32 chip_ver, osal_u8 chip_id, osal_u8 device_id)
+osal_u32 mac_device_init_etc(hmac_device_stru *hmac_device, osal_u8 device_id)
 {
-    osal_u8 device_id_per_chip;
     osal_u32 ret;
 
     if (hmac_device == OAL_PTR_NULL) {
@@ -243,7 +201,6 @@ osal_u32 mac_device_init_etc(hmac_device_stru *hmac_device, osal_u32 chip_ver, o
     }
 
     /* 初始化device的索引 */
-    hmac_device->chip_id = chip_id;
     hmac_device->device_id = device_id;
 
     /* 初始化device级别的一些参数 */
@@ -254,18 +211,10 @@ osal_u32 mac_device_init_etc(hmac_device_stru *hmac_device, osal_u32 chip_ver, o
     hmac_device->beacon_interval = WLAN_BEACON_INTVAL_DEFAULT;
 #endif
 
-    /* 03两个业务device,00 01,取不同定制化,51双芯片00 11,取同一个定制化 */
-    device_id_per_chip = device_id - chip_id;
-    if (device_id_per_chip >= WLAN_SERVICE_DEVICE_MAX_NUM_PER_CHIP) {
-        oam_error_log3(0, OAM_SF_ANY, "mac_device_init_etc::hmac_device device id[%d] chip id[%d] >support[%d].",
-            device_id, chip_id, WLAN_SERVICE_DEVICE_MAX_NUM_PER_CHIP);
-        device_id_per_chip = 0;
-    }
-
     /* 将定制化的信息保存到mac device结构体下 */
     /* 初始化mac device的能力 */
     (osal_void)memcpy_s(&hmac_device->device_cap, OAL_SIZEOF(mac_device_capability_stru),
-        &mac_device_get_capability()[device_id_per_chip], OAL_SIZEOF(mac_device_capability_stru));
+        &mac_device_get_capability()[0], OAL_SIZEOF(mac_device_capability_stru));
 #ifdef _PRE_WLAN_FEATURE_SMPS
     /* 对于03来说，另一个device只支持SISO,配置为MIMO SAVE状态是否没有影响，再确认; 这些能力在m2s切换中会动态变化 */
     mac_device_get_mode_smps(hmac_device) = WLAN_MIB_MIMO_POWER_SAVE_MIMO;
@@ -278,7 +227,7 @@ osal_u32 mac_device_init_etc(hmac_device_stru *hmac_device, osal_u32 chip_ver, o
     hmac_device->wmm = OSAL_TRUE;
 
     /* 根据芯片版本初始化device能力信息 */
-    ret = mac_device_init_protocol_band_cap(hmac_device, device_id, chip_ver);
+    ret = mac_device_init_protocol_band_cap(hmac_device, device_id);
     if (ret != OAL_SUCC) {
         return ret;
     }
@@ -317,35 +266,6 @@ osal_u32 mac_device_exit_etc(hmac_device_stru *hmac_device)
     mac_res_free_dev_etc(hmac_device->device_id);
 
     hmac_device_set_state_etc(hmac_device, OAL_FALSE);
-
-    return OAL_SUCC;
-}
-
-osal_u32 mac_chip_exit_etc(const mac_board_stru *board, mac_chip_stru *chip)
-{
-    if (osal_unlikely((chip == OAL_PTR_NULL) || (board == OAL_PTR_NULL))) {
-        oam_error_log0(0, OAM_SF_ANY, "hmac_chip_init::param null.");
-
-        return OAL_ERR_CODE_PTR_NULL;
-    }
-
-    chip->device_nums = 0;
-    /* destroy流程最后将状态置为FALSE */
-    chip->chip_state = OAL_FALSE;
-
-    return OAL_SUCC;
-}
-
-/*****************************************************************************
- 功能描述 : 释放全局变量包含的结构体
-*****************************************************************************/
-osal_u32 mac_board_exit_etc(const mac_board_stru *board)
-{
-    if (osal_unlikely(board == OAL_PTR_NULL)) {
-        oam_error_log0(0, OAM_SF_ANY, "mac_board_exit_etc::board null.");
-
-        return OAL_ERR_CODE_PTR_NULL;
-    }
 
     return OAL_SUCC;
 }
@@ -390,17 +310,6 @@ osal_u32 hmac_device_check_5g_enable(osal_u8 device_id)
     device_id_per_chip = device_id - hmac_device->chip_id;
 
     return ((g_auc_mac_device_radio_cap[device_id_per_chip] & MAC_DEVICE_5G) != 0);
-}
-
-osal_u32 mac_chip_init_etc(mac_chip_stru *chip, osal_u8 device_max)
-{
-    /* 保存device数量 */
-    chip->device_nums = device_max;
-
-    /* 初始化最后再将state置为TRUE */
-    chip->chip_state = OAL_TRUE;
-
-    return OAL_SUCC;
 }
 
 /*****************************************************************************

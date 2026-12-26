@@ -34,7 +34,7 @@ uint32_t sle_hci_send_to_chba(uint8_t *data, uint16_t data_len);
 uint32_t sle_hci_recv_from_chba(uint8_t *data, uint16_t data_len);
 void hci_add_logic_link_info(sle_link_info_t link_info);
 void hci_kernel_init(void);
-void sle_hci_register_send_hcc_interface(void (*send)(uint8_t *, uint16_t));
+void sle_hci_register_send_hcc_interface(int (*send)(uint8_t *, uint16_t));
 void sle_hci_register_chba_recv_interface(int (*recv)(uint8_t *, uint16_t));
 
 #endif /* SLE_HCI_CHBA_PROC_H */

@@ -3,7 +3,6 @@
  * Description: Provides internal functions used by this library, such as memory
  *              copy and memory move. Besides, include some helper function for
  *              printf family API, such as SecVsnprintfImpl
- * Author: lishunda
  * Create: 2014-02-25
  */
 

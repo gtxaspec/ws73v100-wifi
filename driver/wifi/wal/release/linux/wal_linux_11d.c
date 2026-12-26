@@ -188,10 +188,11 @@ OAL_STATIC oal_bool_enum_uint8  wal_is_alpha_upper(osal_s8 c_letter)
 osal_u8  wal_regdomain_get_band_etc(osal_u32 start_freq, osal_u32 end_freq)
 {
 #ifdef _PRE_WLAN_FEATURE_015CHANNEL_EXP
-    if (start_freq > 2372 && end_freq < 2524) {           /* 2372、2524,2.4G信道频率上下限 */
+    if (start_freq > 2372 && end_freq < 2524)             /* 2372、2524,2.4G信道频率上下限 */
 #else
-    if (start_freq > 2400 && end_freq < 2500) {           /* 2400、2500,2.4G信道频率上下限 */
+    if (start_freq > 2400 && end_freq < 2500)             /* 2400、2500,2.4G信道频率上下限 */
 #endif
+    {
         return MAC_RC_START_FREQ_2;
     } else if (start_freq > 5000 && end_freq < 5870) {    /* 5000、5870,5G信道频率上下限 */
         return MAC_RC_START_FREQ_5;
@@ -262,6 +263,7 @@ osal_u32  wal_regdomain_get_channel_2g_etc(osal_u32 start_freq, osal_u32 end_fre
     return ch_bmap;
 }
 
+#ifdef _PRE_WLAN_SUPPORT_5G
 /*****************************************************************************
  功能描述  : 获取管制类信道位图，信道在5g频段上
  输入参数  : start_freq: 起始频率
@@ -288,6 +290,7 @@ osal_u32  wal_regdomain_get_channel_5g_etc(osal_u32 start_freq, osal_u32 end_fre
     }
     return ch_bmap;
 }
+#endif
 
 /*****************************************************************************
  功能描述  : 获取1个管制类的信道位图
@@ -310,9 +313,11 @@ osal_u32  wal_regdomain_get_channel_etc(osal_u8 band, osal_u32 start_freq, osal_
             ch_bmap = wal_regdomain_get_channel_2g_etc(start_freq, end_freq);
             break;
 
+#ifdef _PRE_WLAN_SUPPORT_5G
         case MAC_RC_START_FREQ_5:
             ch_bmap = wal_regdomain_get_channel_5g_etc(start_freq, end_freq);
             break;
+#endif
 
         default:
             break;
@@ -464,7 +469,7 @@ OAL_STATIC osal_void  wal_regdomain_fill_info(OAL_CONST oal_ieee80211_regdomain_
 /*****************************************************************************
  功能描述  : 下发配置country事件
 *****************************************************************************/
-static inline osal_s32 wal_regdomain_send_country_event(oal_net_device_stru *net_dev, osal_s8 *pc_country,
+static osal_s32 wal_regdomain_send_country_event(oal_net_device_stru *net_dev, osal_s8 *pc_country,
     mac_regdomain_info_stru *mac_regdom)
 {
     mac_cfg_country_stru                   *param;
@@ -495,7 +500,7 @@ static inline osal_s32 wal_regdomain_send_country_event(oal_net_device_stru *net
 /*****************************************************************************
  功能描述  : 更新regdomain时,不支持ACS特性的处理
 *****************************************************************************/
-static inline osal_s32 wal_regdomain_no_acs_proc(oal_net_device_stru *net_dev, osal_s8 *country,
+static osal_s32 wal_regdomain_no_acs_proc(oal_net_device_stru *net_dev, osal_s8 *country,
     const oal_ieee80211_regdomain_stru *regdom)
 {
     /* 驱动不支持ACS时，更新hostapd管制域信息; 如果驱动支持ACS，则不需要更新，否则hostapd无法配置DFS/14信道 */

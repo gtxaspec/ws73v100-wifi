@@ -241,6 +241,7 @@ osal_void hal_set_mac_diag_param(osal_u8 vap_id, mac_cfg_mct_set_diag_stru *even
 osal_void hal_set_mac_diag_mode(mac_cfg_mct_set_diag_stru *event_set_diag,
     hal_to_dmac_device_mac_test_stru *hal_mac_test_device);
 osal_void hal_set_mac_diag_test_query(hal_to_dmac_device_mac_test_stru *hal_mac_test_device);
+osal_void hal_set_diag_ctl_open(osal_void);
 #endif
 /*****************************************************************************
   10.3.2 DEVICE级别   第一个入参类型为 hal_to_dmac_device_stru
@@ -686,7 +687,6 @@ static  INLINE__ osal_void hal_set_bcn_phy_tx_mode(hal_to_dmac_vap_stru *hal_vap
     hal_public_hook_func(_set_bcn_phy_tx_mode)(hal_vap, pow_code);
 }
 
-#ifdef _PRE_WLAN_FEATURE_EDCA_OPT
 /*****************************************************************************
  功能描述  : EDCA优化特性下清空部分mac统计寄存器
 *****************************************************************************/
@@ -694,7 +694,7 @@ static  INLINE__ osal_void hal_set_counter1_clear(osal_void)
 {
     hal_public_hook_func(_set_counter1_clear)();
 }
-#endif
+
 
 #define HAL_VAP_LEVEL_FUNC
 /*****************************************************************************
@@ -734,7 +734,6 @@ static INLINE__ osal_void  hal_vap_beacon_resume(hal_to_dmac_vap_stru *hal_vap)
     hal_public_hook_func(_vap_beacon_resume)(hal_vap);
 }
 
-#ifdef _PRE_WLAN_FEATURE_AMPDU_TX_HW
 /*****************************************************************************
  函 数 名  : hal_set_hw_en_reg_cfg
  功能描述  : 设置硬件聚合需要配置的寄存器
@@ -743,7 +742,7 @@ static INLINE__ osal_void hal_set_hw_en_reg_cfg(osal_u8 hw_en)
 {
     hal_public_hook_func(_set_hw_en_reg_cfg)(hw_en);
 }
-#endif
+
 /*****************************************************************************
   hal vap TSF参数配置相关接口
 *****************************************************************************/
@@ -1129,7 +1128,6 @@ static INLINE__ osal_void  hal_vap_get_machw_txop_limit_ac(osal_u8 ac, osal_u16 
 osal_u32 hal_gp_get_sdp_chnl_switch_off(osal_void);
 osal_u32 hal_gp_get_slp_tx_ctrl(osal_void);
 
-#ifdef _PRE_WLAN_FEATURE_CCA_OPT
 /*****************************************************************************
  函 数 名  : hal_set_ed_high_th
  功能描述  : CCA优化下设置cca的20/40M检测门限
@@ -1145,6 +1143,7 @@ static  INLINE__ osal_void hal_set_cca_prot_th(osal_s8 sd_cca_20th_dsss_val, osa
     hal_public_hook_func(_set_cca_prot_th)(sd_cca_20th_dsss_val, sd_cca_20th_ofdm_val);
 }
 
+#ifdef _PRE_WLAN_FEATURE_INTF_DET
 /*****************************************************************************
  函 数 名  : hal_enable_sync_error_counter
  功能描述  : CCA优化特性下使能sync error统计寄存器
@@ -1173,7 +1172,6 @@ static  INLINE__ osal_void hal_set_sync_err_counter_clear(osal_void)
 }
 #endif
 
-#ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT
 /*****************************************************************************
  函 数 名  : hal_read_max_temperature
  功能描述  : 读取硬件MAC信道统计寄存器
@@ -1183,7 +1181,7 @@ static INLINE__ osal_u32 hal_read_max_temperature(osal_s16 *ps_temperature)
     return hal_public_hook_func(_read_max_temperature)(ps_temperature);
 }
 
-#ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT_CLDO_MODE
+#if defined(_PRE_WLAN_FEATURE_TEMP_PROTECT) && defined(_PRE_WLAN_FEATURE_TEMP_PROTECT_CLDO_MODE)
 /*****************************************************************************
  函 数 名  : hal_chip_is_cldo_mode
  功能描述  : 读取芯片是否为CLDO模式
@@ -1192,7 +1190,6 @@ static INLINE__ oal_bool_enum_uint8 hal_chip_is_cldo_mode(osal_void)
 {
     return hal_public_hook_func(_chip_is_cldo_mode)();
 }
-#endif
 #endif
 
 #ifdef _PRE_PM_TBTT_OFFSET_PROBE
@@ -2256,6 +2253,22 @@ static INLINE__ osal_void hal_get_rate_80211g_num(const hal_to_dmac_device_stru 
 {
     unref_param(hal_device);
     hal_public_hook_func(_get_rate_80211g_num)(data_num);
+}
+
+/*****************************************************************************
+ 功能描述  : 设置重放攻击检测开关
+*****************************************************************************/
+static INLINE__ osal_void hal_set_replay_detect_en(osal_u8 enable)
+{
+    hal_public_hook_func(_set_replay_detect_en)(enable);
+}
+
+/*****************************************************************************
+ 功能描述  : 获取重放攻击检测开关
+*****************************************************************************/
+static INLINE__ osal_u8 hal_get_replay_detect_en(osal_void)
+{
+    return hal_public_hook_func(_get_replay_detect_en)();
 }
 
 osal_void hal_dump_phy_reg(osal_void);

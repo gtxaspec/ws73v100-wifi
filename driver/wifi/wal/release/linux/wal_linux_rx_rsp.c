@@ -331,21 +331,21 @@ osal_s32  wal_asoc_comp_proc_sta_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
     osal_u32 ul_ret = OAL_SUCC;
 
     assoc_rsp  = (hmac_asoc_rsp_stru *)msg->data;
+    if (assoc_rsp->asoc_rsp_ie_len != 0) {
+        // asoc_rsp_ie_buff指向hmac申请的内存，需要重新指向frw msg申请的内存空间
+        assoc_rsp->asoc_rsp_ie_buff = (osal_u8 *)assoc_rsp + sizeof(hmac_asoc_rsp_stru);
+    }
 
     /* 获取net_device */
     netdev = hmac_vap_get_net_device_etc(hmac_vap->vap_id);
     if (netdev == OAL_PTR_NULL) {
         oam_error_log1(0, OAM_SF_ASSOC, "vap_id[%d] {wal_asoc_comp_proc_sta_etc::get net device ptr is null!}",
                        hmac_vap->vap_id);
-        oal_free(assoc_rsp->asoc_rsp_ie_buff);
-        assoc_rsp->asoc_rsp_ie_buff = OAL_PTR_NULL;
         return OAL_ERR_CODE_PTR_NULL;
     }
 
     (osal_void)memset_s(&result, sizeof(oal_connet_result_stru), 0, sizeof(oal_connet_result_stru));
     ul_ret = wal_asoc_comp_proc_succ(netdev, assoc_rsp, &result, hmac_vap->vap_id);
-    oal_free(assoc_rsp->asoc_rsp_ie_buff);
-    assoc_rsp->asoc_rsp_ie_buff = OAL_PTR_NULL;
     if (ul_ret != OAL_SUCC) {
         return ul_ret;
     }
@@ -359,8 +359,8 @@ osal_s32  wal_asoc_comp_proc_sta_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
 
     /* 启动发送队列，防止发送队列被漫游关闭后无法恢复 */
     oal_net_tx_wake_all_queues(netdev);
-    oam_warning_log2(0, OAM_SF_ASSOC, "vap_id[%d] {wal_asoc_comp_proc_sta_etc status_code[%d] OK!}",
-                     hmac_vap->vap_id, result.status_code);
+    oam_notice_log2(0, OAM_SF_ASSOC, "vap_id[%d] {wal_asoc_comp_proc_sta_etc status_code[%d] OK!}",
+        hmac_vap->vap_id, result.status_code);
     return OAL_SUCC;
 }
 
@@ -386,30 +386,26 @@ osal_s32  wal_roam_comp_proc_sta_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
     osal_slong freq;
 
     roam_rsp  = (hmac_roam_rsp_stru *)msg->data;
+    // asoc_rsp_ie_buff指向hmac申请的内存，需要重新指向frw msg申请的内存空间
+    roam_rsp->asoc_rsp_ie_buff = (osal_u8 *)roam_rsp + sizeof(hmac_roam_rsp_stru);
 
     /* 获取net_device */
     net_device = hmac_vap_get_net_device_etc(hmac_vap->vap_id);
     if (net_device == OAL_PTR_NULL) {
         oam_error_log1(0, OAM_SF_ROAM, "vap_id[%d] {wal_asoc_comp_proc_sta_etc::get net device ptr is null!}",
                        hmac_vap->vap_id);
-        oal_free(roam_rsp->asoc_rsp_ie_buff);
-        roam_rsp->asoc_rsp_ie_buff = OAL_PTR_NULL;
         return OAL_ERR_CODE_PTR_NULL;
     }
     /* 获取device id 指针 */
     hmac_device = hmac_res_get_mac_dev_etc(0);
     if (hmac_device == OAL_PTR_NULL) {
         oam_warning_log0(0, OAM_SF_SCAN, "{wal_asoc_comp_proc_sta_etc:: dev[0] is null.}");
-        oal_free(roam_rsp->asoc_rsp_ie_buff);
-        roam_rsp->asoc_rsp_ie_buff = OAL_PTR_NULL;
         return OAL_ERR_CODE_PTR_NULL;
     }
 
     if (roam_rsp->st_channel.band >= WLAN_BAND_BUTT) {
         oam_error_log2(0, OAM_SF_ROAM, "vap_id[%d] {wal_asoc_comp_proc_sta_etc::unexpected band[%d]!}",
                        hmac_vap->vap_id, roam_rsp->st_channel.band);
-        oal_free(roam_rsp->asoc_rsp_ie_buff);
-        roam_rsp->asoc_rsp_ie_buff = OAL_PTR_NULL;
         return OAL_FAIL;
     }
 
@@ -427,8 +423,6 @@ osal_s32  wal_roam_comp_proc_sta_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
         "{wal_roam_comp_proc_sta_etc::oal_cfg80211_roamed_etc OK asoc_req_ie[%p] len[%d] asoc_rsp_ie[%p] len[%d]!}",
         (uintptr_t)(roam_rsp->asoc_req_ie_buff), roam_rsp->asoc_req_ie_len, (uintptr_t)(roam_rsp->asoc_rsp_ie_buff),
         roam_rsp->asoc_rsp_ie_len);
-    oal_free(roam_rsp->asoc_rsp_ie_buff);
-    roam_rsp->asoc_rsp_ie_buff = OAL_PTR_NULL;
 
     return OAL_SUCC;
 }
@@ -523,8 +517,8 @@ osal_s32 wal_disasoc_comp_proc_sta_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
     }
 #endif
     /* sta模式下，不需要传mac地址 */
-    oam_warning_log2(0, OAM_SF_ASSOC, "vap_id[%d] {wal_disasoc_comp_proc_sta_etc reason_code[%d] OK!}",
-                     hmac_vap->vap_id, disconnect_result.reason_code);
+    oam_notice_log2(0, OAM_SF_ASSOC, "vap_id[%d] {wal_disasoc_comp_proc_sta_etc reason_code[%d] OK!}",
+        hmac_vap->vap_id, disconnect_result.reason_code);
     return OAL_SUCC;
 }
 
@@ -693,6 +687,7 @@ osal_s32 wal_mic_failure_proc_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
     return OAL_SUCC;
 }
 
+#ifdef _PRE_WLAN_DFT_STAT
 /*****************************************************************************
  功能描述  : vendor IE管理帧上报, 打印第一个匹配的vendor IE完整信息
 *****************************************************************************/
@@ -758,6 +753,7 @@ osal_void wal_dump_mgmt_with_vendor_ie(hmac_vap_stru *hmac_vap, osal_u8 *payload
     ie_oui = (ie_req->oui[0] << 16) | (ie_req->oui[1] << 8) | ie_req->oui[2];
     ie_len = frame_len - MAC_80211_FRAME_LEN;
 
+#ifdef _PRE_WLAN_FEATURE_P2P
     /* P2P Action帧需要偏移8字节(Fixed Para占8字节)到IE的起始位置,即:Tagged Para起始处 */
     /* 帧结构: MAC HEADER(24 Bytes) + Fixed Para(8 Bytes) + Tagged Para(IEs) */
     if (frame_type == WLAN_FC0_SUBTYPE_ACTION &&
@@ -765,6 +761,7 @@ osal_void wal_dump_mgmt_with_vendor_ie(hmac_vap_stru *hmac_vap, osal_u8 *payload
         payload += P2P_PUB_ACT_TAG_PARAM_OFF;
         ie_len -= P2P_PUB_ACT_TAG_PARAM_OFF;
     }
+#endif
     ie_tmp = hmac_find_vendor_ie_etc(ie_oui, ie_req->oui_type, payload, ie_len);
     if (ie_tmp == OSAL_NULL) {
         oam_info_log0(0, OAM_SF_RX, "wal_dump_mgmt_with_vendor_ie::cannot find vendor ie");
@@ -774,6 +771,7 @@ osal_void wal_dump_mgmt_with_vendor_ie(hmac_vap_stru *hmac_vap, osal_u8 *payload
     vendor_ie = (mac_ieee80211_vendor_ie_stru *)ie_tmp;
     wal_dump_vendor_ie_info(hmac_vap, frame_type, frame_len, ie_tmp, vendor_ie->len + MAC_IE_HDR_LEN);
 }
+#endif
 
 /*****************************************************************************
  函 数 名  : wal_send_mgmt_to_host_etc
@@ -798,7 +796,6 @@ osal_s32 wal_send_mgmt_to_host_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
         hmac_dft_print_drop_frame_info(THIS_FILE_ID, __LINE__, 1, (oal_netbuf_stru *)mgmt_frame->buf);
         oam_error_log1(0, OAM_SF_ANY, "vap_id[%d] {wal_send_mgmt_to_host_etc::get net device ptr is null!}",
                        hmac_vap->vap_id);
-        oal_free(mgmt_frame->buf);
         return OAL_ERR_CODE_PTR_NULL;
     }
     oal_dev_put(net_dev);
@@ -809,8 +806,10 @@ osal_s32 wal_send_mgmt_to_host_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
 
     mgmt = (oal_ieee80211_mgmt *)mgmt_frame->buf;
 
+#ifdef _PRE_WLAN_DFT_STAT
     /* vendor IE报文上报. 打印携带指定vendor IE的 probe req/action 帧信息 */
     wal_dump_mgmt_with_vendor_ie(hmac_vap, mgmt_frame->buf + WLAN_MGMT_FRAME_HEADER_LEN, mgmt_frame->len, mgmt);
+#endif
 
     /**********************************************************************************************
         NOTICE:  AUTH ASSOC DEAUTH DEASSOC 这几个帧上报给host的时候 可能给ioctl调用死锁
@@ -826,7 +825,6 @@ osal_s32 wal_send_mgmt_to_host_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
             hmac_vap->vap_id, OAL_FAIL, len, l_freq);
         ret = OAL_FAIL;
     }
-    oal_free(mgmt_frame->buf);
 #ifdef _PRE_WLAN_DFT_STAT
     if (ret == OAL_SUCC) {
         /* wal发送管理帧给内核成功 */
@@ -840,6 +838,7 @@ osal_s32 wal_send_mgmt_to_host_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
     return ret;
 }
 
+#ifdef _PRE_WLAN_FEATURE_P2P
 /*****************************************************************************
  函 数 名  : wal_p2p_listen_timeout_etc
  功能描述  : HMAC上报监听超时
@@ -868,44 +867,7 @@ osal_s32 wal_p2p_listen_timeout_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
     oam_warning_log1(0, OAM_SF_P2P, "{wal_p2p_listen_timeout_etc::END!cookie [%x]}", ull_cookie);
     return OAL_SUCC;
 }
-
-/* 更新指定bssid 的bss 信息，因为切换信道时没有扫描，不用inform bss */
-void wal_update_bss_for_csa(oal_wiphy_stru *wiphy, oal_net_device_stru *net_device)
-{
-    hmac_vap_stru *hmac_vap = NULL;
-    oal_cfg80211_bss_stru *cfg80211_bss = NULL;
-    osal_s32 channel;
-
-    if ((wiphy == NULL) || (net_device == NULL)) {
-        oam_warning_log0(0, OAM_SF_CHAN, "{wal_update_bss_for_csa::null pointer.}");
-        return;
-    }
-
-    hmac_vap = (hmac_vap_stru *)net_device->ml_priv;
-    if (hmac_vap == NULL) {
-        oam_error_log0(0, OAM_SF_CHAN, "{wal_update_bss_for_csa::can't get mac vap from netdevice priv data!}");
-        return;
-    }
-
-    if (hmac_vap->mib_info == NULL) {
-        oam_warning_log0(0, OAM_SF_CHAN, "{wal_update_bss_for_csa::null pointer.}");
-        return;
-    }
-
-    /* 删除kernel中原来信道的BSS */
-    cfg80211_bss = oal_cfg80211_get_bss_etc(wiphy, NULL, hmac_vap->bssid, mac_mib_get_desired_ssid(hmac_vap),
-                                            strlen(mac_mib_get_desired_ssid(hmac_vap)));
-    if (cfg80211_bss != NULL) {
-        channel = (osal_s32)oal_ieee80211_frequency_to_channel((osal_s32)(cfg80211_bss->channel->center_freq));
-
-        oam_warning_log1(0, OAM_SF_CHAN,
-                         "{wal_update_bss_for_csa::csa unlink kernel bss, channel[%d]}", (osal_u8)channel);
-
-        oal_cfg80211_unlink_bss(wiphy, cfg80211_bss);
-    }
-
-    return;
-}
+#endif
 
 /* HMAC上报channel switch处理 */
 osal_s32 wal_report_channel_switch(hmac_vap_stru *hmac_vap, frw_msg *msg)
@@ -957,8 +919,6 @@ osal_s32 wal_report_channel_switch(hmac_vap_stru *hmac_vap, frw_msg *msg)
     oam_warning_log4(hmac_vap->vap_id, OAM_SF_CHAN,
                      "{wal_report_channel_switch::center_freq=%d, width=%d, center_freq1=%d, center_freq2=%d}",
                      chandef.chan->center_freq, chandef.width, chandef.center_freq1, chandef.center_freq2);
-
-    wal_update_bss_for_csa(wiphy, net_device);
 
     return OAL_SUCC;
 }

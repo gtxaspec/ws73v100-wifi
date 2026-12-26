@@ -496,21 +496,6 @@ osal_u32 mac_res_free_dev_etc(osal_u32 dev_idx)
 }
 
 /*****************************************************************************
- 功能描述 : 获取对应MAC CHIP索引的内存
-*****************************************************************************/
-mac_chip_stru *mac_res_get_mac_chip(osal_u32 chip_idx)
-{
-    mac_board_stru *mac_board = OSAL_NULL;
-    if (OAL_UNLIKELY(chip_idx >= WLAN_CHIP_MAX_NUM_PER_BOARD)) {
-        oam_error_log1(0, OAM_SF_ANY, "{mac_res_get_mac_chip::invalid chip_idx[%d].}", chip_idx);
-
-        return OAL_PTR_NULL;
-    }
-    mac_board = mac_get_pst_mac_board();
-    return &(mac_board->chip[chip_idx]);
-}
-
-/*****************************************************************************
  功能描述 : 读取最大关联用户数
 *****************************************************************************/
 osal_u16 mac_chip_get_max_asoc_user(osal_u8 chip_id)
@@ -585,21 +570,6 @@ osal_u32 hmac_res_free_mac_dev_etc(osal_u32 dev_idx)
 }
 
 /*****************************************************************************
- 函 数 名  : hmac_res_get_mac_chip
- 功能描述  : 获取对应HMAC CHIP索引的内存
- 输入参数  : 对应HMAC CHIP内存索引
- 输出参数  : 无
- 返 回 值  : 对应内存地址
- 修改历史      :
-  1.日    期   : 2016年5月30日
-    修改内容   : 新生成函数
-*****************************************************************************/
-mac_chip_stru *hmac_res_get_mac_chip(osal_u32 chip_idx)
-{
-    return mac_res_get_mac_chip(chip_idx);
-}
-
-/*****************************************************************************
  函 数 名  : hmac_res_init_etc
  功能描述  : 初始化HMAC资源池内容
  输入参数  : 无
@@ -642,8 +612,6 @@ osal_u32 hmac_res_init_etc(osal_void)
 osal_u32 hmac_res_exit_etc(mac_board_stru *hmac_board)
 {
     osal_u8           chip;
-    osal_u8           device_max;
-    osal_u8           device;
     osal_u16          chip_max_num;
     mac_chip_stru       *pst_chip;
     osal_u32 ret;
@@ -654,15 +622,10 @@ osal_u32 hmac_res_exit_etc(mac_board_stru *hmac_board)
     for (chip = 0; chip < chip_max_num; chip++) {
         pst_chip = &hmac_board->chip[chip];
 
-        /* OAL接口获取支持device个数 */
-        device_max = oal_chip_get_device_num_etc(pst_chip->chip_ver);
-
-        for (device = 0; device < device_max; device++) {
-            /* 释放hmac res资源 */
-            ret = hmac_res_free_mac_dev_etc(pst_chip->device_id[device]);
-            if (ret != OAL_SUCC) {
-                oam_error_log1(0, OAM_SF_ANY, "{hmac_res_exit_etc::hmac_res_free_mac_dev_etc ret[%d].}", ret);
-            }
+        /* 释放hmac res资源 */
+        ret = hmac_res_free_mac_dev_etc(pst_chip->device_id[0]);
+        if (ret != OAL_SUCC) {
+            oam_error_log1(0, OAM_SF_ANY, "{hmac_res_exit_etc::hmac_res_free_mac_dev_etc ret[%d].}", ret);
         }
     }
     return OAL_SUCC;
@@ -759,9 +722,12 @@ WIFI_HMAC_TCM_TEXT WIFI_TCM_TEXT void *_mac_res_get_hmac_user(osal_u16 idx)
     return (void *)(mac_res->user_res.past_user_info[idx]);
 }
 
-osal_u32 mac_get_hal_vap_id(osal_u8 p2p_mode, osal_u8 vap_mode, osal_u8 *hal_vap_id)
+osal_u32 mac_get_hal_vap_id(osal_u8 p2p_mode, osal_u8 vap_mode, osal_u8 used_hal_vap_id, osal_u8 *hal_vap_id)
 {
-    if (is_p2p_mode(p2p_mode)) {
+    // 已经存在softap，添加sta;或者已经存在sta，添加softap；则sta/ap按资源情况分配
+    if (used_hal_vap_id != HAL_MAX_VAP_NUM) {
+        *hal_vap_id = (used_hal_vap_id == HAL_VAP_VAP2) ? HAL_VAP_VAP0 : HAL_VAP_VAP2;
+    } else if (is_p2p_mode(p2p_mode)) {
         *hal_vap_id = HAL_VAP_VAP1;       /* P2P 固定使用ID1 */
     } else if (vap_mode == WLAN_VAP_MODE_BSS_STA) {
         *hal_vap_id = HAL_VAP_VAP0;      /* WLAN0 STA:固定使用ID0 */

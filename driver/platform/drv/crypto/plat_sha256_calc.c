@@ -40,7 +40,7 @@ static struct sdesc *init_sdesc(struct crypto_shash *alg)
     size_t size;
 
     size = sizeof(struct shash_desc) + crypto_shash_descsize(alg);
-    sdesc = kmalloc(size, GFP_KERNEL);
+    sdesc = osal_kmalloc(size, OSAL_GFP_KERNEL);
     if (!sdesc)
         return ERR_PTR(-ENOMEM);
     sdesc->shash.tfm = alg;
@@ -59,7 +59,7 @@ static osal_s32 calc_hash(struct crypto_shash *alg, const osal_u8 *data, osal_u3
     }
 
     ret = crypto_shash_digest(&sdesc->shash, data, datalen, digest);
-    kfree(sdesc);
+    osal_kfree(sdesc);
     return ret;
 }
 

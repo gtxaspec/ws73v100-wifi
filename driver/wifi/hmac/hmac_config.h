@@ -168,6 +168,9 @@ osal_s32 hmac_config_wifi_sniffer_switch(hmac_vap_stru *hmac_vap, frw_msg *msg);
 
 #ifdef _PRE_WLAN_DFT_STAT
 osal_s32  hmac_config_query_ani(hmac_vap_stru *hmac_vap, frw_msg *msg);
+osal_s32 hmac_config_dump_phy(hmac_vap_stru *hmac_vap, frw_msg *msg);
+osal_s32 hmac_config_dump_mac(hmac_vap_stru *hmac_vap, frw_msg *msg);
+osal_s32 hmac_config_dump_stats(hmac_vap_stru *hmac_vap, frw_msg *msg);
 #endif
 
 osal_s32 hmac_config_ch_status_sync_ext(hmac_vap_stru *hmac_vap, mac_ap_ch_info_stru *ch_info, osal_u16 info_len);
@@ -204,9 +207,6 @@ osal_s32 hmac_device_sync(hmac_device_stru *hmac_device);
 osal_s32 hmac_m2s_switch_protect_comp_event_status(hmac_vap_stru *hmac_vap,
     hmac_m2s_complete_syn_stru *m2s_comp_param);
 #endif
-osal_s32 hmac_config_dump_phy(hmac_vap_stru *hmac_vap, frw_msg *msg);
-osal_s32 hmac_config_dump_mac(hmac_vap_stru *hmac_vap, frw_msg *msg);
-osal_s32 hmac_config_dump_stats(hmac_vap_stru *hmac_vap, frw_msg *msg);
 #ifdef _PRE_WIFI_DEBUG
 osal_s32 hmac_config_set_tx_data_type_debug(hmac_vap_stru *hmac_vap, frw_msg *msg);
 osal_u8 hal_tx_data_type_debug_on(osal_void);
@@ -219,7 +219,12 @@ osal_void wifi_set_init_start_time(osal_void);
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
 osal_u8 hmac_is_mgmt_report_enable(osal_void);
 #endif
-
+osal_void hmac_cfg_ccpriv_init(osal_void);
+osal_void hmac_cfg_ccpriv_exit(osal_void);
+osal_u8 hmac_config_sta_start_network_cfg_is_on(osal_void);
+#ifdef _PRE_WLAN_FEATURE_11AX
+osal_s32 hmac_config_get_he_cap(hmac_vap_stru *hmac_vap, frw_msg *msg);
+#endif
 #ifdef __cplusplus
 #if __cplusplus
 }

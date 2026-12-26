@@ -12,6 +12,7 @@
 #include "frw_msg_rom.h"
 #include "osal_types.h"
 #include "osal_adapt.h"
+#include "oal_util.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -27,12 +28,34 @@ extern "C" {
 #define FRW_TXDATA_TASK_PRIORITY 4
 #else
 #if defined(_PRE_WLAN_FEATURE_WS73) && defined(WSCFG_BUS_SDIO)
+#if defined(_PRE_SUPPORT_SCHED_KWORKER)
+#define FRW_THREAD_TASK_PRIORITY 50
+#define FRW_TXDATA_TASK_PRIORITY 5
+#elif defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 9, 0))
+#define FRW_THREAD_TASK_PRIORITY 50
+#define FRW_TXDATA_TASK_PRIORITY 50
+#else
 #define FRW_THREAD_TASK_PRIORITY 10    /* 该优先级不能比内核的sdio_rx(内核默认FIFO 50)优先级高 */
 #define FRW_TXDATA_TASK_PRIORITY 9     /* 数据帧线程优先级比消息线程低 */
+#endif // end of (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 9, 0))
 #else
 #define FRW_THREAD_TASK_PRIORITY 99    /* 83和86的frw任务优先级待测试后进一步优化 */
 #define FRW_TXDATA_TASK_PRIORITY 98    /* 数据帧线程优先级比消息线程低 */
 #endif
+#endif
+
+typedef enum {
+    FRW_SCHEDULE_FIFO = 0,
+    FRW_SCHEDULE_RR,
+    FRW_SCHEDULE_OTHER,
+    FRW_SCHEDULE_BUTT
+} frw_task_schedule_method_enum;
+
+#define FRW_MSG_TASK_SCHEDULE_METHOD FRW_SCHEDULE_FIFO
+#if defined(_PRE_WLAN_FEATURE_WS73) && defined(WSCFG_BUS_SDIO) && defined(_PRE_SUPPORT_SCHED_KWORKER)
+#define FRW_TXDATA_TASK_SCHEDULE_METHOD FRW_SCHEDULE_OTHER
+#else
+#define FRW_TXDATA_TASK_SCHEDULE_METHOD FRW_SCHEDULE_FIFO
 #endif
 
 #define FRW_MSG_TASK_STACK_SIZE 0x1400

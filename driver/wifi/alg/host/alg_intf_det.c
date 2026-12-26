@@ -30,8 +30,8 @@
 #ifdef _PRE_WLAN_FEATURE_EDCA_OPT
 #include "alg_edca_opt.h"
 #include "hmac_dfr.h"
-#include "alg_gla.h"
 #endif
+#include "alg_gla.h"
 #ifdef _PRE_WLAN_FEATURE_BTCOEX
 #include "msg_btcoex_rom.h"
 #endif
@@ -159,6 +159,10 @@ OSAL_STATIC osal_u32 alg_intf_det_state_pk_event(osal_void *ctx, osal_u16 event,
 #endif
 OSAL_STATIC osal_u32 alg_intf_det_start_det_msg(const mac_scan_req_stru *scan_req_params);
 OSAL_STATIC osal_u32 alg_intf_det_timer_handler(osal_void *void_code);
+#ifdef _PRE_WLAN_INFO_REPORT
+OSAL_STATIC osal_void alg_intf_det_get_intf_info(hal_alg_intf_det_mode_enum_uint8 *adjch_intf_type,
+    oal_bool_enum_uint8 *coch_intf_type, osal_s8 *intf_det_avg_rssi_20);
+#endif
 #ifdef _PRE_WLAN_SUPPORT_CCPRIV_CMD
 OSAL_STATIC osal_u32 alg_intf_det_config_param(hmac_vap_stru *hmac_vap, frw_msg *msg);
 #endif
@@ -775,6 +779,9 @@ osal_s32 alg_intf_det_init(osal_void)
 
     hmac_alg_register_scan_param_notify(alg_intf_det_start_det_msg);
     hmac_alg_register_scan_ch_complete_notify(alg_intf_det_scan_chn_cb);
+#ifdef _PRE_WLAN_INFO_REPORT
+    hmac_alg_register_get_intf_info_notify(alg_intf_det_get_intf_info);
+#endif
 #ifdef _PRE_WLAN_SUPPORT_CCPRIV_CMD
     hmac_alg_register_para_cfg_notify_func(ALG_PARAM_CFG_INTF_DET, alg_intf_det_config_param);
 #endif
@@ -822,6 +829,9 @@ osal_void alg_intf_det_exit(osal_void)
     /* 注销并释放device级别下的结构体 */
     hmac_alg_unregister_device_priv_stru(hal_device, HAL_ALG_DEVICE_STRU_ID_INTF_DET);
     hmac_alg_unregister_scan_ch_complete_notify();
+#ifdef _PRE_WLAN_INFO_REPORT
+    hmac_alg_unregister_get_intf_info_notify();
+#endif
 #ifdef _PRE_WLAN_SUPPORT_CCPRIV_CMD
     hmac_alg_unregister_para_cfg_notify_func(ALG_PARAM_CFG_INTF_DET);
 #endif
@@ -1643,7 +1653,7 @@ OSAL_STATIC osal_void alg_intf_det_stat_get_duty_cyc_ratio(alg_intf_det_stru *in
     const hal_btcoex_statistics_stru *btcoex_statistics = hal_btcoex_statistics();
 
     /* 1000000:倍数 */
-    abort_time_us_end = btcoex_statistics->_zyvwRO4SwzRlvoO_ * 1000000 + btcoex_statistics->_Gji_LwFd_GLBihwdC_;
+    abort_time_us_end = btcoex_statistics->xzyvwRO4SwzRlvoO_ * 1000000 + btcoex_statistics->xGji_LwFd_GLBihwdC_;
     intf_det->adjch_intf_stat.abort_time_us = (abort_time_us_end >= intf_det->adjch_intf_stat.abort_time_us) ?
                                               (abort_time_us_end - intf_det->adjch_intf_stat.abort_time_us) :
                                               0;
@@ -1676,7 +1686,7 @@ OSAL_STATIC osal_void alg_intf_det_stat_get_duty_cyc_ratio(alg_intf_det_stru *in
             intf_det->adjch_intf_stat.duty_cyc_ratio_40, intf_det->adjch_intf_stat.duty_cyc_ratio_sec20);
 #ifdef _PRE_WLAN_FEATURE_BTCOEX
         wifi_printf("alg_intf_det_stat_get_duty_cyc_ratio: abort_duration_us = %d, abort_duration = %d, \
-            abort_time = %d\n", btcoex_statistics->_Gji_LwFd_GLBihwdC_, btcoex_statistics->_zyvwRO4SwzRlvoO_,
+            abort_time = %d\n", btcoex_statistics->xGji_LwFd_GLBihwdC_, btcoex_statistics->xzyvwRO4SwzRlvoO_,
             intf_det->adjch_intf_stat.abort_time_us);
 #endif
 #endif
@@ -1928,7 +1938,7 @@ osal_void alg_intf_det_adjch_stat_handler(hal_to_dmac_device_stru *hal_device, a
 #ifdef _PRE_WLAN_FEATURE_BTCOEX
     intf_det->adjch_intf_stat.abort_time_us =
         /* 1000000:倍数 */
-        btcoex_statistics->_zyvwRO4SwzRlvoO_ * 1000000 + btcoex_statistics->_Gji_LwFd_GLBihwdC_;
+        btcoex_statistics->xzyvwRO4SwzRlvoO_ * 1000000 + btcoex_statistics->xGji_LwFd_GLBihwdC_;
 #endif
 }
 
@@ -2221,6 +2231,29 @@ hal_alg_intf_det_mode_enum_uint8 alg_intf_det_get_curr_adjch_intf_type(hal_to_dm
     }
     return intf_det->adjch_intf_info.intf_type;
 }
+
+#ifdef _PRE_WLAN_INFO_REPORT
+/******************************************************************************
+ 功能描述  : 获取干扰信息
+******************************************************************************/
+OSAL_STATIC osal_void alg_intf_det_get_intf_info(hal_alg_intf_det_mode_enum_uint8 *adjch_intf_type,
+    oal_bool_enum_uint8 *coch_intf_type, osal_s8 *intf_det_avg_rssi_20)
+{
+    osal_u32 ret;
+    alg_intf_det_stru *intf_det = OSAL_NULL;
+    hal_to_dmac_device_stru *hal_device = OSAL_NULL;
+
+    hal_device = hal_chip_get_hal_device();
+    ret = hmac_alg_get_device_priv_stru(hal_device, HAL_ALG_DEVICE_STRU_ID_INTF_DET, (osal_void **)&intf_det);
+    if (osal_unlikely(ret != OAL_SUCC)) {
+        oam_error_log0(0, OAM_SF_ANTI_INTF, "{alg_intf_det_get_intf_info: get intf det struct fail!}");
+        return;
+    }
+    *adjch_intf_type = intf_det->adjch_intf_info.intf_type;
+    *coch_intf_type = intf_det->coch_intf_info.coch_intf_state_sta;
+    *intf_det_avg_rssi_20 = intf_det->adjch_intf_stat.intf_det_avg_rssi_20;
+}
+#endif
 #endif
 
 #ifdef __cplusplus

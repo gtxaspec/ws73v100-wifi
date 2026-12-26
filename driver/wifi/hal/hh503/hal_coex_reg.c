@@ -52,8 +52,8 @@ hal_btcoex_statistics_stru *hal_btcoex_statistics(osal_void)
 {
     abort_duration_union abort_time;
     abort_time.u32 = hal_gp_get_btcoex_abort_time();
-    g_btcoex_statistics._zyvwRO4SwzRlvoO_ = abort_time.abort_time._zyvwRO4SwzRlvoO_;
-    g_btcoex_statistics._Gji_LwFd_GLBihwdC_ = abort_time.abort_time._Gji_LwFd_GLBihwdC_;
+    g_btcoex_statistics.xzyvwRO4SwzRlvoO_ = abort_time.abort_time.xzyvwRO4SwzRlvoO_;
+    g_btcoex_statistics.xGji_LwFd_GLBihwdC_ = abort_time.abort_time.xGji_LwFd_GLBihwdC_;
     return &g_btcoex_statistics;
 }
 
@@ -104,45 +104,45 @@ osal_u32 hal_btcoex_init(const hal_to_dmac_device_stru *hal_device)
     /******************** coex_ctrl1配置 *****************/
     coex_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x70);
     /* 共存RF稳定时间寄存器配置，目前配置为120us，后续RF给出后改为精确值 */
-    coex_ctrl1.bits._Ct2OCvm8OwtOsRzyxmORlIm_ = 0x78;
+    coex_ctrl1.bits.xCt2OCvm8OwtOsRzyxmORlIm_ = 0x78;
     /* 配置mac不发preempt帧 */
-    coex_ctrl1.bits._Ct2OCvm8Ow8OR8OzyvwROGwmmIGROmo_ = 0;
-    coex_ctrl1.bits._6Ngw6iWPwLPwGji_Lwu_WWSuLwLtuW_ = 0;
+    coex_ctrl1.bits.xCt2OCvm8Ow8OR8OzyvwROGwmmIGROmo_ = 0;
+    coex_ctrl1.bits.x6Ngw6iWPwLPwGji_Lwu_WWSuLwLtuW_ = 0;
 
     /* 默认接收时不允许输出priority信号 */
-    coex_ctrl1.bits._6Ngw6iWPwQTw_Pwu_Bi_BLtwFBC_ = 1;
+    coex_ctrl1.bits.x6Ngw6iWPwQTw_Pwu_Bi_BLtwFBC_ = 1;
     /* 高优先级配置 */
-    coex_ctrl1.bits._6Ngw6iWPwQTwLPw_WCuwjGwu_BwSiFW_ = 1;    // 配置ba发送优先级
+    coex_ctrl1.bits.x6Ngw6iWPwQTwLPw_WCuwjGwu_BwSiFW_ = 1;    // 配置ba发送优先级
     /* 普通优先级配置 */
-    coex_ctrl1.bits._6Ngw6iWPwQTw_Pw_WCuwjGwu_BwSiFW_ = 0;    // 配置ba接收优先级
-    coex_ctrl1.bits._6Ngw6iWPwQTw_Pw_WCuwiLQW_wu_BwSiFW_ = 0; // 配置ack接收优先级
-    coex_ctrl1.bits._Ct2OCvm8OAqOw8OwmsGOCRsOGwlOIv4m_ = 0;   // 配置cts接收优先级
-    coex_ctrl1.bits._Ct2OCvm8OAqOR8OwmsGOCRsOGwlOIv4m_ = 0;   // 配置cts发送优先级
-    coex_ctrl1.bits._6Ngw6iWPwQTwLPw_WCuwiLQW_wu_BwSiFW_ = 0; // 配置ack发送优先级
+    coex_ctrl1.bits.x6Ngw6iWPwQTw_Pw_WCuwjGwu_BwSiFW_ = 0;    // 配置ba接收优先级
+    coex_ctrl1.bits.x6Ngw6iWPwQTw_Pw_WCuwiLQW_wu_BwSiFW_ = 0; // 配置ack接收优先级
+    coex_ctrl1.bits.xCt2OCvm8OAqOw8OwmsGOCRsOGwlOIv4m_ = 0;   // 配置cts接收优先级
+    coex_ctrl1.bits.xCt2OCvm8OAqOR8OwmsGOCRsOGwlOIv4m_ = 0;   // 配置cts发送优先级
+    coex_ctrl1.bits.x6Ngw6iWPwQTwLPw_WCuwiLQW_wu_BwSiFW_ = 0; // 配置ack发送优先级
     /* 配置硬件软件均可配置高优先级priority */
-    coex_ctrl1.bits._6Ngw6iWPwu_Bi_BLtwSiFW_ = 0x2;
+    coex_ctrl1.bits.x6Ngw6iWPwu_Bi_BLtwSiFW_ = 0x2;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x70, coex_ctrl1.u32);
 
     /******************** coex_ctrl2配置 *****************/
     coex_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x74);
     /* 每一帧允许的最多abort次数配置为10 */
-    coex_ctrl2.bits._6Ngw6iWPwSGPw6hL_ = BT_ABORT_RETRY_TIMES_MAX;
+    coex_ctrl2.bits.x6Ngw6iWPwSGPw6hL_ = BT_ABORT_RETRY_TIMES_MAX;
     /* 关闭mac逻辑的post preempt功能 */
-    coex_ctrl2.bits._Ct2OCvm8OR8OzyvwROGvsROGwmmIRO4ls_ = 0;
+    coex_ctrl2.bits.xCt2OCvm8OR8OzyvwROGvsROGwmmIRO4ls_ = 0;
     /* 关闭mac逻辑的preempt功能 */
-    coex_ctrl2.bits._6Ngw6iWPwLPwu_WWSuLwGihwWh_ = 0;
+    coex_ctrl2.bits.x6Ngw6iWPwLPwu_WWSuLwGihwWh_ = 0;
     /* 天线被切走时，有beacon发送，关闭tx使能 */
-    coex_ctrl2.bits._Ct2OCvm8OR8OyCoOwm6Omo_ = 0;
+    coex_ctrl2.bits.xCt2OCvm8OR8OyCoOwm6Omo_ = 0;
     /* 天线被切走时，高优先级或广播帧队列有帧发送，输出tx使能 */
-    coex_ctrl2.bits._6Ngw6iWPwLPwQBu_BwRw_WRwWh_ = 1;
+    coex_ctrl2.bits.x6Ngw6iWPwLPwQBu_BwRw_WRwWh_ = 1;
     /* 天线被切走时，普通发送队列有帧发送，输出tx使能 */
-    coex_ctrl2.bits._Ct2OCvm8OR8OovwIO6Owm6Omo_ = 1;
+    coex_ctrl2.bits.xCt2OCvm8OR8OovwIO6Owm6Omo_ = 1;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x74, coex_ctrl2.u32);
     /* 屏蔽abort_done中断 */
     hal_mask_interrupt(HAL_BTCOEX_ABORT_DONE_IRQ_MASK);
     /******************** coex使能 *****************/
     pa_control1.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-    pa_control1.bits._Ct2OCvm8OzyvwROmo_ = 1;
+    pa_control1.bits.xCt2OCvm8OzyvwROmo_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_control1.u32);
 
     hal_coex_notify_irq_en((osal_u8)(HAL_COEX_SW_IRQ_BT));
@@ -277,10 +277,10 @@ osal_void hal_set_btcoex_hw_priority_en(oal_bool_enum_uint8 hw_prio_en)
 
     coex_period.u32 = hal_reg_read(HH503_MAC_VLD_BANK_BASE_0x64);
     if (hw_prio_en) {
-        coex_period.bits._Ct2OCvm8OGwlvwlRQOGmwlv4_ = 0;
+        coex_period.bits.xCt2OCvm8OGwlvwlRQOGmwlv4_ = 0;
     } else {
         /* 持续拉高WIFI优先级 */
-        coex_period.bits._Ct2OCvm8OGwlvwlRQOGmwlv4_ = 0xFFFF;
+        coex_period.bits.xCt2OCvm8OGwlvwlRQOGmwlv4_ = 0xFFFF;
     }
 
     hal_reg_write(HH503_MAC_VLD_BANK_BASE_0x64, coex_period.u32);
@@ -353,7 +353,7 @@ osal_void hal_set_btcoex_tx_abort_preempt_type(hal_coex_hw_preempt_mode_enum_uin
 
     coex_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x70);
     if (preempt_type <= HAL_BTCOEX_HW_POWSAVE_QOSNULL) {
-        coex_ctrl1.bits._6Ngw6iWPwLPwGji_Lwu_WWSuLwLtuW_ = preempt_type;
+        coex_ctrl1.bits.x6Ngw6iWPwLPwGji_Lwu_WWSuLwLtuW_ = preempt_type;
         hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x70, coex_ctrl1.u32);
     }
 }
@@ -460,9 +460,9 @@ osal_void hal_btcoex_get_abort_cnt(hal_to_dmac_chip_stru *hal_chip,
     coex_1.u32 = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0xC4);
     coex_2.u32 = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0xC8);
 
-    *abort_done = coex_1.bits._wGROCvm8OzyvwRO4vomOCoR_;
-    *abort_start = coex_1.bits._wGROCvm8OzyvwROsRzwROCoR_;
-    *abort_end = coex_2.bits._wGROCvm8OzyvwROmo4OCoR_;
+    *abort_done = coex_1.bits.xwGROCvm8OzyvwRO4vomOCoR_;
+    *abort_start = coex_1.bits.xwGROCvm8OzyvwROsRzwROCoR_;
+    *abort_end = coex_2.bits.xwGROCvm8OzyvwROmo4OCoR_;
 }
 
 /*****************************************************************************
@@ -472,7 +472,7 @@ osal_u32 hal_btcoex_update_ap_beacon_count(osal_void)
 {
     u_rpt_tx_bcn_count counts;
     counts.u32 = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0x30);
-    return counts.bits._R8OymzCvoOCvSoR_;
+    return counts.bits.xR8OymzCvoOCvSoR_;
 }
 #if defined (_PRE_WLAN_FEATURE_BTCOEX) && defined (_PRE_BSLE_GATEWAY)
 osal_void hal_bsle_set_priority(osal_void)

@@ -33,19 +33,17 @@ typedef enum {
 
 td_u8 zdiag_log_mode_get(void);
 void zdiag_log_mode_set(td_u8 dlog_mode);
+td_void zdiag_log_restore_for_dfr(td_void);
 
 diag_hso_conn_stat diag_hso_conn_state_get(td_void);
 td_void diag_hso_conn_state_set(diag_hso_conn_stat state);
-
-#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 td_void diag_hcc_conn_state_set(td_bool state);
-#endif
+
 td_u32 diag_adapt_get_msg_time(td_void);
 ext_errno diag_hcc_sync_cmd_to_dev(td_u16 cmd_id, td_pvoid cmd_param, td_u16 cmd_param_size, diag_option *option);
 td_void *diag_adapt_malloc(unsigned size);
 td_void diag_adapt_free(td_void *p);
-#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-ext_errno diag_sync_cfg_cmd_to_dev(td_void);
-#endif
+ext_errno diag_sync_cfg_cmd_to_dev(td_u32 level);
+ext_errno diag_sync_con_cmd_to_dev(td_bool connect);
 
 #endif

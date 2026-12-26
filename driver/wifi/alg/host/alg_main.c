@@ -12,6 +12,7 @@
 #include "alg_txbf.h"
 #include "alg_edca_opt.h"
 #include "alg_temp_protect.h"
+#include "alg_temp_protect_basic.h"
 #include "alg_probe_common.h"
 #include "dmac_ext_if_hcm.h"
 #ifdef _PRE_WLAN_FEATURE_CCA_OPT
@@ -20,9 +21,7 @@
 #ifdef _PRE_WLAN_FEATURE_INTF_DET
 #include "alg_intf_det.h"
 #endif
-#ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
 #include "alg_anti_interference.h"
-#endif
 #ifdef _PRE_WLAN_FEATURE_RTS
 #include "alg_rts.h"
 #endif
@@ -47,6 +46,27 @@ extern "C" {
 #undef THIS_MOD_ID
 #define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
+#ifndef _PRE_WLAN_FEATURE_ANTI_INTERF
+osal_s32 alg_anti_intf_init_basic(osal_void)
+{
+    /* 设置弱干扰免疫默认门限值 */
+    hal_set_nav_max_duration(ALG_ANTI_INF_MAX_DUR_VAL, ALG_ANTI_INF_OBSS_MAX_DUR_VAL);
+    hal_set_agc_unlock_min_th(ALG_ANTI_INF_UNLOCK_TX_TH_DEFAULT_VAL, ALG_ANTI_INF_UNLOCK_RX_TH_DEFAULT_VAL);
+    hal_set_weak_intf_rssi_th(ALG_ANTI_INF_RSSI_TH_DEFAULT_VAL);
+    return OAL_SUCC;
+}
+#endif
+
+#ifndef _PRE_WLAN_FEATURE_CCA_OPT
+osal_s32 alg_cca_opt_init_basic(osal_void)
+{
+    /* 设置CCA默认门限值 */
+    hal_set_ed_high_th(HAL_CCA_OPT_ED_HIGH_20TH_DEF, HAL_CCA_OPT_ED_HIGH_40TH_DEF, OSAL_TRUE);
+    hal_set_cca_prot_th(HAL_CCA_OPT_ED_LOW_TH_DSSS_DEF, HAL_CCA_OPT_ED_LOW_TH_OFDM_DEF);
+    return OAL_SUCC;
+}
+#endif
+
 /******************************************************************************
   2 全局变量定义
 ******************************************************************************/
@@ -56,16 +76,6 @@ OAL_STATIC osal_u32 g_alg_mem_stat[ALG_MEM_BUTT] = {0};
 /******************************************************************************
   3 函数实现
 ******************************************************************************/
-__attribute__((weak)) osal_s32 alg_hmac_txbf_init(osal_void);
-__attribute__((weak)) osal_void alg_hmac_txbf_exit(osal_void);
-__attribute__((weak)) osal_void alg_temp_protect_init(osal_void);
-__attribute__((weak)) osal_void alg_temp_protect_exit(osal_void);
-__attribute__((weak)) osal_s32 alg_anti_intf_init(osal_void);
-__attribute__((weak)) osal_void alg_anti_intf_exit(osal_void);
-__attribute__((weak)) osal_s32 alg_edca_opt_init(osal_void);
-__attribute__((weak)) osal_void alg_edca_opt_exit(osal_void);
-__attribute__((weak)) osal_s32 alg_cca_opt_init(osal_void);
-__attribute__((weak)) osal_void alg_cca_opt_exit(osal_void);
 alg_internal_hook_stru* hmac_alg_get_notify_if(osal_void)
 {
     return &g_alg_internal_hook;
@@ -161,6 +171,32 @@ WIFI_TCM_TEXT osal_s32 hmac_alg_sync_distance_info(hmac_vap_stru *hmac_vap, frw_
     return (osal_s32)ret;
 }
 
+osal_void alg_hmac_main_init_part2(osal_void)
+{
+#ifdef _PRE_WLAN_FEATURE_TRAFFIC_CTL
+    alg_hmac_traffic_ctl_init();
+#endif
+#ifdef _PRE_WLAN_FEATURE_RTS
+    alg_host_rts_init();
+#endif
+#ifdef _PRE_WLAN_FEATURE_TPC
+    alg_tpc_hmac_init();
+#endif
+#ifdef _PRE_WLAN_FEATURE_DBAC
+    alg_dbac_hmac_init();
+#endif
+#ifdef _PRE_WLAN_FEATURE_AUTOAGGR
+    alg_aggr_hmac_init();
+#endif
+    alg_tx_tb_hmac_init();
+#ifdef _PRE_WLAN_FEATURE_GLA
+    alg_hmac_gla_init();
+#endif
+    hmac_alg_register_distance_notify_func(ALG_DISTANCE_NOTIFY_DMAC_MODULE, hmac_alg_distance_notify_hook);
+
+    frw_msg_hook_register(WLAN_MSG_D2H_C_ALG_DISTANCE_SYN, hmac_alg_sync_distance_info);
+}
+
 /******************************************************************************
  功能描述  : ALG模块初始化总入口，包含ALG模块内部所有特性的初始化。
 ******************************************************************************/
@@ -185,33 +221,18 @@ osal_void alg_hmac_main_init(osal_void)
 #endif
 #ifdef _PRE_WLAN_FEATURE_CCA_OPT
     alg_cca_opt_init();
+#else
+    alg_cca_opt_init_basic();
 #endif
 #ifdef _PRE_WLAN_FEATURE_INTF_DET
     alg_intf_det_init();
 #endif
 #ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
     alg_anti_intf_init();
+#else
+    alg_anti_intf_init_basic();
 #endif
-#ifdef _PRE_WLAN_FEATURE_TRAFFIC_CTL
-    alg_hmac_traffic_ctl_init();
-#endif
-#ifdef _PRE_WLAN_FEATURE_RTS
-    alg_host_rts_init();
-#endif
-#ifdef _PRE_WLAN_FEATURE_TPC
-    alg_tpc_hmac_init();
-#endif
-#ifdef _PRE_WLAN_FEATURE_DBAC
-    alg_dbac_hmac_init();
-#endif
-#ifdef _PRE_WLAN_FEATURE_AUTOAGGR
-    alg_aggr_hmac_init();
-#endif
-    alg_tx_tb_hmac_init();
-    alg_hmac_gla_init();
-    hmac_alg_register_distance_notify_func(ALG_DISTANCE_NOTIFY_DMAC_MODULE, hmac_alg_distance_notify_hook);
-
-    frw_msg_hook_register(WLAN_MSG_D2H_C_ALG_DISTANCE_SYN, hmac_alg_sync_distance_info);
+    alg_hmac_main_init_part2();
 }
 osal_void alg_hmac_sync_param(osal_void)
 {
@@ -273,7 +294,9 @@ osal_void alg_hmac_main_exit(osal_void)
 #endif
     alg_tx_tb_hmac_exit();
     alg_probe_common_exit();
+#ifdef _PRE_WLAN_FEATURE_GLA
     alg_hmac_gla_exit();
+#endif
     /* 去注册算法配置事件处理钩子 */
     hmac_alg_unregister_distance_notify_func(ALG_DISTANCE_NOTIFY_DMAC_MODULE);
     frw_msg_hook_unregister(WLAN_MSG_D2H_C_ALG_DISTANCE_SYN);
@@ -320,52 +343,6 @@ osal_void *alg_mem_alloc(alg_mem_enum_uint8 alg_id, osal_u16 len)
     return buf;
 }
 
-__attribute__((weak)) osal_s32 alg_hmac_txbf_init(osal_void)
-{
-    return OAL_SUCC;
-}
-
-__attribute__((weak)) osal_void alg_hmac_txbf_exit(osal_void)
-{
-    return;
-}
-
-__attribute__((weak)) osal_s32 alg_anti_intf_init(osal_void)
-{
-    /* 设置弱干扰免疫默认门限值 */
-    hal_set_nav_max_duration(ALG_ANTI_INF_MAX_DUR_VAL, ALG_ANTI_INF_OBSS_MAX_DUR_VAL);
-    hal_set_agc_unlock_min_th(ALG_ANTI_INF_UNLOCK_TX_TH_DEFAULT_VAL, ALG_ANTI_INF_UNLOCK_RX_TH_DEFAULT_VAL);
-    hal_set_weak_intf_rssi_th(ALG_ANTI_INF_RSSI_TH_DEFAULT_VAL);
-    return OAL_SUCC;
-}
-
-__attribute__((weak)) osal_void alg_anti_intf_exit(osal_void)
-{
-    return;
-}
-
-__attribute__((weak)) osal_s32 alg_edca_opt_init(osal_void)
-{
-    return OAL_SUCC;
-}
-
-__attribute__((weak)) osal_void alg_edca_opt_exit(osal_void)
-{
-    return;
-}
-
-__attribute__((weak)) osal_s32 alg_cca_opt_init(osal_void)
-{
-    /* 设置CCA默认门限值 */
-    hal_set_ed_high_th(HAL_CCA_OPT_ED_HIGH_20TH_DEF, HAL_CCA_OPT_ED_HIGH_40TH_DEF, OSAL_TRUE);
-    hal_set_cca_prot_th(HAL_CCA_OPT_ED_LOW_TH_DSSS_DEF, HAL_CCA_OPT_ED_LOW_TH_OFDM_DEF);
-    return OAL_SUCC;
-}
-
-__attribute__((weak)) osal_void alg_cca_opt_exit(osal_void)
-{
-    return;
-}
 #ifdef __cplusplus
 #if __cplusplus
 }

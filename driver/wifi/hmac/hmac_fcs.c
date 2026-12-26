@@ -34,7 +34,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_HOST_HMAC_FCS_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 /* 获取该vap保护帧发送模式 */
 osal_u32 hmac_fcs_get_prot_mode(const hmac_vap_stru *hmac_vap, const  hal_one_packet_cfg_stru *one_packet_cfg)

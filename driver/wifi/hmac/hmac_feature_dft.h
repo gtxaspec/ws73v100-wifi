@@ -38,6 +38,7 @@ extern "C" {
 /*****************************************************************************
   2 宏定义
 *****************************************************************************/
+#define DEVICE_VAP_STAT_NUM (HMAC_PKTS_CNT_TYPE_BUTT - HOST_PKTS_CNT_TYPE_END)
 #ifdef _PRE_WLAN_DFT_STAT
 #define HMAC_DFT_PHY_STAT_NODE_0_BASE 0           /* phy统计节点0的基准bit，寄存器PHY_STA_01_EN的bit0 */
 #define HMAC_DFT_PHY_STAT_NODE_1_BASE 16          /* phy统计节点1的基准bit，寄存器PHY_STA_01_EN的bit16 */
@@ -49,8 +50,6 @@ extern "C" {
 #define HMAC_DFT_VAP_STAT_RATE_TO_KBPS 250        /* 速率单位是kbps，应该是字节数除以周期(2s)再除以1000在乘以8(B/b) */
 #define HMAC_DFT_REG_OTA_LEN 1024 /* 寄存器OTA上报的最大限制 */
 #define HMAC_DFT_VAP_AGGRE_REPORT_NUM 20          /* 聚合上报的数目 */
-
-#define DEVICE_VAP_STAT_NUM (HMAC_PKTS_CNT_TYPE_BUTT - HOST_PKTS_CNT_TYPE_END)
 
 /*****************************************************************************
   3 枚举定义
@@ -243,6 +242,15 @@ typedef enum {
     HMAC_PKTS_CNT_TYPE_BUTT
 } dft_hmac_vap_stat_enum;
 
+typedef enum {
+    RX_ICMP_HMAC_START = 0,
+    RX_ICMP_HMAC_END,
+    TX_ICMP_HMAC_START,
+    TX_ICMP_HMAC_END,
+    ICMP_TRX_TYPE_BUTT
+} icmp_trx_type_enum;
+typedef osal_u8 icmp_trx_type_enum_u8;
+
 /*****************************************************************************
   4 全局变量声明
 *****************************************************************************/
@@ -268,6 +276,15 @@ typedef struct {
     osal_u32 tx_complete_mpdu_cnt;           /* 硬件上报发送完成中断mpdu数量 */
 } dft_hw_statis_cnt_stru;
 
+struct mac_icmp_header {
+    uint8_t  icmp_type;  // ICMP类型
+    uint8_t  icmp_code;  // ICMP代码
+    uint16_t icmp_sum;   // 校验和
+    uint16_t icmp_id;    // 标识符
+    uint16_t icmp_seq;   // 序列号
+};
+typedef struct mac_icmp_header mac_icmp_header_stru;
+
 /*****************************************************************************
   8 UNION定义
 *****************************************************************************/
@@ -290,8 +307,6 @@ osal_void hmac_pkts_tx_stat(osal_u8 vap_id, osal_u32 msdu_num, dft_hmac_vap_stat
 osal_void hmac_pkts_rx_stat(osal_u8 vap_id, osal_u32 msdu_num, dft_hmac_vap_stat_enum stat_type);
 osal_void hmac_pkts_rx_stat_by_netbuflist(osal_u8 vap_id, oal_netbuf_stru *netbuf, osal_u16 netbuf_nums,
     dft_hmac_vap_stat_enum stat_type);
-osal_void hmac_dft_print_drop_frame_info(osal_u32 file_id, osal_u16 line_num,  osal_u32 pkt_num,
-    oal_netbuf_stru *netbuf);
 osal_u32 hmac_dft_rx_get_dscr_msdu(oal_netbuf_stru *netbuf, osal_u32 netbuf_num);
 
 osal_void hmac_dft_report_linkloss_info(const hmac_vap_stru *hmac_sta, const hmac_device_stru *hmac_device);
@@ -312,6 +327,21 @@ osal_s32 hmac_get_vap_stat_new(dft_vap_statis_command_stru *vap_statis_command);
 osal_u32 hmac_dft_report_all_ampdu_stat(hmac_user_stru *hmac_user, osal_u8 param);
 osal_u32 hmac_dft_report_ampdu_stat(hmac_tid_stru *tid, osal_u8 macaddr[], osal_u8 param);
 osal_s32 hmac_query_tx_vap_aggre_info(osal_u8 vap_id);
+
+#ifdef _PRE_WLAN_DFT_STAT
+osal_void hmac_dft_print_drop_frame_info(osal_u32 file_id, osal_u16 line_num,  osal_u32 pkt_num,
+    oal_netbuf_stru *netbuf);
+#else
+static inline osal_void hmac_dft_print_drop_frame_info(osal_u32 file_id, osal_u16 line_num, osal_u32 pkt_num,
+    oal_netbuf_stru *netbuf)
+{
+    unref_param(file_id);
+    unref_param(line_num);
+    unref_param(pkt_num);
+    unref_param(netbuf);
+    return;
+}
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus

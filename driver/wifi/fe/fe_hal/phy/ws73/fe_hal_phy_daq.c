@@ -169,6 +169,10 @@ osal_void hal_config_chip_test_set_diag_param_phy_begin(hal_to_phy_test_diag_str
         (sample_start_addr + HAL_DAQ_REG_SIZE * (param->cfg_sample_length - 1)) : (sample_start_addr + 0x7FFC);
     oal_bool_enum_uint8 is_debug = (param->cfg_sample_mode != 0) ? OSAL_TRUE : OSAL_FALSE;
 
+#ifndef _PRE_WLAN_ATE
+    hal_set_diag_ctl_open();
+#endif
+
     // 触发模式需要配置PHY寄存器
     if (is_debug) {
         hal_set_wlbb_clr_sample_clear_sample_done(0x0);

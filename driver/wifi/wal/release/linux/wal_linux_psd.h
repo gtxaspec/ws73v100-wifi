@@ -27,10 +27,6 @@ extern "C" {
 #undef THIS_MOD_ID
 #define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
-osal_void wal_psd_enable_callback(osal_u16 cmd_id, osal_void* cmd_param, osal_u16 cmd_param_size,
-    DIAG_OPTION *option);
-osal_s32 wal_psd_data_report(hmac_vap_stru *hmac_vap, frw_msg *msg);
-
 #ifdef __cplusplus
 #if __cplusplus
 }

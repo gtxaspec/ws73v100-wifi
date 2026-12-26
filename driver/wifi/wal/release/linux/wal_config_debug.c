@@ -257,7 +257,6 @@ osal_void wal_cfg_debug_init(osal_void)
     frw_msg_hook_register(WLAN_MSG_W2H_CFG_AMPDU_TX_ON, hmac_config_set_ampdu_tx_on_etc);
 #ifdef _PRE_WLAN_CFGID_DEBUG
     frw_msg_hook_register(WLAN_MSG_W2H_CFG_AMSDU_AMPDU_SWITCH, hmac_config_amsdu_ampdu_switch_etc);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_GET_AMSDU_TX_ON, hmac_config_get_amsdu_tx_on);
 #endif
     frw_msg_hook_register(WLAN_MSG_W2H_CFG_DELBA_REQ, hmac_config_delba_req_etc);
 #ifdef _PRE_WLAN_FEATURE_WUR_TX

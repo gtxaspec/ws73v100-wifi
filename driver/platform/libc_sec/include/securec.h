@@ -17,8 +17,18 @@
 #endif
 
 #if SECUREC_HAVE_STDARG_H
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION) && \
+    defined(__KERNEL__)
+#include <linux/version.h>
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+#include <linux/stdarg.h>
+#else
 #include <stdarg.h>
-#endif
+#endif /* LINUX_VERSION_CODE 5.15 */
+#else
+#include <stdarg.h>
+#endif /* _PRE_OS_VERSION_LINUX */
+#endif /* SECUREC_HAVE_STDARG_H */
 
 #ifndef SECUREC_HAVE_ERRNO_H
 #define SECUREC_HAVE_ERRNO_H 1

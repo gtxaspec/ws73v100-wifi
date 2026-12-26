@@ -36,6 +36,9 @@
 #include "plat_pm_board.h"
 #include "plat_debug.h"
 #include "plat_firmware.h"
+#if defined(CONFIG_HCC_SUPPORT_UART) && defined(CONFIG_PLAT_UART_IO_CFG)
+#include "plat_firmware_uart.h"
+#endif
 #include "plat_exception_rst.h"
 #include "oam_ext_if.h"
 #include "plat_pm.h"
@@ -45,6 +48,7 @@
 #include "oal_schedule.h"
 #include "plat_firmware.h"
 #include "plat_hcc_srv.h"
+#include "ini.h"
 
 struct pm_drv_data *pm_drv_data_t = NULL;
 
@@ -96,11 +100,25 @@ int firmware_download_function(void)
     return OAL_SUCC;
 }
 
-osal_s32 wifi_power_fail_process(osal_s32 error)
+#ifdef CONFIG_NO_SUPPORT_INI
+osal_void hwifi_plat_pm_device_init_custom_param()
 {
-    oal_print_err("wifi_power_fail_process !\n");
-    return PM_BOARD_POWER_FAIL;
+    device_plt_pm_cfg_stru cfg = {0};
+
+    /* 平台低功耗使能配置 */
+    cfg.device_plt_pm_enable = CONFIG_INI_DEVICE_PLT_PM_ENABLE;
+    cfg.device_awake_host_gpio_idx = CONFIG_INI_DEVICE_AWAKE_HOST_GPIO_IDX;
+    cfg.device_awake_host_gpio_level = !!CONFIG_INI_DEVICE_AWAKE_HOST_GPIO_LEVEL;
+    cfg.device_awake_host_lvl_time = CONFIG_INI_DEVICE_AWAKE_HOST_LEVEL_TIME_MS;
+    /* 是否使能device侧USB连接检测特性 */
+#if defined(CONFIG_INI_SUPPORT_DEVICE_USB_LINK_CHECK) && (CONFIG_INI_SUPPORT_DEVICE_USB_LINK_CHECK != 0)
+    cfg.device_usb_link_check = OSAL_TRUE;
+#else
+    cfg.device_usb_link_check = OSAL_FALSE;
+#endif
+    plat_msg_hcc_send((osal_u8 *)&cfg, sizeof(cfg), H2D_PLAT_CFG_MSG_PM_INI);
 }
+#endif
 
 static oal_int32 low_power_remove(void)
 {
@@ -121,7 +139,7 @@ static oal_int32 low_power_remove(void)
     pm_set_drvdata(NULL);
 
     // free platform driver data struct
-    kfree(pm_data);
+    osal_kfree(pm_data);
 
     return ret;
 }
@@ -130,7 +148,7 @@ static oal_int32 low_power_probe(void)
 {
     struct pm_drv_data  *pm_data = NULL;
     hcc_bus *pst_bus = hcc_get_channel_bus(HCC_CHANNEL_AP);
-    pm_data = kzalloc(sizeof(struct pm_drv_data), GFP_KERNEL);
+    pm_data = osal_kzalloc(sizeof(struct pm_drv_data), OSAL_GFP_KERNEL);
     if (pm_data == NULL) {
         oal_print_err("no mem to allocate pm_data\n");
         goto PMDATA_MALLOC_FAIL;
@@ -144,7 +162,6 @@ static oal_int32 low_power_probe(void)
     pm_data->firmware_cfg_init_flag  = 0;
     pm_data->board  = get_pm_board_info();
 
-    sema_init(&pm_data->sr_wake_sema, 1);
     /* Delay PM callback registration until HCC is fully initialized to prevent USB disconnection */
     if (pst_bus != TD_NULL && pst_bus->bus_ops != TD_NULL && pst_bus->bus_ops->pm_notify_register != TD_NULL) {
         oal_print_warning("Delaying PM callback registration until HCC is stable\n");
@@ -157,7 +174,7 @@ static oal_int32 low_power_probe(void)
     osal_mutex_init(&pm_data->host_mutex);
     return OAL_SUCC;
 WLAN_INIT_FAIL:
-    kfree(pm_data);
+    osal_kfree(pm_data);
     pm_set_drvdata(NULL);
 PMDATA_MALLOC_FAIL:
     return -ENOMEM;
@@ -194,6 +211,35 @@ void  low_power_exit_etc(void)
     pm_crg_deinit();
     low_power_remove();
 }
+
+#if defined(CONFIG_HCC_SUPPORT_UART) && defined(CONFIG_PLAT_UART_IO_CFG)
+osal_s32 pm_device_detect_uart(osal_void)
+{
+    osal_s32 ret;
+    pm_board_info* bd_info;
+
+    bd_info = get_pm_board_info();
+    if (unlikely(bd_info == NULL)) {
+        oal_print_err("board info is err!\r\n");
+        return OSAL_FAILURE;
+    }
+
+    ret = bd_info->bd_ops.board_power_reset(TD_FALSE);
+    if (ret != PM_BOARD_POWER_SUCCESS) {
+        oal_print_err("board_power_reset fail, ret=[%d]\r\n", ret);
+        return ret;
+    }
+
+    ret = uart_device_detect();
+    if (ret != OSAL_SUCCESS) {
+        oal_print_err("uart device detect fail!\r\n");
+        return ret;
+    }
+
+    oal_print_warning("uart device detect succ!\r\n");
+    return OSAL_SUCCESS;
+}
+#endif
 
 /* 平台管理业务启停 begin */
 osal_s32 pm_svc_power_on(void)
@@ -265,7 +311,6 @@ osal_s32 pm_svc_power_on(void)
         max_download_time);
     return OAL_SUCC;
 }
-
 osal_module_export(pm_svc_power_on);
 
 osal_s32 pm_svc_power_off(void)
@@ -289,18 +334,48 @@ osal_s32 pm_svc_power_off(void)
     // 单板下电处理
     error = bd_info->bd_ops.board_power_off_etc();
     if (error != PM_BOARD_POWER_SUCCESS) {
-        oal_print_err("board_power_off_fail, error=%d \n", error);
+        oal_print_err("board_power_off_fail, error[%d] \n", error);
         return error;
     }
 
     return OAL_SUCC;
 }
+osal_module_export(pm_svc_power_off);
+
+osal_s32 pm_svc_power_reset(void)
+{
+    osal_s32 error;
+    pm_board_info* bd_info = NULL;
+    oal_print_info("wlan power off!\n");
+    bd_info = get_pm_board_info();
+    if (unlikely(bd_info == NULL)) {
+        oal_print_err("board info is err\n");
+        return -OAL_EFAIL;
+    }
+
+    // 业务关闭处理
+    error = bd_info->bd_ops.wlan_power_off_etc();
+    if (error != OAL_SUCC) {
+        oal_print_err("wifi_power_off_fail, error=%d \n", error);
+        return error;
+    }
+
+    // 单板复位处理
+    error = bd_info->bd_ops.board_power_reset(OSAL_FALSE);
+    if (error != PM_BOARD_POWER_SUCCESS) {
+        oal_print_err("board_power_reset_fail, error[%d] \n", error);
+        return error;
+    }
+
+    return OAL_SUCC;
+}
+osal_module_export(pm_svc_power_reset);
 
 /* 动态调频相关, 决策搬移到host侧进行 */
 oal_uint32 plat_msg_hcc_send(oal_uint8 *buf, oal_uint16 len, oal_uint16 hcc_plat_msg_id);
 
 pm_crg_info_stru g_pm_crg_info = {0};
-osal_spinlock g_pm_crg_lock = {0};
+osal_spinlock g_pm_crg_lock;
 
 /* 下发消息调整当前频率档位 */
 oal_uint32 pm_crg_send_freq(oal_uint8 freq_lvl)
@@ -402,11 +477,11 @@ oal_int32 pm_crg_init(oal_void)
     }
 
     g_pm_crg_info.pm_crg_enable = OAL_FALSE;
-    g_pm_crg_info.pm_crg_max_req_freq = PM_CRG_FREQ_LVL_120M;
-    g_pm_crg_info.pm_crg_cur_freq = PM_CRG_FREQ_LVL_120M;
+    g_pm_crg_info.pm_crg_max_req_freq = PM_CRG_FREQ_LVL_240M;
+    g_pm_crg_info.pm_crg_cur_freq = PM_CRG_FREQ_LVL_240M;
     g_pm_crg_info.rsv1 = 0;
 
-    g_pm_crg_info.pm_crg_req_freq[PM_FSM_SVC_WLAN] = PM_CRG_FREQ_LVL_120M;
+    g_pm_crg_info.pm_crg_req_freq[PM_FSM_SVC_WLAN] = PM_CRG_FREQ_LVL_240M;
     g_pm_crg_info.pm_crg_req_freq[PM_FSM_SVC_BT] = PM_CRG_FREQ_LVL_60M;
     g_pm_crg_info.pm_crg_req_freq[PM_FSM_SVC_PLT] = PM_CRG_FREQ_LVL_60M;
 

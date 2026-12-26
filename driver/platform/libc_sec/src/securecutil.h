@@ -2,7 +2,6 @@
  * Copyright (c) @CompanyNameMagicTag 2014-2018. All rights reserved.
  * Description: Define macro, data struct, and declare internal used function prototype,
  *              which is used by secure functions.
- * Author: lishunda
  * Create: 2014-02-25
  */
 

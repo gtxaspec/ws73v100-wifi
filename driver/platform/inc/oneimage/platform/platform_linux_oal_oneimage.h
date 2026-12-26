@@ -8,8 +8,6 @@
 #ifndef __PLATFORM_LINUX_OAL_ONEIMAGE_H__
 #define __PLATFORM_LINUX_OAL_ONEIMAGE_H__
 
-#ifdef WSCFG_ONEIMAGE
 #define g_auc_wlan_service_device_per_chip      platform_oneimage_rename(g_auc_wlan_service_device_per_chip)
-#endif
 
 #endif /* #ifndef __PLATFORM_LINUX_OSAL_ONEIMAGE_H__ */

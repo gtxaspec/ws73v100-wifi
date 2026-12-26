@@ -9,6 +9,7 @@
 
 #include "osal_types.h"
 #include "soc_diag_msg_id.h"
+#include "wlan_util_common_rom.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -409,9 +410,9 @@ typedef struct {
 
 osal_u8 dft_get_global_frame_switch(osal_void);
 oam_log_level_enum_uint8 dft_get_log_level_switch(osal_void);
-osal_void dft_set_log_level(osal_u8 level);
 osal_u32 dft_set_global_frame_switch(osal_u8 log_switch);
 
+#ifdef _PRE_WLAN_DFT_STAT
 osal_void dft_report_netbuf_cb_etc(osal_u8 *netbuf_cb, osal_u16 len, osal_u32 msg_id);
 osal_void dft_report_dscr_etc(osal_u8 *dscr_addr, osal_u16 dscr_len, osal_u32 msg_id);
 osal_void dft_report_80211_frame(osal_u8 *hdr_addr, osal_u8 hdr_len, const osal_u8 *frame_addr, osal_u16 frame_len,
@@ -425,6 +426,45 @@ osal_u32 dft_report_80211_frame_get_switch(osal_u8 frame_mode, osal_u8 direction
     dft_80211_frame_ctx *frame_ctx);
 osal_u32 dft_report_80211_frame_set_switch(osal_u8 frame_mode, osal_u8 direction, osal_u8 track_frame_type,
     dft_80211_frame_ctx *frame_ctx);
+osal_void dft_set_log_level(osal_u8 level);
+#else
+static inline osal_void dft_report_80211_frame(osal_u8 *hdr_addr, osal_u8 hdr_len, const osal_u8 *frame_addr,
+    osal_u16 frame_len, adjust_hso_param_stru *adjust_hso_param)
+{
+    unref_param(hdr_addr);
+    unref_param(hdr_len);
+    unref_param(frame_addr);
+    unref_param(frame_len);
+    unref_param(adjust_hso_param);
+    return;
+}
+static inline osal_void dft_report_params_etc(osal_u8 *param, osal_u16 param_len, osal_u32 msg_id)
+{
+    unref_param(param);
+    unref_param(param_len);
+    unref_param(msg_id);
+    return;
+}
+static inline osal_void dft_report_netbuf_cb_etc(osal_u8 *netbuf_cb, osal_u16 len, osal_u32 msg_id)
+{
+    unref_param(netbuf_cb);
+    unref_param(len);
+    unref_param(msg_id);
+    return;
+}
+static inline osal_void dft_report_eth_frame_etc(osal_u8 *eth_frame, osal_u16 eth_frame_len, osal_u32 msg_id)
+{
+    unref_param(eth_frame);
+    unref_param(eth_frame_len);
+    unref_param(msg_id);
+    return;
+}
+static inline osal_void dft_set_log_level(osal_u8 level)
+{
+    unref_param(level);
+    return;
+}
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus

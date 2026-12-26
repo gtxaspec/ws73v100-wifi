@@ -104,20 +104,6 @@ osal_s32  hmac_config_set_ampdu_tx_on_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
 }
 #endif
 
-/*****************************************************************************
- 函 数 名  : hmac_config_get_amsdu_tx_on
- 功能描述  : hmac get amsdu tx 开关
- 输入参数  : 无
- 输出参数  : 无
-*****************************************************************************/
-osal_s32 hmac_config_get_amsdu_tx_on(hmac_vap_stru *hmac_vap, frw_msg *msg)
-{
-    *((osal_u32 *)msg->rsp) = mac_mib_get_CfgAmsduTxAtive(hmac_vap);
-    msg->rsp_len = OAL_SIZEOF(osal_s32);
-
-    return OAL_SUCC;
-}
-
 #ifdef _PRE_WLAN_FEATURE_AMPDU_TX_HW
 /*****************************************************************************
  函 数 名  : hmac_config_set_ampdu_tx_hw_on

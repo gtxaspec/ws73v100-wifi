@@ -9,7 +9,24 @@
 #define __SOC_OSAL_H__
 
 #ifndef CONFIG_NON_OS
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION) && \
+    defined(__KERNEL__)
+#include <linux/version.h>
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
+#include <linux/stdarg.h>
+#else
 #include <stdarg.h>
+#endif /* LINUX_VERSION_CODE 5.15 */
+#else
+#include <stdarg.h>
+#endif /* _PRE_OS_VERSION_LINUX */
+#endif /* CONFIG_NON_OS */
+#ifdef CONFIG_NO_SUPPORT_OSAL
+#include <linux/vmalloc.h>
+#include <linux/slab.h>
+#include <linux/kthread.h>
+#include <linux/delay.h>
+#include <linux/semaphore.h>
 #endif
 #include "td_type.h"
 #include "osal_types.h"
@@ -27,11 +44,6 @@ extern "C" {
 
 // uranus depend
 #define ERESTARTSYS 512
-
-#define OSAL_GFP_ZERO      (0x1)
-#define OSAL_GFP_ATOMIC    (0x1 << 1)
-#define OSAL_GFP_DMA       (0x1 << 2)
-#define OSAL_GFP_KERNEL    (0x1 << 3)
 
 #ifdef CONFIG_NON_OS
 #define OSAL_NONEOS_DEFAULT_RET 0
@@ -53,7 +65,28 @@ extern "C" {
 #define EXT_IRQ_FLAG_PRI15      15
 #endif
 
-
+#ifdef CONFIG_NO_SUPPORT_OSAL
+#define OSAL_GFP_KERNEL GFP_KERNEL
+#define OSAL_GFP_ATOMIC GFP_ATOMIC
+#define OSAL_GFP_DMA    GFP_DMA
+#define OSAL_GFP_ZERO   __GFP_ZERO
+#define OSAL_GFP_NOWARN __GFP_NOWARN
+#define osal_kmalloc kmalloc
+#define osal_kzalloc kzalloc
+#define osal_kfree kfree
+#define osal_vmalloc vmalloc
+#define osal_vfree vfree
+#define osal_copy_from_user copy_from_user
+#define osal_copy_to_user copy_to_user
+#define osal_access_ok access_ok
+#define osal_phys_to_virt phys_to_virt
+#define osal_virt_to_phys virt_to_phys
+#else
+#define OSAL_GFP_ZERO      (0x1)
+#define OSAL_GFP_ATOMIC    (0x1 << 1)
+#define OSAL_GFP_DMA       (0x1 << 2)
+#define OSAL_GFP_KERNEL    (0x1 << 3)
+#define OSAL_GFP_NOWARN    (0x1 << 4)
 /* osal sub module support switch */
 /* not define #define OSAL_API_SUPPORT_DCACHE */
 /* not define #define OSAL_API_SUPPORT_MEMMAP */
@@ -66,17 +99,17 @@ extern "C" {
 void *osal_kmalloc(unsigned long size, unsigned int osal_gfp_flag);
 
 /*
- * osal_kmalloc_align() - This API is used to allocate a Auto-align memory block of which the size is specified.
- * Support System:  liteos.
+ * osal_kzalloc() - This API is used to allocate a memory block of which the size is specified
+                    and the data is set to zeros.
+ * Support System: linux.
  */
-void *osal_kmalloc_align(unsigned long size, unsigned int osal_gfp_flag, unsigned int boundary);
+void *osal_kzalloc(unsigned long size, unsigned int osal_gfp_flag);
 
 /*
  * osal_kfree() - This API is used to free specified dynamic memory that has been allocated.
  * Support System: linux liteos freertos.
  */
 void osal_kfree(void *addr);
-
 /*
  * osal_vmalloc() - This API is used to allocate memory space with consecutive virtual addresses.
  * Support System: linux liteos freertos.
@@ -88,6 +121,18 @@ void *osal_vmalloc(unsigned long size);
  * Support System: linux liteos freertos.
  */
 void osal_vfree(void *addr);
+void *osal_phys_to_virt(unsigned long addr);
+unsigned long osal_virt_to_phys(const void *virt_addr);
+unsigned long osal_copy_from_user(void *to, const void *from, unsigned long n);
+unsigned long osal_copy_to_user(void *to, const void *from, unsigned long n);
+int osal_access_ok(int type, const void *addr, unsigned long size);
+#endif
+
+/*
+ * osal_kmalloc_align() - This API is used to allocate a Auto-align memory block of which the size is specified.
+ * Support System:  liteos.
+ */
+void *osal_kmalloc_align(unsigned long size, unsigned int osal_gfp_flag, unsigned int boundary);
 
 /*
  * Description: This API is used to init mem pool.
@@ -120,6 +165,30 @@ void osal_pool_mem_free(void *pool, const void *addr);
 int osal_pool_mem_deinit(void *pool);
 
 /* *************************************** atomic api *************************************** */
+#ifdef CONFIG_NO_SUPPORT_OSAL
+typedef atomic_t osal_atomic;
+static inline void osal_atomic_init(osal_atomic *atomic)
+{
+    atomic_set(atomic, 0);
+}
+static inline void osal_atomic_destroy(osal_atomic *atomic)
+{
+    atomic_set(atomic, 0);
+}
+#define osal_atomic_read atomic_read
+#define osal_atomic_set atomic_set
+#define osal_atomic_inc_return atomic_inc_return
+#define osal_atomic_dec_return atomic_dec_return
+#define osal_atomic_inc atomic_inc
+#define osal_atomic_dec atomic_dec
+static inline void osal_atomic_add(osal_atomic *atomic, int val)
+{
+    atomic_add(val, atomic);
+}
+#define osal_atomic_dec_and_test atomic_dec_and_test
+#define osal_atomic_inc_and_test atomic_inc_and_test
+#define osal_atomic_inc_not_zero atomic_inc_not_zero
+#else
 typedef struct {
     volatile int counter;
 } osal_atomic;
@@ -197,10 +266,28 @@ int osal_atomic_inc_and_test(osal_atomic *atomic);
 int osal_atomic_inc_not_zero(osal_atomic *atomic);
 
 void osal_atomic_add(osal_atomic *atomic, int i);
+#endif
 
 /* *************************************** semaphore api *************************************** */
 #define OSAL_SEM_WAIT_FOREVER (-1)
 
+#ifdef CONFIG_NO_SUPPORT_OSAL
+typedef struct semaphore osal_semaphore;
+static inline int osal_sem_init(osal_semaphore *sem, int val)
+{
+    sema_init(sem, val);
+    return 0;
+}
+#define osal_sem_down down
+#define osal_sem_down_timeout down_timeout
+#define osal_sem_down_interruptible down_interruptible
+#define osal_sem_trydown down_trylock
+#define osal_sem_up up
+static inline void osal_sem_destroy(osal_semaphore *sem)
+{
+    (void)sem;
+}
+#else
 typedef struct {
     void *sem;
 } osal_semaphore;
@@ -210,14 +297,6 @@ typedef struct {
  * Support System: linux liteos freertos.
  */
 int osal_sem_init(osal_semaphore *sem, int val);
-
-/*
- * osal_sem_binary_sem_init() - This API is used to create a binary semaphore control structure
- * according to the initial number of available semaphores specified by count
- * and return the ID of this semaphore control structure.
- * Support System: liteos freertos.
- */
-int osal_sem_binary_sem_init(osal_semaphore *sem, int val);
 
 /*
  * osal_sem_down() - This API is used to attempt to obtain the semaphore.
@@ -271,10 +350,33 @@ void osal_sem_up(osal_semaphore *sem);
  * Support System: linux liteos freertos.
  */
 void osal_sem_destroy(osal_semaphore *sem);
+#endif
+
+/*
+ * osal_sem_binary_sem_init() - This API is used to create a binary semaphore control structure
+ * according to the initial number of available semaphores specified by count
+ * and return the ID of this semaphore control structure.
+ * Support System: liteos freertos.
+ */
+int osal_sem_binary_sem_init(osal_semaphore *sem, int val);
 
 /* *************************************** mutex api *************************************** */
 #define OSAL_MUTEX_WAIT_FOREVER (-1)
 
+#ifdef CONFIG_NO_SUPPORT_OSAL
+typedef struct mutex osal_mutex;
+static inline int osal_mutex_init(osal_mutex *mutex)
+{
+    mutex_init(mutex);
+    return 0;
+}
+#define osal_mutex_lock mutex_lock
+#define osal_mutex_lock_interruptible mutex_lock_interruptible
+#define osal_mutex_trylock mutex_trylock
+#define osal_mutex_unlock mutex_unlock
+#define osal_mutex_destroy mutex_destroy
+#define osal_mutex_is_locked mutex_is_locked
+#else
 typedef struct {
     void *mutex;
 } osal_mutex;
@@ -360,7 +462,33 @@ int osal_mutex_is_locked(osal_mutex *mutex);
  * Support System: linux liteos freertos.
  */
 void osal_mutex_destroy(osal_mutex *mutex);
+#endif
 
+#ifdef CONFIG_NO_SUPPORT_OSAL
+typedef spinlock_t osal_spinlock;
+static inline int osal_spin_lock_init(osal_spinlock *lock)
+{
+    spin_lock_init(lock);
+    return 0;
+}
+#define osal_spin_lock spin_lock
+#define osal_spin_lock_bh spin_lock_bh
+#define osal_spin_unlock spin_unlock
+#define osal_spin_unlock_bh spin_unlock_bh
+static inline void osal_spin_lock_irqsave(osal_spinlock *lock, unsigned long *flags)
+{
+    spin_lock_irqsave(lock, *flags);
+}
+static inline void osal_spin_unlock_irqrestore(osal_spinlock *lock, unsigned long *flags)
+{
+    spin_unlock_irqrestore(lock, *flags);
+}
+
+static inline void osal_spin_lock_destroy(osal_spinlock *lock)
+{
+    (void)lock;
+}
+#else
 /**************************************** spin lock api ****************************************/
 typedef struct {
     void *lock;
@@ -441,6 +569,7 @@ void osal_spin_unlock_irqrestore(osal_spinlock *lock, unsigned long *flags);
  * notice:must be called when kmod exit, other wise will lead to memory leak;
  */
 void osal_spin_lock_destroy(osal_spinlock *lock);
+#endif
 
 /**************************************** wait api ****************************************/
 #define OSAL_WAIT_FOREVER 0xFFFFFFFF
@@ -762,8 +891,15 @@ int osal_timer_stop(osal_timer *timer);
  * Support System: linux liteos.
  */
 int osal_timer_destroy(osal_timer *timer);
-unsigned long osal_timer_get_private_data(const void *data);
 
+#ifdef CONFIG_NO_SUPPORT_OSAL
+#define osal_msleep msleep_interruptible
+#define osal_msleep_uninterruptible msleep
+#define osal_udelay udelay
+#define osal_mdelay mdelay
+#define osal_jiffies_to_msecs jiffies_to_msecs
+#define osal_msecs_to_jiffies msecs_to_jiffies
+#else
 /*
  * osal_msleep() - sleep waiting for signals.
  * @msecs: Time in milliseconds to sleep for
@@ -791,6 +927,17 @@ void osal_udelay(unsigned int usecs);
  * Support System: linux liteos.
  */
 void osal_mdelay(unsigned int msecs);
+/*
+ * osal_jiffies_to_msecs() - jiffies to msecs.
+ * Support System: linux.
+ */
+unsigned int osal_jiffies_to_msecs(const unsigned int n);
+/*
+ * osal_msecs_to_jiffies() - msecs to jiffies.
+ * Support System: linux.
+ */
+unsigned long osal_msecs_to_jiffies(const unsigned int m);
+#endif
 
 /*
  * Support System: noneos.
@@ -798,28 +945,10 @@ void osal_mdelay(unsigned int msecs);
 void osal_timer_udelay(unsigned int usecs);
 
 /*
- * osal_sched_clock() - returns current time in nanoseconds.
- * Support System: linux liteos.
- */
-unsigned long long osal_sched_clock(void);
-
-/*
  * osal_get_jiffies() - returns jiffies.
  * Support System: linux liteos.
  */
 unsigned long long osal_get_jiffies(void);
-
-/*
- * osal_msecs_to_jiffies() - msecs to jiffies.
- * Support System: linux.
- */
-unsigned long osal_msecs_to_jiffies(const unsigned int m);
-
-/*
- * osal_jiffies_to_msecs() - jiffies to msecs.
- * Support System: linux.
- */
-unsigned int osal_jiffies_to_msecs(const unsigned int n);
 
 /*
  * osal_get_cycle_per_tick() - This API is used to obtain the number of cycles in one tick.
@@ -832,6 +961,9 @@ unsigned int osal_get_cycle_per_tick(void);
  * Support System: linux liteos.
  */
 void osal_gettimeofday(osal_timeval *tv);
+osal_u64 osal_get_monotonic_boottime_us(void);
+osal_u64 osal_get_monotonic_boottime_ms(void);
+osal_u64 osal_get_monotonic_boottime_s(void);
 
 typedef struct {
     int tm_sec;
@@ -845,54 +977,11 @@ typedef struct {
     int tm_isdst;
 } osal_rtc_time;
 
-/* Return values for the timer callback function */
-typedef enum {
-    OSAL_HRTIMER_NORESTART, /* < The timer will not be restarted. */
-    OSAL_HRTIMER_RESTART /* < The timer must be restarted. */
-} osal_hrtimer_restart;
-
-/* hrtimer struct */
-typedef struct osal_hrtimer {
-    void *timer;
-    osal_hrtimer_restart (*handler)(void *timer);
-    unsigned long interval; /* Unit ms */
-} osal_hrtimer;
-
-/*
- * osal_hrtimer_create() - create a hrtimer.
- * Support System: liteos.
- */
-int osal_hrtimer_create(osal_hrtimer *hrtimer);
-
-/*
- * osal_hrtimer_start() - start a hrtimer.
- * Support System: liteos.
- */
-int osal_hrtimer_start(osal_hrtimer *hrtimer);
-
-/*
- * osal_hrtimer_destroy() - destroy a hrtimer.
- * Support System: liteos.
- */
-int osal_hrtimer_destroy(osal_hrtimer *hrtimer);
-
 /*
  * osal_rtc_time_to_tm() - Calculate the values such as the year, month, and day in the time to the tm.
  * Support System: linux liteos.
  */
 void osal_rtc_time_to_tm(unsigned long time, osal_rtc_time *tm);
-
-/*
- * osal_rtc_tm_to_time() - Converts rtc_time to Time.
- * Support System: linux liteos.
- */
-void osal_rtc_tm_to_time(const osal_rtc_time *tm, unsigned long *time);
-
-/*
- * osal_rtc_valid_tm() - Does the rtc_time represent a valid date/time.
- * Support System: linux liteos.
- */
-int osal_rtc_valid_tm(const osal_rtc_time *tm);
 
 /****************************************task api**********************************/
 #if defined(__LITEOS__)
@@ -908,35 +997,27 @@ int osal_rtc_valid_tm(const osal_rtc_time *tm);
 #define OSAL_TASK_PRIORITY_MIDDLE 3
 #define OSAL_TASK_PRIORITY_LOW 6
 #endif
+
+typedef int (*osal_kthread_handler)(void *data);
+
+#ifdef CONFIG_NO_SUPPORT_OSAL
+typedef struct task_struct osal_task;
+#else
 typedef struct {
     void *task;
 } osal_task;
-typedef int (*osal_kthread_handler)(void *data);
+#endif
 
 osal_task *osal_kthread_create(osal_kthread_handler handler, void *data,
     const char *name, unsigned int stack_size); // 0 mean default
 int osal_kthread_set_priority(osal_task *task, unsigned int priority);
 void osal_kthread_set_affinity(osal_task *task, int cpu_mask);
 int osal_kthread_should_stop(void);
-int osal_kthread_wakeup_process(osal_task *task);
-void osal_kthread_bind(osal_task *task, unsigned int cpu);
 void osal_kthread_lock(void);
 void osal_kthread_unlock(void);
 void osal_kthread_destroy(osal_task *task, unsigned int stop_flag);
-void osal_kthread_schedule(unsigned int sleep_ns);
-void osal_kthread_set_uninterrupt(void);
-void osal_kthread_set_running(void);
-void osal_cond_resched(void);
-void osal_kneon_begin(void);
-void osal_kneon_end(void);
-/*
- * If you want to use yield() to wait for something, use wait_event().
- * If you want to use yield() to be 'nice' for others, use cond_resched().
- * If you still want to use yield(), do not!
- */
-void osal_yield(void);
+
 long osal_get_current_tid(void);
-char *osal_get_current_taskname(void);
 
 /***********************************interrupt api********************************/
 #define OSAL_CPU_ALL 0
@@ -981,7 +1062,11 @@ void osal_irq_disable(unsigned int irq);
 unsigned int osal_irq_lock(void);
 unsigned int osal_irq_unlock(void);
 void osal_irq_restore(unsigned int int_save);
+#ifdef CONFIG_NO_SUPPORT_OSAL
+#define osal_in_interrupt in_interrupt
+#else
 int osal_in_interrupt(void);
+#endif
 td_bool osal_irq_is_pending(td_u32 vector);
 unsigned int osal_irq_clear(unsigned int vector);
 
@@ -1012,18 +1097,11 @@ void osal_iounmap(void *addr, unsigned long size);
 void *osal_ioremap_wc(unsigned long phys_addr, unsigned long size);
 #endif
 
-void *osal_phys_to_virt(unsigned long addr);
-unsigned long osal_virt_to_phys(const void *virt_addr);
-
 #define osal_readl(x) (*((volatile unsigned int *)(x)))
 #define osal_writel(v, x) (*((volatile unsigned int *)(x)) = (v))
 
-unsigned long osal_copy_from_user(void *to, const void *from, unsigned long n);
-unsigned long osal_copy_to_user(void *to, const void *from, unsigned long n);
-
 #define OSAL_VERIFY_READ   0
 #define OSAL_VERIFY_WRITE  1
-int osal_access_ok(int type, const void *addr, unsigned long size);
 
 /***************************************cache****************************************/
 #ifdef OSAL_API_SUPPORT_DCACHE
@@ -1253,6 +1331,8 @@ int osal_klib_fwrite(const char *buf, unsigned long size, void *filp);
 int osal_klib_fread(char *buf, unsigned long size, void *filp);
 void osal_klib_fsync(void *filp);
 int osal_klib_fseek(long long offset, int whence, void *filp);
+int osal_klib_stat(char *file);
+
 /*
  * Sopurt System: seliteos
  */
@@ -1268,6 +1348,44 @@ void osal_klib_set_store_path(char *path);
 #define OSAL_BASE_DEC 10
 #define OSAL_BASE_HEX 16
 
+#ifdef CONFIG_NO_SUPPORT_OSAL
+static inline int osal_memncmp(const void *buf1, unsigned long size1, const void *buf2, unsigned long size2)
+{
+    return memcmp(buf1, buf2, size1);
+}
+#define osal_memncmp_tmp_new memcmp
+#define osal_strcmp strcmp
+static inline int osal_strncmp(const char *s1, unsigned long size1, const char *s2, unsigned long size2)
+{
+    return strncmp(s1, s2, size1);
+}
+#define osal_strncmp_tmp_new strncmp
+#define osal_strcasecmp strcasecmp
+static inline int osal_strncasecmp(const char *s1, unsigned long size1, const char *s2, unsigned long size2)
+{
+    return strncasecmp(s1, s2, size1);
+}
+#define osal_strncasecmp_tmp_new strncasecmp
+#define osal_strchr strchr
+#define osal_strnchr strnchr
+#define osal_strrchr strrchr
+#define osal_strstr strstr
+#define osal_strnstr strnstr
+#define osal_strlen strlen
+#define osal_strnlen strnlen
+#define osal_strpbrk strpbrk
+#define osal_strsep strsep
+#define osal_strspn strspn
+#define osal_strcspn strcspn
+#define osal_memscan memscan
+#define osal_memcmp memcmp
+#define osal_memchr memchr
+#define osal_memchr_inv memchr_inv
+#define osal_strtoull simple_strtoull
+#define osal_strtoul simple_strtoul
+#define osal_strtol simple_strtol
+#define osal_strtoll simple_strtoll
+#else
 int osal_memncmp(const void *buf1, unsigned long size1, const void *buf2, unsigned long size2);
 int osal_memncmp_tmp_new(const void *buf1, const void *buf2, unsigned long size);
 int osal_strcmp(const char *s1, const char *s2);
@@ -1299,6 +1417,7 @@ unsigned long long osal_strtoull(const char *cp, char **endp, unsigned int base)
 unsigned long osal_strtoul(const char *cp, char **endp, unsigned int base);
 long osal_strtol(const char *cp, char **endp, unsigned int base);
 long long osal_strtoll(const char *cp, char **endp, unsigned int base);
+#endif
 
 /* **************************************drivermgr api************************************** */
 /*
@@ -1336,9 +1455,15 @@ void osal_drvmgr_switch_to_usrbox(void);
         }                                                                               \
     } while (0)
 
+#ifdef CONFIG_NO_SUPPORT_OSAL
+#define osal_printk printk
+#define osal_panic panic
+#define osal_dump_stack dump_stack
+#else
 void osal_printk(const char *fmt, ...);
 void osal_panic(const char *fmt, const char *fun, int line, const char *cond);
 void osal_dump_stack(void);
+#endif
 void osal_bug_on(unsigned char condition);
 
 /* bitmap */

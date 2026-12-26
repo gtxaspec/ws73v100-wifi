@@ -1,7 +1,8 @@
 ﻿/*
  * Copyright (c) CompanyNameMagicTag 2012-2021. All rights reserved.
  */
-
+#include <linux/path.h>
+#include <linux/namei.h>
 #include <linux/uaccess.h>
 #include <linux/fs.h>
 #include <linux/version.h>
@@ -9,6 +10,20 @@
 #include "securec.h"
 #include "osal_errno.h"
 #include "osal_inner.h"
+
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0))
+typedef struct {
+        /* empty dummy */
+} mm_segment_t;
+static inline mm_segment_t force_uaccess_begin(void)
+{
+    return (mm_segment_t) { };
+}
+
+static inline void force_uaccess_end(mm_segment_t oldfs)
+{
+}
+#endif
 
 char *g_klib_store_path = NULL;
 
@@ -111,6 +126,28 @@ static int klib_fread(char *buf, unsigned long size, struct file *filp)
     return readlen;
 }
 
+static int klib_stat(char *file)
+{
+    struct kstat file_stat = {0};
+    int ret = 0;
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 0))
+    struct path file_path;
+    ret = user_path_at_empty(AT_FDCWD, file, LOOKUP_FOLLOW, &file_path, NULL);
+    if (ret != 0) {
+        return ret;
+    }
+    vfs_getattr(&file_path, &file_stat, STATX_BASIC_STATS, AT_NO_AUTOMOUNT);
+#elif defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 0))
+    mm_segment_t old_fs = os_get_fs();
+    os_set_ds();
+    ret = vfs_stat(file, &file_stat);
+    os_set_fs(old_fs);
+#else
+    osal_unused1(file);
+#endif
+    return ret;
+}
+
 void *osal_klib_fopen(const char *file, int flags, int mode)
 {
     if (file == NULL) {
@@ -175,6 +212,15 @@ int osal_klib_fseek(long long offset, int whence, void *filp)
 }
 EXPORT_SYMBOL(osal_klib_fseek);
 
+int osal_klib_stat(char *file)
+{
+    if (file == NULL) {
+        return OSAL_FAILURE;
+    }
+    return klib_stat(file);
+}
+EXPORT_SYMBOL(osal_klib_stat);
+
 void osal_klib_fsync(void *filp)
 {
     if (filp == NULL) {
@@ -209,7 +255,7 @@ int osal_klib_get_store_path(char *path, unsigned int path_size)
     }
 
     len = strlen(g_klib_store_path) + 1;
-    if (len > path_size || path_size <= 1) {
+    if (len > (int)path_size || path_size <= 1) {
         osal_log("path_size(%u) unvaild! len= %d.\n", path_size, len);
         return OSAL_FAILURE;
     }
@@ -217,6 +263,6 @@ int osal_klib_get_store_path(char *path, unsigned int path_size)
     return memcpy_s(path, path_size, g_klib_store_path, len);
 }
 EXPORT_SYMBOL(osal_klib_get_store_path);
-#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE > KERNEL_VERSION(5, 10, 0))
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE > KERNEL_VERSION(5, 3, 0))
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 #endif

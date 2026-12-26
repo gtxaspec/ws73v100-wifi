@@ -18,6 +18,7 @@ extern "C" {
 
 #define BSLE_LARGE_NETBUF_SIZE 800
 #define CUST_POWER_CALI_NUM 8
+#define BD_ADDR_LEN 6
 
 typedef struct {
     osal_char *name;
@@ -28,6 +29,11 @@ typedef struct {
     int32_t val;
     uint8_t value_state;
 } bsle_customize_stru;
+
+typedef struct {
+    // 6-byte array address value
+    uint8_t addr[BD_ADDR_LEN];
+} bd_addr_t;
 
 /* enum定义不能超过BSLE_BT_CUST_INI_SIZE/4 (128) */
 typedef enum {
@@ -79,6 +85,10 @@ typedef enum {
     BSLE_CFG_INI_BT_SRRC_PA_FRE6,
     BSLE_CFG_INI_BT_SRRC_PA_FRE7,
     BSLE_CFG_INI_BT_SRRC_PA_FRE8,
+    BSLE_CFG_INI_BSLE_USE_FLASH,
+    BSLE_CFG_INI_BSLE_COEX_PARAM,
+    BSLE_CFG_INI_BLE_COEX_MAX_RATE,
+    BSLE_CFG_INI_BSLE_PWR_CALI_DIFF,
     BSLE_CFG_INI_BUTT
 } bsle_cfg_ini;
 
@@ -147,6 +157,22 @@ typedef struct {
     uint32_t bt_srrc_freq_ref6;
     uint32_t bt_srrc_freq_ref7;
     uint32_t bt_srrc_freq_ref8;
+    uint32_t bsle_use_flash;
+    // BSLE/WIFI 间共存配置
+    // 仅在bt_coex_mode bit3为1时生效
+    //  0,1,2 三档位，档位越高，BSLE scan/initial业务相对wifi业务的优先级越高
+    uint32_t bsle_coex_param;
+    // 与wifi共存场景中，wifi连接存在时，通过该参数限制ble acl链路的速度上限
+    // 有效值为[10, 90]，实际速率约为130kbps-600kbps之间
+    uint32_t ble_coex_max_rate;
+    int32_t bsle_pwr_cali_diff;
+    // 以下参数只在flash中涉及，ini文件中没有
+    int16_t bsle_flash_temperature;
+    uint8_t bsle_flash_xotrim_coarse;
+    uint8_t bsle_flash_xotrim_fine;
+    int16_t bsle_flash_pwr_cali;
+    bd_addr_t ble_mac_bdaddr;
+    bd_addr_t sle_mac_bdaddr;
 } bfgn_bt_customization_stru;
 
 bool hbsle_hcc_customize_get_device_status(bsle_hcc_msg_c2h msg_to_host);

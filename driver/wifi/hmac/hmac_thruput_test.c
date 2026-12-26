@@ -26,7 +26,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_THRUPUT_TEST_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 #define THRUPUT_TEST_1S 1000
 
@@ -79,7 +79,7 @@ static WIFI_TCM_TEXT void hmac_thruput_dfx_process(osal_u8 type, osal_u8 value)
         return;
     }
 #else
-#ifdef _PRE_WIFI_DEBUG
+#if defined(_PRE_WIFI_DEBUG) && defined(_PRE_WLAN_SUPPORT_CCPRIV_CMD)
     if (type == THRUPUT_TEST_QUERY_RATE_STAT) {
         hmac_query_alg_tx_rate_stats(value);
         hmac_query_alg_rx_rate_stats(value);

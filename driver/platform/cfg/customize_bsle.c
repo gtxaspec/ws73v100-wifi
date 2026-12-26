@@ -40,7 +40,72 @@ extern "C" {
 #undef BSLE_DEVICE_MSG_WAIT_TIME
 #define BSLE_DEVICE_MSG_WAIT_TIME 10
 #define BSLE_DATA_COLLECTION_CLOSE_FLAG 0
+#define BSLE_TEMPERATURE_HIGH_TH 120
+#define BSLE_TEMPERATURE_LOW_TH (-40)
+#define BSLE_XOTRIM_FINE_HIGH_TH 127
+#define BSLE_XOTRIM_COARSE_HIGH_TH 15
+#define BSLE_XOTRIM_LOW_TH 0
 
+#ifndef BSLE_CFG_PA_HIGH_16BITS
+#define BSLE_CFG_PA_HIGH_16BITS 16
+#endif
+
+#ifdef CONFIG_NO_SUPPORT_INI
+bfgn_bt_customization_stru g_bsle_custom_data = {
+#ifdef CONFIG_INI_BT_COEX_MODE
+    .bt_coex_mode = CONFIG_INI_BT_COEX_MODE,
+#endif
+#ifdef CONFIG_INI_BLE_DISABLE_LL_PRIVACY
+    .ble_disable_ll_privacy = CONFIG_INI_BLE_DISABLE_LL_PRIVACY,
+#endif
+#ifdef CONFIG_INI_BSLE_SUSPEND_MODE
+    .bsle_suspend_mode = CONFIG_INI_BSLE_SUSPEND_MODE,
+#endif
+#ifdef CONFIG_INI_BSLE_SUSPEND_SCAN_INTERVAL
+    .bsle_suspend_scan_interval = CONFIG_INI_BSLE_SUSPEND_SCAN_INTERVAL,
+#else
+    .bsle_suspend_scan_interval = 300,
+#endif
+#ifdef CONFIG_INI_BSLE_SUSPEND_SCAN_WINDOW
+    .bsle_suspend_scan_window = CONFIG_INI_BSLE_SUSPEND_SCAN_WINDOW,
+#else
+    .bsle_suspend_scan_window = 30,
+#endif
+#ifdef CONFIG_INI_BSLE_FRONT_SWITCH
+    .bsle_front_switch = CONFIG_INI_BSLE_FRONT_SWITCH,
+#endif
+    .bt_maxpower = 7,
+    .bt_20dbm_txpwr_cali_num = 8,
+    .bt_20dbm_txpwr_cali_freq_ref1 = 20,
+    .bt_20dbm_txpwr_cali_freq_ref2 = 20,
+    .bt_20dbm_txpwr_cali_freq_ref3 = 20,
+    .bt_20dbm_txpwr_cali_freq_ref4 = 20,
+    .bt_20dbm_txpwr_cali_freq_ref5 = 20,
+    .bt_20dbm_txpwr_cali_freq_ref6 = 20,
+    .bt_20dbm_txpwr_cali_freq_ref7 = 20,
+    .bt_20dbm_txpwr_cali_freq_ref8 = 20,
+
+    .bt_20dbm_txpwr_cali_chl1_chl2 = ((10 << BSLE_CFG_PA_HIGH_16BITS) | 20),
+    .bt_20dbm_txpwr_cali_chl3_chl4 = ((32 << BSLE_CFG_PA_HIGH_16BITS) | 50),
+    .bt_20dbm_txpwr_cali_chl5_chl6 = ((64 << BSLE_CFG_PA_HIGH_16BITS) | 70),
+    .bt_20dbm_txpwr_cali_chl7 = 74,
+    .bt_srrc_switch = 1,
+    .bt_srrc_freq_ref1 = ((0  << BSLE_CFG_PA_HIGH_16BITS) | 10),
+    .bt_srrc_freq_ref2 = ((75 << BSLE_CFG_PA_HIGH_16BITS) | 6),
+    .bt_srrc_freq_ref3 = ((76 << BSLE_CFG_PA_HIGH_16BITS) | 6),
+    .bt_srrc_freq_ref4 = ((77 << BSLE_CFG_PA_HIGH_16BITS) | 6),
+    .bt_srrc_freq_ref5 = ((78 << BSLE_CFG_PA_HIGH_16BITS) | 14),
+    .bt_srrc_freq_ref6 = ((255 << BSLE_CFG_PA_HIGH_16BITS) | 255),
+    .bt_srrc_freq_ref7 = ((255 << BSLE_CFG_PA_HIGH_16BITS) | 255),
+    .bt_srrc_freq_ref8 = ((255 << BSLE_CFG_PA_HIGH_16BITS) | 255),
+#ifdef CONFIG_INI_BSLE_USE_FLASH
+    .bsle_use_flash = CONFIG_INI_BSLE_USE_FLASH,
+#endif
+    .bsle_coex_param = 0,
+    .ble_coex_max_rate = 31, // default value
+    .bsle_pwr_cali_diff = 0, // default value
+};
+#else
 OAL_STATIC bsle_customize_stru g_al_bsle_cust_params[BSLE_CFG_INI_BUTT]; /* 定制化参数数组 */
 
 OAL_STATIC bsle_cfg_cmd g_ast_bsle_config[] = {
@@ -102,10 +167,24 @@ OAL_STATIC bsle_cfg_cmd g_ast_bsle_config[] = {
     {"bt_srrc_pa_fre6",                BSLE_CFG_INI_BT_SRRC_PA_FRE6},
     {"bt_srrc_pa_fre7",                BSLE_CFG_INI_BT_SRRC_PA_FRE7},
     {"bt_srrc_pa_fre8",                BSLE_CFG_INI_BT_SRRC_PA_FRE8},
+    {"bsle_use_flash",                 BSLE_CFG_INI_BSLE_USE_FLASH},
+    {"bsle_coex_param",                BSLE_CFG_INI_BSLE_COEX_PARAM},
+    {"ble_coex_max_rate",              BSLE_CFG_INI_BLE_COEX_MAX_RATE},
+    {"bsle_pwr_cali_diff",             BSLE_CFG_INI_BSLE_PWR_CALI_DIFF},
     {OAL_PTR_NULL, 0}
 };
+#endif /* end of CONFIG_NO_SUPPORT_INI */
 
 OAL_STATIC bool bsle_device_msg[BSLE_DEVICE_MSG_BUTT] = { 0 };
+
+#if (CONFIG_INI_BSLE_USE_FLASH != 0)
+td_s32 bp_flash_get_temperature(td_s16 *flash_temperature);
+td_s32 bp_flash_get_xotrim_coarse(td_u8 *flash_xotrim_coarse);
+td_s32 bp_flash_get_xotrim_fine(td_u8 *flash_xotrim_fine);
+td_s32 bp_flash_get_pwr_cali(td_s16 *flash_pwr_cail);
+td_s32 bp_flash_get_ble_mac(td_u8 *flash_ble_mac_addr, td_s32 len);
+td_s32 bp_flash_get_sle_mac(td_u8 *flash_sle_mac_addr, td_s32 len);
+#endif
 
 bool hbsle_hcc_customize_get_device_status(bsle_hcc_msg_c2h msg_to_host)
 {
@@ -140,7 +219,7 @@ OAL_STATIC td_void hcc_adapt_bsle_msg_free(hcc_queue_type queue_id, td_u8 *buf, 
         osal_kfree(user_param);
     }
     if (buf != TD_NULL) {
-        kfree(tx_buf);
+        osal_kfree(tx_buf);
     }
 }
 
@@ -174,7 +253,7 @@ td_u32 hcc_adapt_bsle_msg_data_col_cmd_tx_proc(td_void *cmd, td_u32 len)
         return EXT_ERR_FAILURE;
     }
 
-    tx_buf = kzalloc(BSLE_LARGE_NETBUF_SIZE, GFP_KERNEL);
+    tx_buf = (oal_uint8 *)osal_kzalloc(BSLE_LARGE_NETBUF_SIZE, OSAL_GFP_KERNEL);
     if (tx_buf == NULL) {
         oam_error_log0(0, OAM_SF_CFG, "hcc_adapt_bsle_msg_data_col_cmd_tx_proc: alloc tx_buf fail\n");
         return OAL_ERR_CODE_ALLOC_MEM_FAIL;
@@ -188,7 +267,7 @@ td_u32 hcc_adapt_bsle_msg_data_col_cmd_tx_proc(td_void *cmd, td_u32 len)
 
     if ((len > BSLE_LARGE_NETBUF_SIZE - hcc_get_head_len() - sizeof(bsle_msg_tag)) || (len == 0)) {
         oam_error_log1(0, OAM_SF_CFG, "hcc_adapt_bsle_msg_data_col_cmd_tx_proc: got wrong ul_data_len[%d]\n", len);
-        kfree(tx_buf);
+        osal_kfree(tx_buf);
         return OAL_FAIL;
     }
     oal_print_err("hcc_adapt_bsle_msg_data_col_cmd_tx_proc:%d\n", len);
@@ -215,7 +294,7 @@ td_u32 hcc_adapt_bsle_msg_data_col_cmd_tx_proc(td_void *cmd, td_u32 len)
     if (unlikely(ret != OAL_SUCC)) {
         oam_error_log2(0, OAM_SF_CFG,
             "hcc_adapt_bsle_msg_data_col_cmd_tx_proc fail ret[%d] buf[%p]\n", ret, (uintptr_t)data_buf);
-        kfree(tx_buf);
+        osal_kfree(tx_buf);
     }
     return ret;
 }
@@ -287,16 +366,17 @@ OAL_STATIC hcc_adapt_ops g_hcc_bsle_msg_adapt = {
     .rx_proc = hcc_adapt_bsle_msg_rx_proc,
 };
 
+#ifndef CONFIG_NO_SUPPORT_INI
 OAL_STATIC osal_s32 hbsle_config_init_custom(void)
 {
-    td_s32 bsle_cfg_id;
+    td_u32 bsle_cfg_id;
     td_s32 ret = INI_FAILED;
     (osal_void)memset_s(g_al_bsle_cust_params, sizeof(g_al_bsle_cust_params), 0, sizeof(g_al_bsle_cust_params));
     for (bsle_cfg_id = 0; bsle_cfg_id < BSLE_CFG_INI_BUTT; bsle_cfg_id++) {
         /* 获取bsle的配置值 */
         ret = get_cust_conf_int32_etc(INI_MODU_DEV_BT, g_ast_bsle_config[bsle_cfg_id].name,
             &(g_al_bsle_cust_params[bsle_cfg_id].val));
-        if (INI_FAILED == ret) {
+        if (ret == INI_FAILED) {
             g_al_bsle_cust_params[bsle_cfg_id].value_state = OAL_FALSE;
             continue;
         }
@@ -311,176 +391,276 @@ OAL_STATIC osal_s32 hbsle_config_init_custom(void)
 OAL_STATIC oal_void hbsle_custom_fill_ini_param(bfgn_bt_customization_stru *bsle_custom_data, td_s32 bsle_cfg_id,
     oal_int32 val)
 {
-    #define BSLE_CFG_PA_HIGH_16BITS 16 // for PA, high 16bits = freq ,low 16 bits = ref
     switch (bsle_cfg_id) {
         case BSLE_CFG_INI_BT_COEX_MODE:
-            bsle_custom_data->bt_coex_mode = val;
+            bsle_custom_data->bt_coex_mode = (uint32_t)val;
             break;
         case BSLE_CFG_INI_BLE_DISABLE_LL_PRIVACY:
-            bsle_custom_data->ble_disable_ll_privacy = val;
+            bsle_custom_data->ble_disable_ll_privacy = (uint32_t)val;
             break;
         case BSLE_CFG_INI_BSLE_SUSPEND_MODE:
-            bsle_custom_data->bsle_suspend_mode = val;
+            bsle_custom_data->bsle_suspend_mode = (uint32_t)val;
             break;
         case BSLE_CFG_INI_BSLE_SUSPEND_SCAN_INTERVAL:
-            bsle_custom_data->bsle_suspend_scan_interval = val;
+            bsle_custom_data->bsle_suspend_scan_interval = (uint32_t)val;
             break;
         case BSLE_CFG_INI_BSLE_SUSPEND_SCAN_WINDOW:
-            bsle_custom_data->bsle_suspend_scan_window = val;
+            bsle_custom_data->bsle_suspend_scan_window = (uint32_t)val;
             break;
         case BSLE_CFG_INI_BSLE_FRONT_SWITCH:
-            bsle_custom_data->bsle_front_switch = val;
+            bsle_custom_data->bsle_front_switch = (uint32_t)val;
             break;
         case BSLE_CFG_INI_BT_MAXPOWER:
             bsle_custom_data->bt_maxpower = val;
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_REF_NUM:
-            bsle_custom_data->bt_20dbm_txpwr_cali_num = val;
+            bsle_custom_data->bt_20dbm_txpwr_cali_num = (uint32_t)val;
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_REF_BAND1:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref1 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref1 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_REF_BAND2:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref2 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref2 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_REF_BAND3:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref3 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref3 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_REF_BAND4:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref4 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref4 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_REF_BAND5:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref5 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref5 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_REF_BAND6:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref6 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref6 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_REF_BAND7:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref7 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref7 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_REF_BAND8:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref8 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref8 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE1:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref1 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref1 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE2:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref2 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref2 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE3:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref3 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref3 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE4:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref4 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref4 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE5:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref5 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref5 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE6:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref6 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref6 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE7:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref7 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref7 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE8:
-            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref8 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_freq_ref8 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE_BLOCK1:
-            bsle_custom_data->bt_20dbm_txpwr_cali_chl1_chl2 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_chl1_chl2 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE_BLOCK2:
-            bsle_custom_data->bt_20dbm_txpwr_cali_chl1_chl2 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_chl1_chl2 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE_BLOCK3:
-            bsle_custom_data->bt_20dbm_txpwr_cali_chl3_chl4 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_chl3_chl4 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE_BLOCK4:
-            bsle_custom_data->bt_20dbm_txpwr_cali_chl3_chl4 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_chl3_chl4 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE_BLOCK5:
-            bsle_custom_data->bt_20dbm_txpwr_cali_chl5_chl6 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_20dbm_txpwr_cali_chl5_chl6 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE_BLOCK6:
-            bsle_custom_data->bt_20dbm_txpwr_cali_chl5_chl6 |= (val & 0xffff);
+            bsle_custom_data->bt_20dbm_txpwr_cali_chl5_chl6 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_CALI_TXPWR_PA_FRE_BLOCK7:
-            bsle_custom_data->bt_20dbm_txpwr_cali_chl7 = val;
+            bsle_custom_data->bt_20dbm_txpwr_cali_chl7 = (uint32_t)val;
             break;
         case BSLE_CFG_INI_BT_SRRC_SWITCH:
-            bsle_custom_data->bt_srrc_switch = val;
+            bsle_custom_data->bt_srrc_switch = (uint32_t)val;
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_REF_VAL1:
-            bsle_custom_data->bt_srrc_freq_ref1 |= (val & 0xffff);
+            bsle_custom_data->bt_srrc_freq_ref1 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_REF_VAL2:
-            bsle_custom_data->bt_srrc_freq_ref2 |= (val & 0xffff);
+            bsle_custom_data->bt_srrc_freq_ref2 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_REF_VAL3:
-            bsle_custom_data->bt_srrc_freq_ref3 |= (val & 0xffff);
+            bsle_custom_data->bt_srrc_freq_ref3 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_REF_VAL4:
-            bsle_custom_data->bt_srrc_freq_ref4 |= (val & 0xffff);
+            bsle_custom_data->bt_srrc_freq_ref4 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_REF_VAL5:
-            bsle_custom_data->bt_srrc_freq_ref5 |= (val & 0xffff);
+            bsle_custom_data->bt_srrc_freq_ref5 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_REF_VAL6:
-            bsle_custom_data->bt_srrc_freq_ref6 |= (val & 0xffff);
+            bsle_custom_data->bt_srrc_freq_ref6 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_REF_VAL7:
-            bsle_custom_data->bt_srrc_freq_ref7 |= (val & 0xffff);
+            bsle_custom_data->bt_srrc_freq_ref7 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_REF_VAL8:
-            bsle_custom_data->bt_srrc_freq_ref8 |= (val & 0xffff);
+            bsle_custom_data->bt_srrc_freq_ref8 |= ((uint32_t)val & 0xffff);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_FRE1:
-            bsle_custom_data->bt_srrc_freq_ref1 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_srrc_freq_ref1 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_FRE2:
-            bsle_custom_data->bt_srrc_freq_ref2 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_srrc_freq_ref2 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_FRE3:
-            bsle_custom_data->bt_srrc_freq_ref3 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_srrc_freq_ref3 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_FRE4:
-            bsle_custom_data->bt_srrc_freq_ref4 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_srrc_freq_ref4 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_FRE5:
-            bsle_custom_data->bt_srrc_freq_ref5 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_srrc_freq_ref5 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_FRE6:
-            bsle_custom_data->bt_srrc_freq_ref6 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_srrc_freq_ref6 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_FRE7:
-            bsle_custom_data->bt_srrc_freq_ref7 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_srrc_freq_ref7 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
             break;
         case BSLE_CFG_INI_BT_SRRC_PA_FRE8:
-            bsle_custom_data->bt_srrc_freq_ref8 |= (val << BSLE_CFG_PA_HIGH_16BITS);
+            bsle_custom_data->bt_srrc_freq_ref8 |= ((uint32_t)val << BSLE_CFG_PA_HIGH_16BITS);
+            break;
+        case BSLE_CFG_INI_BSLE_USE_FLASH:
+            bsle_custom_data->bsle_use_flash = (uint32_t)val;
+            break;
+        case BSLE_CFG_INI_BSLE_COEX_PARAM:
+            bsle_custom_data->bsle_coex_param = (uint32_t)val;
+            break;
+        case BSLE_CFG_INI_BLE_COEX_MAX_RATE:
+            bsle_custom_data->ble_coex_max_rate = (uint32_t)val;
+            break;
+        case BSLE_CFG_INI_BSLE_PWR_CALI_DIFF:
+            bsle_custom_data->bsle_pwr_cali_diff = val;
             break;
         default:
             oam_error_log1(0, OAM_SF_CFG, "unknown bsle cfg id:[%d]\n", bsle_cfg_id);
     }
 }
+#endif /* end of CONFIG_NO_SUPPORT_INI */
+#if (CONFIG_INI_BSLE_USE_FLASH != 0)
+OAL_STATIC oal_void hbsle_custom_param_verify(bfgn_bt_customization_stru *bsle_custom_data)
+{
+    td_u8 addr_illegals_type_one[BD_ADDR_LEN] = {0, 0, 0, 0, 0, 0};
+    td_u8 addr_illegals_type_two[BD_ADDR_LEN] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+    // 判断为非法值后，不采用FLASH校准值
+    if (bsle_custom_data->bsle_flash_temperature > BSLE_TEMPERATURE_HIGH_TH ||
+        bsle_custom_data->bsle_flash_temperature < BSLE_TEMPERATURE_LOW_TH ||
+        bsle_custom_data->bsle_flash_xotrim_coarse > BSLE_XOTRIM_COARSE_HIGH_TH ||
+        bsle_custom_data->bsle_flash_xotrim_fine > BSLE_XOTRIM_FINE_HIGH_TH) {
+        bsle_custom_data->bsle_use_flash = 0;
+        oam_warning_log0(0, OAM_SF_CFG, "hbsle_custom_param_verify fail! param illegals\n");
+        return;
+    }
+    if ((memcmp(&bsle_custom_data->ble_mac_bdaddr.addr[0], &addr_illegals_type_one[0], BD_ADDR_LEN) == 0 ||
+        memcmp(&bsle_custom_data->ble_mac_bdaddr.addr[0], &addr_illegals_type_two[0], BD_ADDR_LEN) == 0) &&
+        (memcmp(&bsle_custom_data->sle_mac_bdaddr.addr[0], &addr_illegals_type_one[0], BD_ADDR_LEN) == 0 ||
+        memcmp(&bsle_custom_data->sle_mac_bdaddr.addr[0], &addr_illegals_type_two[0], BD_ADDR_LEN) == 0)) {
+        bsle_custom_data->bsle_use_flash = 0;
+        oam_warning_log0(0, OAM_SF_CFG, "hbsle_custom_param_verify fail! mac_addr illegals\n");
+    }
+}
+OAL_STATIC oal_void hbsle_custom_read_flash(bfgn_bt_customization_stru *bsle_custom_data)
+{
+    td_s32 ret, ret_ble_mac, ret_sle_mac;
+    td_s16 flash_temperature = 0;
+    td_u8 flash_xotrim_coarse = 0;
+    td_u8 flash_xotrim_fine = 0;
+    td_s16 flash_pwr_cail = 0;
+    bd_addr_t flash_ble_mac_addr = {{0}};
+    bd_addr_t flash_sle_mac_addr = {{0}};
+    bd_addr_t default_bdaddr = {{ 0xEE, 0xEF, 0x33, 0x2B, 0x1D, 0x1C }};
+    ret = bp_flash_get_temperature(&flash_temperature);
+    ret |= bp_flash_get_xotrim_coarse(&flash_xotrim_coarse);
+    ret |= bp_flash_get_xotrim_fine(&flash_xotrim_fine);
+    ret |= bp_flash_get_pwr_cali(&flash_pwr_cail);
+    if (ret != INI_SUCC) {
+        oam_warning_log0(0, OAM_SF_CFG, "hbsle_custom_read_flash read fail!\n");
+        bsle_custom_data->bsle_use_flash = 0;
+    } else {
+        bsle_custom_data->bsle_flash_temperature = flash_temperature;
+        bsle_custom_data->bsle_flash_xotrim_coarse = flash_xotrim_coarse;
+        bsle_custom_data->bsle_flash_xotrim_fine = flash_xotrim_fine;
+        bsle_custom_data->bsle_flash_pwr_cali = flash_pwr_cail;
+    }
+    ret_ble_mac = bp_flash_get_ble_mac(&flash_ble_mac_addr.addr[0], BD_ADDR_LEN);
+    if (ret_ble_mac != INI_SUCC) {
+        oam_warning_log0(0, OAM_SF_CFG, "hbsle_custom_read_flash ble mac err\n");
+        (void)memcpy_s(&bsle_custom_data->ble_mac_bdaddr.addr[0], BD_ADDR_LEN, &default_bdaddr.addr[0], BD_ADDR_LEN);
+    } else {
+        (void)memcpy_s(&bsle_custom_data->ble_mac_bdaddr.addr[0], BD_ADDR_LEN, &flash_ble_mac_addr.addr[0],
+                       BD_ADDR_LEN);
+    }
+    ret_sle_mac = bp_flash_get_sle_mac(&flash_sle_mac_addr.addr[0], BD_ADDR_LEN);
+    if (ret_sle_mac != INI_SUCC) {
+        oam_warning_log0(0, OAM_SF_CFG, "hbsle_custom_read_flash sle mac err\n");
+        (void)memcpy_s(&bsle_custom_data->sle_mac_bdaddr.addr[0], BD_ADDR_LEN, &default_bdaddr.addr[0], BD_ADDR_LEN);
+    } else {
+        (void)memcpy_s(&bsle_custom_data->sle_mac_bdaddr.addr[0], BD_ADDR_LEN, &flash_sle_mac_addr.addr[0],
+                       BD_ADDR_LEN);
+    }
+    if (ret_ble_mac != INI_SUCC && ret_sle_mac != INI_SUCC) {
+        bsle_custom_data->bsle_use_flash = 0;
+    }
+    hbsle_custom_param_verify(bsle_custom_data);
+    if (bsle_custom_data->bsle_use_flash == 0) {
+        oam_warning_log0(0, OAM_SF_CFG, "hbsle_calidata_from_efuse\n");
+    } else {
+        oam_warning_log0(0, OAM_SF_CFG, "hbsle_calidata_from_flash\n");
+    }
+}
+#endif
 
+#ifdef CONFIG_NO_SUPPORT_INI
 OAL_STATIC oal_void hbsle_custom_adapt_device_ini_param(bfgn_bt_customization_stru *bsle_custom_data)
 {
-    oal_int32 bsle_cfg_id;
-    bsle_customize_stru temp_para;
-    if (NULL == bsle_custom_data) {
+    if (bsle_custom_data == NULL) {
         oam_error_log0(0, OAM_SF_CFG, "{hbsle_custom_adapt_device_ini_param::bsle_custom_data is NULL.}\n");
         return;
     }
-
+    (void)memcpy_s(bsle_custom_data, sizeof(bfgn_bt_customization_stru), &g_bsle_custom_data,
+                   sizeof(bfgn_bt_customization_stru));
+}
+#else
+OAL_STATIC oal_void hbsle_custom_adapt_device_ini_param(bfgn_bt_customization_stru *bsle_custom_data)
+{
+    oal_uint32 bsle_cfg_id;
+    bsle_customize_stru temp_para;
+    if (bsle_custom_data == NULL) {
+        oam_error_log0(0, OAM_SF_CFG, "{hbsle_custom_adapt_device_ini_param::bsle_custom_data is NULL.}\n");
+        return;
+    }
     // 填充给bsle的device侧发送协商好的结构体
     for (bsle_cfg_id = 0; bsle_cfg_id < BSLE_CFG_INI_BUTT; bsle_cfg_id++) {
         temp_para = g_al_bsle_cust_params[bsle_cfg_id];
-        if (OAL_FALSE == temp_para.value_state) {
+        if (temp_para.value_state == OAL_FALSE) {
             continue;
         }
         oam_error_log2(0, OAM_SF_CFG, "bsle cfg id is %d, val is %d\n", bsle_cfg_id, temp_para.val);
         hbsle_custom_fill_ini_param(bsle_custom_data, bsle_cfg_id, temp_para.val);
     }
+#if (CONFIG_INI_BSLE_USE_FLASH != 0)
+    if (g_al_bsle_cust_params[BSLE_CFG_INI_BSLE_USE_FLASH].val != 0) {
+        hbsle_custom_read_flash(bsle_custom_data);
+    }
+#endif
 }
+#endif /* end of CONFIG_NO_SUPPORT_INI */
 
 static td_void hbsle_hcc_custom_param_init(hcc_transfer_param *param)
 {
@@ -497,7 +677,7 @@ static td_s32 hbsle_hcc_custom_txbuf_alloc(td_u32 buf_len, td_u8 **pst_buf, td_u
     hcc_handler *hcc = hcc_get_handler(HCC_CHANNEL_AP);
 #endif
     td_u8 *tx_buf;
-    tx_buf = kzalloc(buf_len, GFP_KERNEL);
+    tx_buf = osal_kzalloc(buf_len, OSAL_GFP_KERNEL);
     if (tx_buf == NULL) {
         oam_error_log0(0, OAM_SF_CFG, "hbsle_hcc_custom_ini_data_buf::alloc tx_buf fail\n");
         return OAL_ERR_CODE_ALLOC_MEM_FAIL;
@@ -518,6 +698,7 @@ td_s32 hbsle_hcc_custom_ini_data_buf(void)
 {
     size_t data_len = sizeof(bfgn_bt_customization_stru);
     oal_int32 ret;
+    errno_t res;
     oal_uint8 *tx_buf, *data_buf, *msg_tag_buf;
     hcc_transfer_param hcc_transfer_param = { 0 };
     bsle_msg_tag bsle_msg_tag = { 0 };
@@ -540,7 +721,7 @@ td_s32 hbsle_hcc_custom_ini_data_buf(void)
 
     if ((data_len > BSLE_LARGE_NETBUF_SIZE - hcc_get_head_len() - sizeof(bsle_msg_tag)) || (data_len == 0)) {
         oam_error_log1(0, OAM_SF_CFG, "hbsle_hcc_custom_ini_data_buf::got wrong ul_data_len[%d]\n", data_len);
-        kfree(tx_buf);
+        osal_kfree(tx_buf);
         return OAL_FAIL;
     }
     oal_print_err("***hbsle_hcc_custom_ini_data_buf:%zu ***********\n", data_len);
@@ -548,25 +729,25 @@ td_s32 hbsle_hcc_custom_ini_data_buf(void)
     // 填充device侧识别消息类型的信元
     bsle_msg_tag.len = data_len;
     bsle_msg_tag.type = BSLE_MSG_HCC_TYPE_CUSTOMIZE_DATA;
-    ret = memcpy_s(msg_tag_buf, sizeof(bsle_msg_tag), &bsle_msg_tag, sizeof(bsle_msg_tag));
-    if (ret != EOK) {
-        oam_warning_log0(0, "memcpy_s failed ret[%d]. \r\n", ret);
-        kfree(tx_buf);
-        return ret;
+    res = memcpy_s(msg_tag_buf, sizeof(bsle_msg_tag), &bsle_msg_tag, sizeof(bsle_msg_tag));
+    if (res != EOK) {
+        oam_warning_log0(0, "memcpy_s failed ret[%d]. \r\n", res);
+        osal_kfree(tx_buf);
+        return res;
     }
 
-    ret = memcpy_s(data_buf, data_len, &bsle_custom_data, data_len);
-    if (ret != EOK) {
-        oam_warning_log0(0, "memcpy_s failed ret[%d]. \r\n", ret);
-        kfree(tx_buf);
-        return ret;
+    res = memcpy_s(data_buf, data_len, &bsle_custom_data, data_len);
+    if (res != EOK) {
+        oam_warning_log0(0, "memcpy_s failed ret[%d]. \r\n", res);
+        osal_kfree(tx_buf);
+        return res;
     }
 
     hbsle_hcc_custom_param_init(&hcc_transfer_param);
-    ret = (oal_uint32)hcc_tx_data(HCC_CHANNEL_AP, tx_buf, buf_len, &hcc_transfer_param);
+    ret = hcc_tx_data(HCC_CHANNEL_AP, tx_buf, buf_len, &hcc_transfer_param);
     if (unlikely(ret != OAL_SUCC)) {
         oam_error_log2(0, OAM_SF_CFG, "hbsle_hcc_custom_ini_data_buf fail ret[%d] buf[%p]\n", ret, (uintptr_t)data_buf);
-        kfree(tx_buf);
+        osal_kfree(tx_buf);
     }
     return ret;
 }
@@ -581,15 +762,17 @@ int hbsle_hcc_customize_h2d_data_cfg(void)
         return OAL_FAIL;
     }
 
+#ifndef CONFIG_NO_SUPPORT_INI
     /* bsle上电时重读定制化配置，配置数值先保存在全局变量中，读取和发送分开 */
     ret = hbsle_config_init_custom();
-    if (OAL_SUCC != ret) {
+    if (ret != OAL_SUCC) {
         oam_warning_log1(0, OAM_SF_CFG, "hbsle_hcc_customize_h2d_data_cfg data ret[%d]\n", ret);
     }
+#endif
 
     /* 构建定制化数据的结构体，发送此数据给hcc */
     ret = hbsle_hcc_custom_ini_data_buf();
-    if (unlikely(OAL_SUCC != ret)) {
+    if (unlikely(ret != OAL_SUCC)) {
         oam_error_log1(0, OAM_SF_CFG, "hbsle_hcc_customize_h2d_data_cfg priv ini data fail, ret[%d]\n", ret);
         return OAL_FAIL;
     }

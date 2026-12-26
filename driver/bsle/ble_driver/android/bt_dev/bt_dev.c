@@ -108,6 +108,15 @@ static int rx_restore(struct sk_buff *skb)
     return EOK;
 }
 
+void rx_clean(void)
+{
+    // clear queue
+    osal_spin_lock(&g_bt_dev.rx_lock);
+    skb_queue_purge(&g_bt_dev.rx_queue);
+    osal_spin_unlock(&g_bt_dev.rx_lock);
+    bt_dev_info("%s():clear rx queue finished \n", __FUNCTION__);
+}
+
 int bt_dev_rx(uint8_t *data, uint16_t len)
 {
     bt_dev_debug("%s:%d len:%d\n", __FUNCTION__, __LINE__, len);
@@ -118,12 +127,19 @@ void bt_dev_tx_register(dev_tx tx)
 {
     g_bt_dev.tx = tx;
 }
-
+#define DFR_ATOMIC_STATUS_IDLE          0
 static int bt_misc_dev_open(struct inode *inode, struct file *filp)
 {
     oal_uint64 start = oal_get_time_stamp_from_timeval();
     oal_uint64 end = 0;
     int ret;
+
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
+    if (plat_dfr_status_get() != DFR_ATOMIC_STATUS_IDLE) {
+        bt_dev_info("ble dfr not finish open \r\n");
+        return -EINVAL;
+    }
+#endif
 
     bt_dev_info("%s:%d\n", __FUNCTION__, __LINE__);
     if (get_ble_state() == BLE_ON) {
@@ -153,10 +169,6 @@ static osal_u8 type = BT_TYPE_UNKNOWN;
 
 static ssize_t bt_misc_dev_write(struct file *filp, const char __user *buf, size_t count, loff_t *f_pos)
 {
-    if (get_ble_state() == BLE_OFF) {
-        bt_dev_debug("bt misc dev write ble closed \n");
-        return -EINVAL;
-    }
     if (buf == NULL) {
         bt_dev_debug("buf is NULL\n");
         return -EINVAL;
@@ -207,10 +219,6 @@ static ssize_t bt_misc_dev_read(struct file *filp, char __user *buf, size_t coun
     size_t len;
     struct sk_buff *skb = NULL;
     bt_dev_debug("%s:%d count:%d\n", __FUNCTION__, __LINE__, count);
-    if (get_ble_state() == BLE_OFF) {
-        bt_dev_debug("bt misc dev read ble closed \n");
-        return -EINVAL;
-    }
     skb = rx_pop();
     if (skb == NULL) {
         bt_dev_debug("rx_queue is null\r\n");
@@ -234,10 +242,6 @@ static unsigned int bt_misc_dev_poll(struct file *filp, struct poll_table_struct
 {
     unsigned int mask = 0;
     bt_dev_debug("%s:%d\n", __FUNCTION__, __LINE__);
-    if (get_ble_state() == BLE_OFF) {
-        bt_dev_debug("bt misc dev poll ble closed \n");
-        return -EINVAL;
-    }
     poll_wait(filp, &g_bt_dev.rx_wait, wait);
     if (g_bt_dev.rx_queue.qlen != 0) {
         mask |= POLLIN | POLLRDNORM;
@@ -249,10 +253,6 @@ static unsigned int bt_misc_dev_poll(struct file *filp, struct poll_table_struct
 static long bt_misc_dev_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 {
     bt_dev_debug("%s:%d\n", __FUNCTION__, __LINE__);
-    if (get_ble_state() == BLE_OFF) {
-        bt_dev_debug("bt misc dev ioctl ble closed \n");
-        return -EINVAL;
-    }
     return EOK;
 }
 
@@ -279,6 +279,7 @@ static int bt_misc_dev_release(struct inode *inode, struct file *filp)
         if (end >= start + BLE_DEVICE_CLOSE_FINISH_MAX_WAIT_TIME) {
             bt_dev_info("ble close device finish fail ,time out \n");
             pm_ble_enable_reply_cb_host_register(NULL);
+            rx_clean();
             set_ble_state(BLE_OFF);
             return EOK;
         }
@@ -286,6 +287,7 @@ static int bt_misc_dev_release(struct inode *inode, struct file *filp)
     end = oal_get_time_stamp_from_timeval();
     bt_dev_info(" ble close ,time:%lld \n", end - start);
     pm_ble_enable_reply_cb_host_register(NULL);
+    rx_clean();
     return EOK;
 }
 

@@ -43,7 +43,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_STA_PM_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 /*****************************************************************************
   2 全局变量定义
@@ -302,7 +302,7 @@ osal_void hmac_config_mvap_set_sta_pm_on(hmac_vap_stru *hmac_vap, oal_bool_enum 
         return;
     }
 
-    if (mvap_up && !(hmac_vap->vap_state == MAC_VAP_STATE_UP || hmac_vap->vap_state == MAC_VAP_STATE_PAUSE
+    if (mvap_up == OAL_TRUE && !(hmac_vap->vap_state == MAC_VAP_STATE_UP || hmac_vap->vap_state == MAC_VAP_STATE_PAUSE
 #ifdef _PRE_WLAN_FEATURE_P2P
         || (hmac_vap->vap_state == MAC_VAP_STATE_LISTEN  && hmac_vap->user_nums > 0)
 #endif

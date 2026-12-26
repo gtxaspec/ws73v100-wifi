@@ -87,10 +87,12 @@ void ble_hci_register_recv_data_cb(sle_recv_data_cb_t cb)
 
 static int sle_chan_recv_data(sle_chan_id_t chan_id, uint8_t **data_buf, uint16_t *buf_size)
 {
-    sle_nl_msg_t sle_msg = {0};
+    sle_nl_msg_t sle_msg;
     socklen_t addr_len;
     size_t data_len;
-    sle_chan_cfg_t *chan_cfg;
+    sle_chan_cfg_t *chan_cfg = NULL;
+
+    memset_s(&sle_msg, sizeof(sle_nl_msg_t), 0, sizeof(sle_nl_msg_t));
     chan_cfg = sle_chan_find_cfg(chan_id);
     if (data_buf == NULL || buf_size == NULL || chan_cfg == NULL) {
         printf("ERROR: [sle_chan_recv_data] not find chan, chan_id: %d\n", chan_id);
@@ -159,7 +161,7 @@ static int sle_chan_send_data(sle_chan_id_t chan_id, uint8_t *data, uint16_t dat
     if (memset_s(nlh, NLMSG_SPACE(data_len), 0, sizeof(struct nlmsghdr)) != EOK) {
         printf("ERROR: [sle_chan_recv_data] memset_s failed!\n");
     }
-    nlh->nlmsg_len = NLMSG_LENGTH(data_len);
+    nlh->nlmsg_len = (uint32_t)NLMSG_LENGTH(data_len);
     /* 修改成进程id， getpid接口 */
     nlh->nlmsg_pid = chan_cfg->user_port;
     if (memcpy_s(NLMSG_DATA(nlh), data_len, data, data_len) != EOK) {

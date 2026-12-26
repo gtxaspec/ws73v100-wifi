@@ -183,7 +183,7 @@ OAL_STATIC osal_u32  uapi_ccpriv_setcountry(oal_net_device_stru *net_dev, osal_s
 {
 #ifdef _PRE_WLAN_FEATURE_11D
     osal_s32                         ret;
-    osal_u32                       arg_ret;
+    osal_u32                       uret;
     osal_u32                       off_set;
     osal_s8                         arg[WAL_HIPRIV_CMD_NAME_MAX_LEN];
     osal_s8                        *para;
@@ -193,11 +193,11 @@ OAL_STATIC osal_u32  uapi_ccpriv_setcountry(oal_net_device_stru *net_dev, osal_s
         return (osal_u32)(-ret);
     }
     /* 获取国家码字符串 */
-    arg_ret = wal_get_cmd_one_arg(param, arg, OAL_SIZEOF(arg), &off_set);
-    if (arg_ret != OAL_SUCC) {
+    uret = wal_get_cmd_one_arg(param, arg, OAL_SIZEOF(arg), &off_set);
+    if (uret != OAL_SUCC) {
         oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_setcountry::wal_get_cmd_one_arg return err_code [%d]!}",
-                         arg_ret);
-        return arg_ret;
+                         uret);
+        return uret;
     }
     para = &arg[0];
     // 查表判断国家码是否合规
@@ -205,13 +205,13 @@ OAL_STATIC osal_u32  uapi_ccpriv_setcountry(oal_net_device_stru *net_dev, osal_s
         wifi_printf("wal_ccpriv_setcountry::country is illegal!\r\n");
         return OAL_SUCC;
     }
-    hwifi_set_country_code_etc(para, COUNTRY_CODE_LEN);
-    // 配置国家码
-    hwifi_config_init_ini_country(net_dev); /* 打开wifi的情况下向device抛事件 */
+
+    uret = wal_setcountry(net_dev, para);
+
 #else
     oam_warning_log0(0, OAM_SF_ANY, "{uapi_ccpriv_setcountry::_PRE_WLAN_FEATURE_11D is not define!}\r\n");
 #endif
-    return OAL_SUCC;
+    return uret;
 }
 
 /*****************************************************************************
@@ -477,95 +477,6 @@ osal_u32 uapi_ccpriv_ampdu_tx_on(oal_net_device_stru *net_dev, osal_s8 *param)
     return OAL_SUCC;
 }
 
-/*****************************************************************************
- 功能描述  : 混杂模式命令参数解析
- 修改历史      :
-  1.日    期   : 2021年4月21日
-    修改内容   : 新生成函数
-*****************************************************************************/
-osal_u32 wal_ccpriv_set_monitor_cmd_proc(osal_s8 *param, osal_u8 *cmd)
-{
-    osal_u8 cur_para;
-    osal_s32 i;
-    osal_u32 ret;
-    osal_u32 off_set = 0;
-    osal_s8 arg_list[4][WAL_HIPRIV_CMD_NAME_MAX_LEN]; /* 4:用于存储四种帧类型的开关参数 */
-
-    for (i = 0; i < 4; ++i) { /* 第1/2/3/4个参数分别是:mdata,udata,mmgmt,umgmt */
-        param += off_set;
-        ret = wal_get_cmd_one_arg(param, &(arg_list[i][0]), OAL_SIZEOF(arg_list[i]), &off_set);
-        if (ret != OAL_SUCC) {
-            oam_warning_log2(0, OAM_SF_ANY, "{wal_ccpriv_set_monitor_cmd_proc::parse cmd err=%d, i=%d}", ret, i);
-            return OAL_CONTINUE;
-        }
-        cur_para = (osal_u8)oal_atoi((const osal_s8 *)arg_list[i]);
-        if ((cur_para == 0) || (cur_para == 1)) {
-            *cmd |= (cur_para << i);
-        } else {
-            oam_error_log2(0, OAM_SF_ANY, "{wal_ccpriv_set_monitor_cmd_proc::invalid cur_para=%d, i=%d}", cur_para, i);
-            return OAL_ERR_CODE_INVALID_CONFIG;
-        }
-    }
-
-    return OAL_SUCC;
-}
-
-/*****************************************************************************
- 功能描述  : 开启或关闭monitor模式
-
- 修改历史      :
-  1.日    期   : 2016年3月14日
-    修改内容   : 新生成函数
-*****************************************************************************/
-osal_u32 uapi_ccpriv_set_monitor_switch(oal_net_device_stru *netdev, osal_s8 *pc_param)
-{
-    osal_u32           off_set;
-    osal_char          ac_name[WAL_HIPRIV_CMD_NAME_MAX_LEN] = {0};
-    osal_u8            msg_parma[2] = {0}; /* 2：表示msg参数有两个 */
-    osal_u8            cmd_para = 0;
-    osal_u8            cmd_para_switch = 0;
-    osal_u32           ret;
-
-    ret = wal_get_cmd_one_arg(pc_param, ac_name, OAL_SIZEOF(ac_name), &off_set);
-    if (ret != HI_SUCCESS) {
-        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_monitor_switch::wal_get_cmd_one_arg fail [%d]}", ret);
-        return ret;
-    }
-
-    cmd_para_switch = (osal_u8)oal_atoi((const osal_s8 *)ac_name);
-    if (cmd_para_switch == 0) {
-        /* 关闭混杂模式 */
-        cmd_para = 0;
-    } else if (cmd_para_switch == 1) {
-        /* 开启混杂模式 */
-        ret = wal_ccpriv_set_monitor_cmd_proc(pc_param + off_set, &cmd_para);
-        if (ret != OAL_SUCC && ret != OAL_CONTINUE) {
-            oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_monitor_switch::cmd proc err [%d]}", ret);
-            return ret;
-        }
-    } else if (cmd_para_switch != 2) { /* 2: 打印混杂统计的帧数据 */
-        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_monitor_switch::invalid switch para[%d]}", cmd_para_switch);
-        return OAL_ERR_CODE_INVALID_CONFIG;
-    }
-
-    oam_warning_log2(0, OAM_SF_ANY, "{uapi_ccpriv_set_monitor_switch::switch=[%d], cmd_para=[%d]}",
-                     cmd_para_switch, cmd_para);
-
-    /***************************************************************************
-                                抛事件到wal层处理
-    ***************************************************************************/
-    msg_parma[0] = cmd_para;
-    msg_parma[1] = cmd_para_switch;
-    ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(netdev), WLAN_MSG_W2H_CFG_MONITOR_EN,
-        (osal_u8 *)&msg_parma, sizeof(msg_parma));
-    if (OAL_UNLIKELY(ret != HI_SUCCESS)) {
-        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_monitor_switch::return err code [%u]!}", ret);
-        return ret;
-    }
-
-    return HI_SUCCESS;
-}
-
 #ifdef _PRE_WLAN_FEATURE_SNIFFER
 /*****************************************************************************
  功能描述  : 抓包配置命令"sniffer_save_file 1"的处理强制打开抓包模式
@@ -703,7 +614,7 @@ osal_u32 uapi_ccpriv_get_vap_stat(oal_net_device_stru *net_dev, osal_s8 *param)
     frw_msg                     cfg_info;
     hmac_vap_query_stats_stru  *fill_msg = OSAL_NULL;
 
-    /* echo "wlan0 get_vap_stat [clr]" > /sys/hisys/ccpriv" */
+    /* echo "wlan0 get_vap_stat [clr]" > /sys/ccsys/ccpriv" */
     ret = wal_get_cmd_one_arg(param, args, OAL_SIZEOF(args), &off_set);
     if (ret == OAL_SUCC && osal_strcmp("clr", (const osal_s8 *)args) == 0) {
         stat_clr = 1;
@@ -726,6 +637,7 @@ osal_u32 uapi_ccpriv_get_vap_stat(oal_net_device_stru *net_dev, osal_s8 *param)
     if ((ret != OAL_SUCC) || (cfg_info.rsp == OAL_PTR_NULL)) {
         oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_get_vap_stat::send_sync_cfg_to_host return err code %d!}", ret);
         printk("{uapi_ccpriv_get_vap_stat::send_sync_cfg_to_host return err code %d!}", ret);
+        oal_free(fill_msg);
         return ret;
     }
 
@@ -1592,16 +1504,16 @@ osal_u32 uapi_ccpriv_set_sleep(oal_net_device_stru *net_dev, osal_s8 *param)
     osal_s8              cmd[WAL_HIPRIV_CMD_NAME_MAX_LEN];
     osal_u8              allow_sleep;
 
-    if (wal_get_cmd_one_arg(param, cmd, OAL_SIZEOF(cmd), &offset) != HI_SUCCESS) {
+    if (wal_get_cmd_one_arg(param, cmd, OAL_SIZEOF(cmd), &offset) != EXT_SUCCESS) {
         oam_warning_log0(0, OAM_SF_ANY, "{uapi_ccpriv_set_sleep::get arg one failed!}");
-        return HI_FAILURE;
+        return EXT_FAILURE;
     }
 
     allow_sleep = (osal_u8)(oal_atoi((const osal_s8 *)cmd)) & 0x3;
 
     ret = wal_sync_send2device_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2D_C_CFG_SET_SLEEP,
         (osal_u8 *)&allow_sleep, sizeof(osal_u8));
-    if (ret != HI_SUCCESS) {
+    if (ret != EXT_SUCCESS) {
         oam_warning_log1(0, OAM_SF_PWR, "{uapi_ccpriv_set_sleep::send msg failed[%d]!}", ret);
     }
     return (osal_u32)ret;
@@ -2311,9 +2223,11 @@ OAL_CONST wal_ccpriv_cmd_entry_stru  g_ast_ccpriv_cmd_debug_etc[] = {
     /***********************调试命令***********************/
     /* 打印分片门限 */
     {"show_frag_threshold",     uapi_ccpriv_show_frag_threshold},
+#ifdef _PRE_WLAN_FEATURE_BLACKLIST
     {"blacklist_add",           uapi_ccpriv_blacklist_add},          /* 1 */
     {"blacklist_del",           uapi_ccpriv_blacklist_del},          /* 2 */
     {"blacklist_show",          uapi_ccpriv_blacklist_show},         /* 4 wal_config_blacklist_show */
+#endif
 
 #ifdef _PRE_WLAN_FEATURE_WOW_OFFLOAD
     {"set_dhcpoffload_info",    uapi_ccpriv_set_dhcpoffload_info}, /* 设置dhcp offload ip地址 */
@@ -2342,7 +2256,7 @@ OAL_CONST wal_ccpriv_cmd_entry_stru  g_ast_ccpriv_cmd_debug_etc[] = {
     /* 设置国家码命令 ccpriv "Featureid0 setcountry param"param取值为大写的国家码字，例如 CN US */
     {"setcountry",              uapi_ccpriv_setcountry},
     {"getcountry",              uapi_ccpriv_getcountry},               /* 查询国家码命令 ccpriv "Featureid0 getcountry" */
-    {"set_monitor",             uapi_ccpriv_set_monitor_switch}, /* 开关monitor模式:  set_monitor [0|1|2|3|4] */
+    
 #ifdef _PRE_WLAN_FEATURE_SNIFFER
     {"sniffer_save_file",       uapi_ccpriv_wifi_sniffer},   /* sh ccpriv.sh 'wlan0 sniffer_save_file [1|0]' */
 #endif

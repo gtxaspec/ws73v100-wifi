@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) CompanyNameMagicTag 2020-2022. All rights reserved.
  * Description: STA侧管理帧处理.
  */
@@ -27,6 +27,10 @@
 #include "frw_util_notifier.h"
 #include "wlan_msg.h"
 #include "hmac_feature_interface.h"
+#ifdef _PRE_WLAN_FEATURE_DFR
+#include "hmac_dfr.h"
+#endif
+
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -43,7 +47,7 @@ extern "C" {
 /*****************************************************************************
   2 全局变量定义
 *****************************************************************************/
-
+frw_timeout_stru g_update_gtk_timer;
 
 /*****************************************************************************
   3 函数实现
@@ -64,6 +68,16 @@ osal_u32 hmac_check_igtk_exist(osal_u8 igtk_index)
         return OAL_ERR_CODE_PMF_IGTK_NOT_EXIST;
     }
 
+    return OAL_SUCC;
+}
+
+OSAL_STATIC osal_u32 hmac_11i_update_gtk_timeout_fn(osal_void *arg)
+{
+    hmac_vap_stru *hmac_vap = (hmac_vap_stru *)(arg);
+ 
+    oam_warning_log1(0, OAM_SF_ANY, "vap_id[%d] {hmac_11i_update_gtk_timeout_fn:: enable replay detect}",
+        hmac_vap->vap_id);
+    hal_set_replay_detect_en(OSAL_TRUE);
     return OAL_SUCC;
 }
 
@@ -92,6 +106,16 @@ static osal_u32 hmac_11i_update_key_to_ce(const hmac_vap_stru *hmac_vap, hal_sec
     if (key->cipher_type == WLAN_80211_CIPHER_SUITE_NO_ENCRYP) {
         return OAL_SUCC;
     }
+
+    /* 组播密钥更新关闭重放攻击检测 超时后打开 防止更新期间pn误刷新 */
+    if (hal_get_replay_detect_en() == OSAL_TRUE) {
+        hal_set_replay_detect_en(OSAL_FALSE);
+        hal_ce_add_key(key);
+        frw_create_timer_entry(&g_update_gtk_timer, hmac_11i_update_gtk_timeout_fn, HMAC_UPDATE_REPLAY_DETECT_TIMEROUT,
+            (hmac_vap_stru *)hmac_vap, OAL_FALSE);
+        return OAL_SUCC;
+    }
+
     /* 3.1 写硬件寄存器   */
     hal_ce_add_key(key);
 
@@ -575,6 +599,10 @@ static osal_u32 hmac_11i_del_gtk_key(const hmac_vap_stru *hmac_vap, osal_u8 key_
     del_gtk_data.vap_id = hmac_vap->vap_id;
 
     frw_util_notifier_notify(WLAN_UTIL_NOTIFIER_EVENT_ADD_GTK, (osal_void *)&del_gtk_data);
+
+    if (g_update_gtk_timer.is_registerd == OSAL_TRUE) {
+        frw_destroy_timer_entry(&g_update_gtk_timer);
+    }
 
     return OAL_SUCC;
 }
@@ -1484,7 +1512,7 @@ osal_u32 hmac_de_mic_etc(hmac_user_stru *hmac_user, oal_netbuf_stru *pst_netbuf)
     /* 1.1 入参检查 */
     if ((hmac_user == OAL_PTR_NULL) ||
         (pst_netbuf == OAL_PTR_NULL)) {
-        oam_error_log0(0, OAM_SF_WPA, "{hmac_de_mic_etc::param null.}");
+        oam_warning_log0(0, OAM_SF_WPA, "{hmac_de_mic_etc::param null.}");
         return OAL_ERR_CODE_PTR_NULL;
     }
 
@@ -1492,7 +1520,7 @@ osal_u32 hmac_de_mic_etc(hmac_user_stru *hmac_user, oal_netbuf_stru *pst_netbuf)
     cipher_type = hmac_user->key_info.cipher_type;
     pst_key = hmac_user_get_key_etc(hmac_user, key_type - 1);
     if (pst_key == OAL_PTR_NULL) {
-        oam_error_log1(0, OAM_SF_WPA, "{hmac_de_mic_etc::hmac_user_get_key_etc FAIL. key_type[%d]}", key_type);
+        oam_warning_log1(0, OAM_SF_WPA, "{hmac_de_mic_etc::hmac_user_get_key_etc FAIL. key_type[%d]}", key_type);
         return OAL_ERR_CODE_SECURITY_KEY_ID;
     }
 
@@ -1503,7 +1531,7 @@ osal_u32 hmac_de_mic_etc(hmac_user_stru *hmac_user, oal_netbuf_stru *pst_netbuf)
             }
             ul_ret = hmac_crypto_tkip_demic_etc(pst_key, pst_netbuf);
             if (ul_ret != OAL_SUCC) {
-                oam_error_log2(0, OAM_SF_WPA,
+                oam_warning_log2(0, OAM_SF_WPA,
                     "vap_id[%d] {hmac_de_mic_etc::hmac_crypto_tkip_demic_etc failed[%d].}",
                     hmac_user->vap_id, ul_ret);
                 return ul_ret;

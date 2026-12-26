@@ -87,7 +87,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_BEACON_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 #define BCN_TIMEOUT_ADJ_TH      5   /* 连续bcn接收超时上调bcn超时时间的次数 */
 #define BCN_RX_ADJ_TH           2   /* 连续bcn接收成功下调bcn超时时间的次数 */
@@ -173,7 +173,7 @@ OSAL_STATIC osal_void hmac_vap_send_beacon_pkt_msg(osal_u8 vap_id, hal_beacon_tx
     frw_msg_init((osal_u8 *)&beacon_data, sizeof(tx_beacon_data), OSAL_NULL, 0, &msg_info);
     msg_ret = frw_send_msg_to_device(vap_id, WLAN_MSG_H2D_C_CFG_SEND_BEACON, &msg_info, OSAL_TRUE);
     if (msg_ret != OAL_SUCC) {
-        oam_warning_log1(0, OAM_SF_CFG, "hmac_vap_send_beacon_pkt_msg:send beacon to device fail[%d]", msg_ret);
+        oam_notice_log1(0, OAM_SF_CFG, "hmac_vap_send_beacon_pkt_msg:send beacon to device fail[%d]", msg_ret);
     }
 }
 /*****************************************************************************
@@ -923,7 +923,7 @@ OSAL_STATIC osal_void hmac_sta_up_misc(hmac_vap_stru *hmac_vap)
 
     /* sta与ap丢失连接超过上限处理 */
     if (hmac_is_linkloss(hmac_vap) == OSAL_TRUE) {
-        oam_warning_log4(0, OAM_SF_ANY,
+        oam_notice_log4(0, OAM_SF_ANY,
             "{hmac_sta_up_misc::Oh no,LinkLoss!! BSSID[%02X:%02X:%02X:%02X:XX:XX]} ", hmac_vap->bssid[0],
             /* bssid index 1, bssid index 2, bssid index 3 */
             hmac_vap->bssid[1], hmac_vap->bssid[2], hmac_vap->bssid[3]);
@@ -1332,7 +1332,7 @@ OSAL_STATIC osal_u32 hmac_sta_up_rx_beacon_check_change(hmac_vap_stru *hmac_vap,
 
 #ifdef _PRE_WLAN_FEATURE_M2S
     /* 对端AP assoc rx方向的vht能力可能根据我们刷成了双流，此处up之后需要对空间流能力进行校正 */
-    hmac_user->user_num_spatial_stream = hmac_m2s_get_bss_max_nss(hmac_vap, netbuf, msg_len, OSAL_TRUE);
+    hmac_user->user_num_spatial_stream = hmac_scan_get_bss_max_nss(hmac_vap, netbuf, msg_len, OSAL_TRUE);
     if ((spatial_stream != hmac_user->user_num_spatial_stream) || (stream_change == OSAL_TRUE)) {
         oam_warning_log4(0, OAM_SF_M2S, "vap_id[%d] {hmac_sta_up_rx_beacon_check_change::nss[%d] to [%d] change[%d].}",
             hmac_vap->vap_id, spatial_stream, hmac_user->user_num_spatial_stream, stream_change);

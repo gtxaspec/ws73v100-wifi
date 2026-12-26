@@ -52,9 +52,10 @@ osal_void hmac_fsm_change_state_etc(hmac_vap_stru *hmac_vap, mac_vap_state_enum_
     mac_cfg_mode_param_stru  cfg_mode;
     mac_vap_state_enum_uint8 old_state;
     osal_s32 ret;
+    hmac_device_stru *hmac_device = OAL_PTR_NULL;
     old_state = hmac_vap->vap_state;
 
-    oam_warning_log2(0, 0, "hmac_fsm_change_state_etc: ======= state %d vap %d=========", vap_state, hmac_vap->vap_id);
+    oam_notice_log2(0, 0, "hmac_fsm_change_state_etc: ======= state %d vap %d=========", vap_state, hmac_vap->vap_id);
     wifi_printf("%s state %d, vap_id %d\r\n", __func__, vap_state, hmac_vap->vap_id);
 
     ret = hmac_config_vap_state_syn(hmac_vap, vap_state);
@@ -75,6 +76,9 @@ osal_void hmac_fsm_change_state_etc(hmac_vap_stru *hmac_vap, mac_vap_state_enum_
 
         hmac_config_sta_update_rates_etc(hmac_vap, &cfg_mode, OAL_PTR_NULL);
     }
+
+    hmac_device = (hmac_device_stru *)hmac_res_get_mac_dev_etc(hmac_vap->device_id);
+    osal_wait_wakeup(&hmac_device->scan_mgmt.roc_wait_queue);
 }
 
 /*****************************************************************************

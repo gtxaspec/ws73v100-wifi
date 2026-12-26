@@ -34,12 +34,12 @@ osal_void hal_tsf_pulse_adjust(osal_void)
     vap2_mode_set0.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x118);
     tsf_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x50);
 
-    if (pa_ctrl2.bits._Ct2OPzG3ORstOmo_ == 1) {
-        tsf_ctrl2.bits._Ct2ORstOGSxsmOsmx_ = HH503_MAC_CFG_TSF_PULSE_SEL_VAP0;
-    } else if (pa_ctrl2.bits._6NgwqGu0wLCNwWh_ == 1) {
-        tsf_ctrl2.bits._Ct2ORstOGSxsmOsmx_ = HH503_MAC_CFG_TSF_PULSE_SEL_VAP1;
-    } else if (vap2_mode_set0.bits._Ct2OPzGZORstOmo_ == 1) {
-        tsf_ctrl2.bits._Ct2ORstOGSxsmOsmx_ = HH503_MAC_CFG_TSF_PULSE_SEL_VAP2;
+    if (pa_ctrl2.bits.xCt2OPzG3ORstOmo_ == 1) {
+        tsf_ctrl2.bits.xCt2ORstOGSxsmOsmx_ = HH503_MAC_CFG_TSF_PULSE_SEL_VAP0;
+    } else if (pa_ctrl2.bits.x6NgwqGu0wLCNwWh_ == 1) {
+        tsf_ctrl2.bits.xCt2ORstOGSxsmOsmx_ = HH503_MAC_CFG_TSF_PULSE_SEL_VAP1;
+    } else if (vap2_mode_set0.bits.xCt2OPzGZORstOmo_ == 1) {
+        tsf_ctrl2.bits.xCt2ORstOGSxsmOsmx_ = HH503_MAC_CFG_TSF_PULSE_SEL_VAP2;
     }
     hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x50, tsf_ctrl2.u32);
 }
@@ -69,15 +69,15 @@ osal_void hh503_vap_ap_start_tsf(const hal_to_dmac_vap_stru *hal_vap)
     /* 1.1 启动vap的tsf，tsf status和tbtt status都会清0 */
     if (vap_id == HAL_VAP_VAP0) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._Ct2OPzG3ORstOmo_ = 1;
+        pa_ctrl2.bits.xCt2OPzG3ORstOmo_ = 1;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else if (vap_id == HAL_VAP_VAP1) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._6NgwqGu0wLCNwWh_ = 1;
+        pa_ctrl2.bits.x6NgwqGu0wLCNwWh_ = 1;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else {
         vap2_mode_set0.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x118);
-        vap2_mode_set0.bits._Ct2OPzGZORstOmo_ = 1;
+        vap2_mode_set0.bits.xCt2OPzGZORstOmo_ = 1;
         hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x118, vap2_mode_set0.u32);
     }
 
@@ -163,15 +163,15 @@ osal_void hh503_enable_sta_tsf_tbtt(const hal_to_dmac_vap_stru *hal_vap)
 
     if (hal_vap->vap_id == HAL_VAP_VAP0) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._Ct2OPzG3ORstOmo_ = 1;
+        pa_ctrl2.bits.xCt2OPzG3ORstOmo_ = 1;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else if (hal_vap->vap_id == HAL_VAP_VAP1) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._6NgwqGu0wLCNwWh_ = 1;
+        pa_ctrl2.bits.x6NgwqGu0wLCNwWh_ = 1;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else {
         vap2_mode_set0.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x118);
-        vap2_mode_set0.bits._Ct2OPzGZORstOmo_ = 1;
+        vap2_mode_set0.bits.xCt2OPzGZORstOmo_ = 1;
         hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x118, vap2_mode_set0.u32);
     }
 }
@@ -194,15 +194,15 @@ osal_void hh503_vap_set_machw_tsf_disable(const hal_to_dmac_vap_stru *hal_vap)
 
     if (vap_id == HAL_VAP_VAP0) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._Ct2OPzG3ORstOmo_ = 0;
+        pa_ctrl2.bits.xCt2OPzG3ORstOmo_ = 0;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else if (vap_id == HAL_VAP_VAP1) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._6NgwqGu0wLCNwWh_ = 0;
+        pa_ctrl2.bits.x6NgwqGu0wLCNwWh_ = 0;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else {
         vap2_mode_set0.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x118);
-        vap2_mode_set0.bits._Ct2OPzGZORstOmo_ = 0;
+        vap2_mode_set0.bits.xCt2OPzGZORstOmo_ = 0;
         hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x118, vap2_mode_set0.u32);
     }
 }
@@ -233,15 +233,15 @@ osal_void hh503_disable_sta_tsf_tbtt(const hal_to_dmac_vap_stru *hal_vap)
 
     if (vap_id == HAL_VAP_VAP0) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._Ct2OPzG3ORstOmo_ = 0;
+        pa_ctrl2.bits.xCt2OPzG3ORstOmo_ = 0;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else if (vap_id == HAL_VAP_VAP1) {
         pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-        pa_ctrl2.bits._6NgwqGu0wLCNwWh_ = 0;
+        pa_ctrl2.bits.x6NgwqGu0wLCNwWh_ = 0;
         hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     } else {
         vap2_mode_set0.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x118);
-        vap2_mode_set0.bits._Ct2OPzGZORstOmo_ = 0;
+        vap2_mode_set0.bits.xCt2OPzGZORstOmo_ = 0;
         hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x118, vap2_mode_set0.u32);
     }
 }

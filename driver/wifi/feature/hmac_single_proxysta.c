@@ -139,6 +139,48 @@ OSAL_STATIC osal_bool hmac_single_proxysta_user_del(osal_void *notify_data)
     return OSAL_TRUE;
 }
 
+OSAL_STATIC osal_bool hmac_single_proxysta_vap_add(osal_void *notify_data)
+{
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    hmac_vap_stru *hmac_vap = (hmac_vap_stru *)notify_data;
+
+    if (hmac_vap == OSAL_NULL || hmac_vap->net_device == OSAL_NULL) {
+        return OSAL_FALSE;
+    }
+
+    if (hmac_vap->vap_mode != WLAN_VAP_MODE_BSS_STA) {
+        return OSAL_TRUE;
+    }
+    // 初始化net_device属性，允许STA设备加入内核网桥
+    hmac_vap->net_device->priv_flags &= ~IFF_DONT_BRIDGE;
+#else
+    unref_param(notify_data);
+#endif
+
+    return OSAL_TRUE;
+}
+
+OSAL_STATIC osal_bool hmac_single_proxysta_vap_del(osal_void *notify_data)
+{
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    hmac_vap_stru *hmac_vap = (hmac_vap_stru *)notify_data;
+
+    if (hmac_vap == OSAL_NULL || hmac_vap->net_device == OSAL_NULL) {
+        return OSAL_FALSE;
+    }
+
+    if (hmac_vap->vap_mode != WLAN_VAP_MODE_BSS_STA) {
+        return OSAL_TRUE;
+    }
+    // 禁止STA设备加入内核网桥
+    hmac_vap->net_device->priv_flags |= IFF_DONT_BRIDGE;
+#else
+    unref_param(notify_data);
+#endif
+
+    return OSAL_TRUE;
+}
+
 /*****************************************************************************
  函 数 名  : hmac_bridge_find_unknow_mac
  功能描述  : 根据协议类型地址从MAP表格中获取对应的MAC地址
@@ -523,7 +565,7 @@ static osal_u32 hmac_bridge_insert_unknow_mac(hmac_vap_bridge_stru *vap_bridge, 
     hash_unknow_new->last_active_timestamp = (osal_u32)oal_time_get_stamp_ms();
 
     /* 加入链表 */
-    osal_spin_unlock(&vap_bridge->map_lock);
+    osal_spin_lock(&vap_bridge->map_lock);
     osal_list_add_tail(&(hash_unknow_new->entry), &(vap_bridge->map_unknow_head[hash_tmp]));
     vap_bridge->map_unknow_num++;
     osal_spin_unlock(&vap_bridge->map_lock);
@@ -1142,6 +1184,8 @@ osal_u32 hmac_single_proxysta_init(osal_void)
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_START_VAP, hmac_single_proxysta_vap_start);
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_DOWN_VAP, hmac_single_proxysta_vap_down);
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_DEL_USER, hmac_single_proxysta_user_del);
+    frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_ADD_VAP, hmac_single_proxysta_vap_add);
+    frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_DEL_VAP, hmac_single_proxysta_vap_del);
 
     /* 注册配置面消息 */
     frw_msg_hook_register(WLAN_MSG_W2H_CFG_SINGLE_PROXYSTA, hmac_single_proxysta_debug);
@@ -1149,6 +1193,7 @@ osal_u32 hmac_single_proxysta_init(osal_void)
     /* 对外接口注册 */
     hmac_feature_hook_register(HMAC_FHOOK_REPEATER_BRIDGE_TX_PROCESS, hmac_bridge_tx_process);
     hmac_feature_hook_register(HMAC_FHOOK_REPEATER_BRIDGE_RX_PROCESS, hmac_bridge_rx_process);
+
     return OSAL_SUCCESS;
 }
 
@@ -1158,6 +1203,8 @@ osal_void hmac_single_proxysta_deinit(osal_void)
     frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_START_VAP, hmac_single_proxysta_vap_start);
     frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_DOWN_VAP, hmac_single_proxysta_vap_down);
     frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_DEL_USER, hmac_single_proxysta_user_del);
+    frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_ADD_VAP, hmac_single_proxysta_vap_add);
+    frw_util_notifier_unregister(WLAN_UTIL_NOTIFIER_EVENT_DEL_VAP, hmac_single_proxysta_vap_del);
 
     /* 注册配置面消息 */
     frw_msg_hook_unregister(WLAN_MSG_W2H_CFG_SINGLE_PROXYSTA);
@@ -1165,6 +1212,7 @@ osal_void hmac_single_proxysta_deinit(osal_void)
     /* 对外接口去注册 */
     hmac_feature_hook_unregister(HMAC_FHOOK_REPEATER_BRIDGE_TX_PROCESS);
     hmac_feature_hook_unregister(HMAC_FHOOK_REPEATER_BRIDGE_RX_PROCESS);
+
     return;
 }
 

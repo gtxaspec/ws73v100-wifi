@@ -203,7 +203,7 @@ osal_void hh503_tx_disable_resp_ps_bit_ctrl(osal_u8 lut_index)
     u_ps_ctrl ps;
 
     ps.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x128);
-    ps.bits._Ct2OwmsGOGsOylROCRwx_  &= ~(BIT0 << lut_index);
+    ps.bits.xCt2OwmsGOGsOylROCRwx_  &= ~(BIT0 << lut_index);
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x128, ps.u32);
 }
 
@@ -215,7 +215,7 @@ osal_void hh503_tx_enable_peer_sta_ps_ctrl(const osal_u8 lut_index)
     u_ps_ctrl ps;
 
     ps.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x128);
-    ps.bits._Ct2OGmmwOsRzOGsOCRwx_ |= (BIT0 << lut_index);
+    ps.bits.xCt2OGmmwOsRzOGsOCRwx_ |= (BIT0 << lut_index);
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x128, ps.u32);
 }
 
@@ -227,7 +227,7 @@ osal_void hh503_tx_disable_peer_sta_ps_ctrl(const osal_u8 lut_index)
     u_ps_ctrl ps;
 
     ps.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x128);
-    ps.bits._Ct2OGmmwOsRzOGsOCRwx_ &= ~(BIT0 << lut_index);
+    ps.bits.xCt2OGmmwOsRzOGsOCRwx_ &= ~(BIT0 << lut_index);
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x128, ps.u32);
 }
 
@@ -244,13 +244,13 @@ osal_void hh503_set_txop_ps_enable(hal_to_dmac_device_stru *hal_device, osal_u8 
 
     if (hal_device->cfg_cap_info->txopps_is_supp == OSAL_TRUE) {
         /* 使能位寄存器BIT0 */
-        pa_ctrl2.bits._Ct2OR8vGOGsOmo_ = 0;
+        pa_ctrl2.bits.xCt2OR8vGOGsOmo_ = 0;
         if (on_off != 0) {
-            pa_ctrl2.bits._Ct2OR8vGOGsOmo_ = 1;
+            pa_ctrl2.bits.xCt2OR8vGOGsOmo_ = 1;
         }
     } else {
         /* 关闭位寄存器BIT0 */
-        pa_ctrl2.bits._Ct2OR8vGOGsOmo_ = 0;
+        pa_ctrl2.bits.xCt2OR8vGOGsOmo_ = 0;
     }
 
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
@@ -265,9 +265,9 @@ osal_void hh503_set_txop_ps_condition1(osal_u8 on_off)
 
     /* conditon1为寄存器BIT1 */
     pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-    pa_ctrl2.bits._6NgwLPiuwuCw06ihF_ = 0;
+    pa_ctrl2.bits.x6NgwLPiuwuCw06ihF_ = 0;
     if (on_off != 0) {
-        pa_ctrl2.bits._6NgwLPiuwuCw06ihF_ = 1;
+        pa_ctrl2.bits.x6NgwLPiuwuCw06ihF_ = 1;
     }
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
 }
@@ -281,9 +281,9 @@ osal_void hh503_set_txop_ps_condition2(osal_u8 on_off)
 
     /* conditon2为寄存器BIT2 */
     pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-    pa_ctrl2.bits._Ct2OR8vGOGsOZCvo4_ = 0;
+    pa_ctrl2.bits.xCt2OR8vGOGsOZCvo4_ = 0;
     if (on_off != 0) {
-        pa_ctrl2.bits._Ct2OR8vGOGsOZCvo4_ = 1;
+        pa_ctrl2.bits.xCt2OR8vGOGsOZCvo4_ = 1;
     }
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
 }

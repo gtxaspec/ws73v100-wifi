@@ -58,6 +58,18 @@ struct usb_urb_context g_interrupt_ctx;
 static td_void oal_usb_disconnect(struct usb_interface *interface);
 static td_s32 usb_hcc_task_init_func(td_void);
 
+static td_bool g_is_usb_log_enable = TD_TRUE;
+
+td_bool usb_log_enable_get(td_void)
+{
+    return g_is_usb_log_enable;
+}
+
+td_void usb_log_enable_set(td_bool enable)
+{
+    g_is_usb_log_enable = enable;
+}
+
 static td_void usb_set_bus_state(td_u32 state)
 {
     td_u32 old_state;
@@ -190,6 +202,7 @@ static td_void usb_hcc_res_deinit(td_void)
         return;
     }
     usb_hcc_res_lock_deinit(g_usb);
+    usb_rx_urb_list_deinit();
     usb_tx_urb_list_deinit();
 
     if (g_usb->interface_wlan) {
@@ -242,6 +255,7 @@ static td_s32 usb_wlan_bulk_in(struct hcc_usb *pst_usb, td_u8 *buf, td_u32 len, 
 
 td_s32 usb_transfer_rx_reserved_buff(struct hcc_usb *usb)
 {
+#define USB_BULK_IN_TIMEOUT 1000
     td_s32 ret = EXT_ERR_SUCCESS;
     td_u32 rx_nums;
     td_u8 *buf;
@@ -265,7 +279,7 @@ td_s32 usb_transfer_rx_reserved_buff(struct hcc_usb *usb)
     }
 
     while (rx_nums) {
-        ret = usb_wlan_bulk_in(usb, buf, dev->bulk_in_max_pkt_size, 0);
+        ret = usb_wlan_bulk_in(usb, buf, dev->bulk_in_max_pkt_size, USB_BULK_IN_TIMEOUT);
         if (ret < 0) {
             break;
         }
@@ -338,6 +352,10 @@ td_s32 usb_read_data_header(struct hcc_usb *usb, td_u8 *buf)
     usb_package *package = (usb_package *)buf;
 
     if (package->msg_type != USB_ARRG_DEV_HOST_DATA) {
+        if (package->msg_type == 0 && package->len == 0) {
+            // 空报文直接丢弃, 不累积错误值
+            return EXT_ERR_USB_INVALID_DATA_LEN_CODE;
+        }
         oal_usb_log(BUS_LOG_INFO, "msg_type[0x%x],len[0x%x],rsv[0x%x]",
             package->msg_type, package->len, package->reserve);
         g_usb_rx_error_pkts++;
@@ -420,7 +438,9 @@ static td_s32 usb_rx_netbuf(hcc_bus *pst_bus, hcc_data_queue *data_head)
     urb_buf = urb_list_dequeue(&g_urb_rx_work_queue);
     ret = usb_read_data_header(usb, urb_buf->buf);
     if (ret != EXT_ERR_SUCCESS) {
-        oal_usb_log(BUS_LOG_ERR, "read usb pkt hdr err:[%d]", ret);
+        if (ret != EXT_ERR_USB_INVALID_DATA_LEN_CODE) {
+            oal_usb_log(BUS_LOG_ERR, "read usb pkt hdr err:[%d]", ret);
+        }
         urb_list_add_tail(&g_urb_rx_free_queue, urb_buf);
         return ret;
     }
@@ -770,7 +790,6 @@ static td_s32 usb_transfer_rx_data_handle(struct hcc_usb *usb, struct usb_dev_in
     usb->is_wlan_rx_thread_running = TSK_USB_RUNING;
     if (hcc_list_head_init(&rx_assemble_head)) {
         oal_usb_log(BUS_LOG_ERR, "init rx assemble info failed");
-        usb->is_wlan_rx_thread_running = TSK_USB_EXIT;
         return EXT_ERR_FAILURE;
     }
     oal_usb_log(BUS_LOG_INFO, "start");
@@ -802,7 +821,6 @@ static td_s32 usb_transfer_rx_data_handle(struct hcc_usb *usb, struct usb_dev_in
 
     hcc_list_free((hcc_handler *)usb->pst_bus->hcc, &rx_assemble_head);
     hcc_list_head_deinit(&rx_assemble_head);
-    usb->is_wlan_rx_thread_running = TSK_USB_EXIT;
     oal_usb_log(BUS_LOG_INFO, "usb_transfer_rx_data_handle exit!\n");
     /* 如果数据异常尝试恢复流程 */
     hcc_exception_reset_work();
@@ -832,6 +850,7 @@ static td_s32 usb_xfer_wifi_rx_data_thread(td_void *data)
 
     usb_rx_urb_list_reset();
     osal_atomic_set(&g_usb->usb_rx_cond, 1);
+    init_completion(&g_usb->rx_data_thread_comp);
     ret = usb_transfer_rx_data_handle(usb, dev);
     if (g_rx_res_should_release) {
         g_rx_res_should_release = TD_FALSE;
@@ -839,6 +858,10 @@ static td_s32 usb_xfer_wifi_rx_data_thread(td_void *data)
     } else {
         usb_rx_urb_list_clean();
     }
+
+    // 完成USB资源释放后再置线程退出标志
+    usb->is_wlan_rx_thread_running = TSK_USB_EXIT;
+    complete(&g_usb->rx_data_thread_comp);
     return ret;
 }
 
@@ -1066,13 +1089,13 @@ static td_s32 oal_usb_system_init_config(struct usb_interface *interface, struct
             goto error;
         }
 
+        g_usb->pst_bus->state = HCC_ENABLE;
         usb_set_bus_state(BUS_USB_WORK);
         if (old_state == BUS_USB_SUSPEND_DISCONNECT) {
             /* notify exception msg restart */
         } else {
             complete(&g_usb_wifi_probe);
         }
-        g_usb->pst_bus->state = 1;
         oal_usb_log(BUS_LOG_INFO, "oal_usb_probe success!");
     }
     return EXT_ERR_SUCCESS;
@@ -1369,7 +1392,7 @@ static td_s32 oal_usb_boot_init_config(struct usb_interface *interface, struct u
     g_usb->connect = TD_TRUE;
 
     usb_set_bus_state(BUS_USB_BOOT);
-    g_usb->pst_bus->state = TD_TRUE;
+    g_usb->pst_bus->state = HCC_ENABLE;
     /*  disconnect --> boot, need notify exception msg */
     complete(&g_usb_boot_probe);
     oal_usb_log(BUS_LOG_INFO, "usb boot probe success");
@@ -1482,7 +1505,7 @@ static struct usb_driver oal_usb_driver = {
 
 static td_void usb_task_rx_data_deinit(td_void)
 {
-    td_u32 timeout = USB_TASK_DEINIT_TIMES; /* 1000ms */
+    int ret = 0;
     if (g_usb->is_wlan_rx_thread_running == TSK_USB_RUNING) {
         g_usb->is_wlan_rx_thread_running = TSK_USB_SHOULD_STOP;
     }
@@ -1492,20 +1515,16 @@ static td_void usb_task_rx_data_deinit(td_void)
     }
     complete(&g_wlan_ctx.done);
     usb_sched_rx_thread();
-    while (g_usb->is_wlan_rx_thread_running != TSK_USB_EXIT) {
-        if (g_usb->rx_data_handle == TD_NULL) {
-            break;
-        }
-        if (timeout == 0) {
-            oal_usb_log(BUS_LOG_INFO, "wait thread exit timeout:%d\r\n", g_usb->is_wlan_rx_thread_running);
-            break;
-        }
-        timeout--;
-        osal_msleep(1);
-    }
+
+    ret = hcc_wait_completion_timeout(&g_usb->rx_data_thread_comp, USB_TASK_DEINIT_WAIT_TIME_MS);
+    oal_usb_log(BUS_LOG_INFO, "hcc_wait_completion_timeout ret:%d\r\n", ret);
+    osal_kthread_destroy(g_usb->rx_data_handle, 0);
 
     g_usb->is_wlan_rx_thread_running = TSK_USB_EXIT;
     g_usb->rx_data_handle = TD_NULL;
+#if defined(_PRE_OS_VERSION_ECOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_ECOS == _PRE_OS_VERSION)
+    destroy_complete(&g_usb->rx_data_thread_comp);
+#endif
 }
 
 static td_void usb_task_rx_msg_deinit(td_void)
@@ -1531,17 +1550,26 @@ static td_void usb_task_rx_msg_deinit(td_void)
         osal_msleep(1);
     }
 
+    osal_kthread_destroy(g_usb->rx_msg_handle, 0);
+
     g_usb->is_rx_msg_thread_running = TSK_USB_EXIT;
     g_usb->rx_msg_handle = TD_NULL;
 }
 
-static td_void usb_task_deinit(const struct usb_interface *interface)
+td_void usb_task_exit(td_void)
 {
-    if ((g_usb->rx_data_handle != TD_NULL) && (g_usb->interface_wlan == interface)) {
+    if (g_usb->rx_data_handle != TD_NULL) {
         usb_task_rx_data_deinit();
     }
-    if ((g_usb->rx_msg_handle != TD_NULL) && (g_usb->interface_wlan == interface)) {
+    if (g_usb->rx_msg_handle != TD_NULL) {
         usb_task_rx_msg_deinit();
+    }
+}
+
+static td_void usb_task_deinit(const struct usb_interface *interface)
+{
+    if (g_usb->interface_wlan == interface) {
+        usb_task_exit();
     }
     if ((g_usb->rx_data_handle == TD_NULL) && (g_usb->rx_msg_handle == TD_NULL)) {
         g_usb->interface_wlan = TD_NULL;
@@ -1557,13 +1585,14 @@ static td_void oal_usb_disconnect(struct usb_interface *interface)
 
     if (g_usb != TD_NULL) {
         g_usb->connect = TD_FALSE;
-        g_usb->pst_bus->state = 0;
+        g_usb->pst_bus->state = HCC_DISABLE;
     } else {
         oal_usb_log(BUS_LOG_ERR, "usb disconnect err, usb is unload\r\n");
         return;
     }
     if (old_state == BUS_USB_SUSPEND) {
         usb_set_bus_state(BUS_USB_SUSPEND_DISCONNECT);
+        osal_atomic_set(&g_usb->usb_suspend, 0);
     }
     usb_task_deinit(interface);
 

@@ -92,25 +92,25 @@ osal_u32 plat_parse_mac_addr(osal_u8 *cust_param_info, osal_u8 *coe_params,
     osal_u8 *param_num_val, osal_u8 max_idx)
 {
     osal_s8       *pc_token;
-    osal_s8       *pc_ctx;
+    osal_char      *pc_ctx;
     osal_s8       *pc_end = ";";
     osal_s8       *pc_sep = ",";
     osal_u8        param_num = 0;
-    osal_u8       cust_param[CUS_PARAMS_LEN_MAX];
+    osal_u8       cust_param[CUS_PARAMS_LEN_MAX] = {0};
     osal_u32      ret = OAL_FAIL;
 
-    ret = memcpy_s(cust_param, CUS_PARAMS_LEN_MAX, cust_param_info, strlen(cust_param_info));
+    ret = (osal_u32)memcpy_s(cust_param, CUS_PARAMS_LEN_MAX, cust_param_info, strlen(cust_param_info));
     if (ret != OAL_SUCC) {
         oal_print_err("parse_mac_addr memcpy_s failed\n");
         return ret;
     }
 
-    pc_token = oal_strtok(cust_param, pc_end, &pc_ctx);
+    pc_token = strtok_s(cust_param, pc_end, &pc_ctx);
     if (pc_token == OAL_PTR_NULL) {
         oal_print_err("hwifi_config_sepa_coefficient_from_param read get null value check!\r\n");
         return OAL_PTR_NULL;
     }
-    pc_token = oal_strtok(pc_token, pc_sep, &pc_ctx);
+    pc_token = strtok_s(pc_token, pc_sep, &pc_ctx);
     /* 获取定制化系数 */
     while (pc_token) {
         if (param_num == max_idx) {
@@ -118,8 +118,8 @@ osal_u32 plat_parse_mac_addr(osal_u8 *cust_param_info, osal_u8 *coe_params,
                 param_num, max_idx);
             return OAL_FAIL;
         }
-        *(coe_params + param_num) = (osal_u8)oal_strtol(pc_token, OAL_PTR_NULL, INPUT_MAC_HEX);
-        pc_token = oal_strtok(OAL_PTR_NULL, pc_sep, &pc_ctx);
+        *(coe_params + param_num) = (osal_u8)osal_strtoll(pc_token, OAL_PTR_NULL, INPUT_MAC_HEX);
+        pc_token = strtok_s(OAL_PTR_NULL, pc_sep, &pc_ctx);
         param_num++;
     }
 
@@ -129,6 +129,7 @@ osal_u32 plat_parse_mac_addr(osal_u8 *cust_param_info, osal_u8 *coe_params,
 osal_module_export(plat_parse_mac_addr);
 #endif
 
+#ifndef CONFIG_NO_SUPPORT_INI
 #define MAC_ADDR_STR_LEN 64
 osal_u32 get_mac_from_ini(osal_u8 mac[], osal_u8 mac_len)
 {
@@ -139,7 +140,7 @@ osal_u32 get_mac_from_ini(osal_u8 mac[], osal_u8 mac_len)
     osal_u8 mac_str[MAC_ADDR_STR_LEN] = {0};
     osal_u8 data_len;
 
-    ret = get_cust_conf_string_etc(INI_MODU_PLAT, "mac_addr", mac_str, MAC_ADDR_STR_LEN);
+    ret = (osal_u32)get_cust_conf_string_etc(INI_MODU_PLAT, "mac_addr", mac_str, MAC_ADDR_STR_LEN);
     if (ret != OAL_SUCC) {
         oal_print_err("ini get mac_addr failed\n");
         return ret;
@@ -151,6 +152,7 @@ osal_u32 get_mac_from_ini(osal_u8 mac[], osal_u8 mac_len)
     return ret;
 #endif
 }
+#endif
 
 osal_u32 get_mac_from_efuse(osal_u8 mac[], osal_u8 mac_len)
 {
@@ -170,8 +172,10 @@ struct timeval {
     long    tv_sec;         /* seconds */
     long    tv_usec;        /* and microseconds */
 };
-static void random_ether_addr(osal_u8 *addr)
+#endif
+static void random_ether_addr_etc(osal_u8 *addr)
 {
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX != _PRE_OS_VERSION)
     struct timeval tv1;
     struct timeval tv2;
 
@@ -191,8 +195,15 @@ static void random_ether_addr(osal_u8 *addr)
     addr[3] = ((td_u32)tv2.tv_usec & 0xff0) >> 4;  /* mac_addr[3]右移4 bit */
     addr[4] = ((td_u32)tv2.tv_sec & 0xff00) >> 8;  /* mac_addr[4]右移8 bit */
     addr[5] = ((td_u32)tv2.tv_usec & 0xff00) >> 8; /* mac_addr[5]右移8 bit */
+#else
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0))
+    random_ether_addr(addr);
+#else
+    eth_random_addr(addr);
+#endif /* end of LINUX_VERSION_CODE */
+#endif /* end of _PRE_OS_VERSION_LINUX != _PRE_OS_VERSION */
 }
-#endif
+
 /*****************************************************************************
  功能描述  : 随机化初始mac地址 让单板启动时携带默认mac
  获取优先级：配置文件-->读efuse-->随机生成
@@ -202,18 +213,27 @@ static void random_ether_addr(osal_u8 *addr)
 osal_void init_dev_addr(osal_void)
 {
     if (OSAL_TRUE != mac_addr_is_zero(&g_mac_addr.ac_addr[0])) {
-        return ;
+        return;
     }
-    if ((get_mac_from_ini(&g_mac_addr.ac_addr[0], WLAN_MAC_ADDR_LEN) == OAL_SUCC) &&
-        (mac_addr_check(&g_mac_addr.ac_addr[0]) == OAL_SUCC)) {
-    } else if ((get_mac_from_efuse(&(g_mac_addr.ac_addr[0]), WLAN_MAC_ADDR_LEN) == OAL_SUCC) &&
-        (mac_addr_check(&g_mac_addr.ac_addr[0]) == OAL_SUCC)) {
-    } else {
-        random_ether_addr(g_mac_addr.ac_addr);
-        g_mac_addr.ac_addr[1] = RANDOM_DEFOURT_MAC1; /* 1 地址第2位 0x00     */
-        g_mac_addr.ac_addr[2] = RANDOM_DEFOURT_MAC2; /* 2 地址第3位 0x73 */
-        g_mac_addr.us_status = 0;
+
+#ifndef CONFIG_NO_SUPPORT_INI
+    if (get_mac_from_ini(&g_mac_addr.ac_addr[0], WLAN_MAC_ADDR_LEN) == OAL_SUCC) {
+        if (mac_addr_check(&g_mac_addr.ac_addr[0]) == OAL_SUCC) {
+            return;
+        }
     }
+#endif
+
+    if (get_mac_from_efuse(&g_mac_addr.ac_addr[0], WLAN_MAC_ADDR_LEN) == OAL_SUCC) {
+        if (mac_addr_check(&g_mac_addr.ac_addr[0]) == OAL_SUCC) {
+            return;
+        }
+    }
+
+    random_ether_addr_etc(g_mac_addr.ac_addr);
+    g_mac_addr.ac_addr[1] = RANDOM_DEFOURT_MAC1; /* 1 地址第2位 0x00     */
+    g_mac_addr.ac_addr[2] = RANDOM_DEFOURT_MAC2; /* 2 地址第3位 0x73 */
+    g_mac_addr.us_status = 0;
 }
 
 typedef enum {
@@ -286,6 +306,9 @@ osal_u32 get_derived_mac(osal_u8 mac[], osal_u8 mac_len, addr_idx idx, osal_u8 d
     }
     if (idx != ADDR_IDX_BLE) {
         us_addr[0] &= HIGH_MAC_MASK;
+    }
+    if (idx == ADDR_IDX_AP || idx == ADDR_IDX_P2P) {
+        us_addr[0] |= 0x2; // softap/p2p地址转换为local地址
     }
     for (tmp = 0; tmp < WLAN_MAC_ADDR_LEN; tmp++) {
         mac[tmp] = (osal_u8)us_addr[tmp];

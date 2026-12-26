@@ -27,7 +27,7 @@ typedef struct {
     td_u8 puc_packet_data[0]; /* data:Encrypted means encrypted data, otherwise plain text */
 } msp_mux_packet_head_stru_device;
 
-extern td_s32  hcc_diag_log_init(td_void);
-extern td_void hcc_diag_log_exit(td_void);
+td_s32  hcc_diag_log_init(td_void);
+td_void hcc_diag_log_exit(td_void);
 
 #endif /* end of __HCC_DIAG_LOG_H__ */

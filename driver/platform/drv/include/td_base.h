@@ -190,18 +190,21 @@
 #define uapi_reg_clrbitmsk(addr, msk)          ((uapi_reg_read_val32(addr)) &= ~(msk))
 #define uapi_reg_clrbit(addr, pos)             ((uapi_reg_read_val32(addr)) &= ~((unsigned int)(1) << (pos)))
 #define uapi_reg_setbit(addr, pos)             ((uapi_reg_read_val32(addr)) |= ((unsigned int)(1) << (pos)))
-#define uapi_reg_clrbits(addr, pos, bits)      (uapi_reg_read_val32(addr) &= ~((((unsigned int)1 << (bits)) - 1) << (pos)))
+#define uapi_reg_clrbits(addr, pos, bits)      \
+    (uapi_reg_read_val32(addr) &= ~((((unsigned int)1 << (bits)) - 1) << (pos)))
 #define uapi_reg_setbits(addr, pos, bits, val) (uapi_reg_read_val32(addr) =           \
     (uapi_reg_read_val32(addr) & (~((((unsigned int)1 << (bits)) - 1) << (pos)))) | \
     ((unsigned int)((val) & (((unsigned int)1 << (bits)) - 1)) << (pos)))
-#define uapi_reg_getbits(addr, pos, bits)      ((uapi_reg_read_val32(addr) >> (pos)) & (((unsigned int)1 << (bits)) - 1))
+#define uapi_reg_getbits(addr, pos, bits)      \
+    ((uapi_reg_read_val32(addr) >> (pos)) & (((unsigned int)1 << (bits)) - 1))
 
 #define uapi_reg_write16(addr, val)        (*(volatile unsigned short *)(uintptr_t)(addr) = (val))
 #define uapi_reg_read16(addr, val)         ((val) = *(volatile unsigned short *)(uintptr_t)(addr))
 #define uapi_reg_read_val16(addr)          (*(volatile unsigned short*)(uintptr_t)(addr))
 #define uapi_reg_clrbit16(addr, pos)       ((uapi_reg_read_val16(addr)) &= ~((unsigned short)(1) << (pos)))
 #define uapi_reg_setbit16(addr, pos)       ((uapi_reg_read_val16(addr)) |= ((unsigned short)(1) << (pos)))
-#define uapi_reg_clrbits16(addr, pos, bits) (uapi_reg_read_val16(addr) &= ~((((unsigned short)1 << (bits)) - 1) << (pos)))
+#define uapi_reg_clrbits16(addr, pos, bits) \
+    (uapi_reg_read_val16(addr) &= ~((((unsigned short)1 << (bits)) - 1) << (pos)))
 #define uapi_reg_setbits16(addr, pos, bits, val) (uapi_reg_read_val16(addr) =           \
     (uapi_reg_read_val16(addr) & (~((((unsigned short)1 << (bits)) - 1) << (pos)))) | \
     ((unsigned short)((val) & (((unsigned short)1 << (bits)) - 1)) << (pos)))

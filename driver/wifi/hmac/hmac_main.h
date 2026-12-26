@@ -62,7 +62,6 @@ typedef struct {
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) \
     && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 typedef struct {
-    struct semaphore            rxdata_sema;
     osal_task                   *rxdata_thread;
     osal_spinlock               lock;
     osal_wait rxdata_wq;

@@ -46,6 +46,9 @@ osal_u32 hmac_alg_register_para_cfg_notify_func(alg_param_cfg_notify_enum_uint8 
     p_alg_para_cfg_notify_func func);
 osal_u32  hmac_alg_register_scan_param_notify(p_alg_scan_param_func func);
 osal_u32  hmac_alg_register_scan_ch_complete_notify(p_alg_intf_det_scan_chn_cb_func func);
+#ifdef _PRE_WLAN_INFO_REPORT
+osal_u32  hmac_alg_register_get_intf_info_notify(p_alg_get_intf_info_func func);
+#endif
 osal_u32  hmac_alg_register_vap_up_notify_func(hmac_alg_vap_up_notify_enum_uint8 notify_sub_type,
     p_alg_vap_up_notify_func func);
 osal_u32  hmac_alg_register_vap_down_notify_func(hmac_alg_vap_down_notify_enum_uint8 notify_sub_type,
@@ -73,6 +76,9 @@ osal_u32  hmac_alg_unregister_para_cfg_notify_func(alg_param_cfg_notify_enum_uin
 osal_u32  hmac_alg_unregister_rx_mgmt_notify_func(hmac_alg_rx_mgmt_notify_enum_uint8 notify_sub_type);
 osal_u32  hmac_alg_unregister_scan_param_notify(void);
 osal_u32  hmac_alg_unregister_scan_ch_complete_notify(void);
+#ifdef _PRE_WLAN_INFO_REPORT
+osal_u32  hmac_alg_unregister_get_intf_info_notify(void);
+#endif
 osal_u32  hmac_alg_unregister_vap_up_notify_func(hmac_alg_vap_up_notify_enum_uint8 notify_sub_type);
 osal_u32  hmac_alg_unregister_vap_down_notify_func(hmac_alg_vap_down_notify_enum_uint8 notify_sub_type);
 osal_u32  hmac_alg_unregister_pow_table_refresh_notify_func(osal_void);

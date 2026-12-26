@@ -645,6 +645,7 @@ OSAL_STATIC osal_u32 hmac_handle_slp_rm_result(hmac_vap_stru *hmac_vap, hmac_use
 
     frame_len = hmac_slp_encap_rm_result(hmac_vap, hmac_user->user_mac_addr, netbuf, frame_data, sizeof(frame_data));
     if (frame_len == 0) {
+        oal_netbuf_free(netbuf);
         oam_error_log1(0, OAM_SF_SLP, "vap_id[%d] {hmac_handle_slp_rm_result::frame_len=0.}", hmac_vap->vap_id);
         return OAL_FAIL;
     }
@@ -856,8 +857,8 @@ OSAL_STATIC osal_s32 hmac_slp_set_enable(hmac_vap_stru *hmac_vap, osal_u8 slp_en
 
 OSAL_STATIC osal_s32 hmac_ccpriv_slp_set_enable(hmac_vap_stru *hmac_vap, const osal_s8 *param)
 {
-    uint32_t       ret;
-    uint32_t       value;
+    osal_u32       ret;
+    osal_u8       value;
 
     ret = hmac_ccpriv_get_u8_with_check_max(&param, 1, (osal_u8 *)&value);
     if (ret != OAL_SUCC) {
@@ -959,14 +960,19 @@ OSAL_STATIC osal_s32 hmac_ccpriv_slp_report_rm_result(hmac_vap_stru *hmac_vap, c
 
 osal_u32 hmac_slp_init(osal_void)
 {
+    static const ccpriv_cmd_func_stru cmd_func[] = {
+        {(const osal_s8 *)"slp_set_enable",  hmac_ccpriv_slp_set_enable},
+        {(const osal_s8 *)"slp_get_userinfo",  hmac_ccpriv_slp_get_userinfo},
+        {(const osal_s8 *)"slp_get_gtk",  hmac_ccpriv_slp_get_gtk},
+        {(const osal_s8 *)"slp_start_rm_request",  hmac_ccpriv_slp_start_rm_request},
+        {(const osal_s8 *)"slp_report_rm_result",  hmac_ccpriv_slp_report_rm_result},
+    };
+
+    /* ccpriv命令注册 */
+    hmac_ccpriv_register_array(cmd_func, osal_array_size(cmd_func));
+
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_ADD_GTK, hmac_slp_add_gtk_idx);
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_DEL_GTK, hmac_slp_del_gtk_idx);
-
-    hmac_ccpriv_register((const osal_s8 *)"slp_set_enable",  hmac_ccpriv_slp_set_enable);
-    hmac_ccpriv_register((const osal_s8 *)"slp_get_userinfo",  hmac_ccpriv_slp_get_userinfo);
-    hmac_ccpriv_register((const osal_s8 *)"slp_get_gtk",  hmac_ccpriv_slp_get_gtk);
-    hmac_ccpriv_register((const osal_s8 *)"slp_start_rm_request",  hmac_ccpriv_slp_start_rm_request);
-    hmac_ccpriv_register((const osal_s8 *)"slp_report_rm_result",  hmac_ccpriv_slp_report_rm_result);
 
     return OAL_SUCC;
 }

@@ -27,16 +27,16 @@ osal_void hh503_get_mac_rx_statistics_data(hal_mac_rx_mpdu_statis_info_stru *mac
 {
     osal_u32 int_save = frw_osal_irq_lock();
     u_rpt_rx_ampdu_count rpt_rx_ampdu_count;
-    u_rpt_rx_filtered_cnt __PwNBoLW_WFw6hL_;
+    u_rpt_rx_filtered_cnt x_PwNBoLW_WFw6hL_;
     rpt_rx_ampdu_count.u32 = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0x38);
-    mac_rx_statis->rx_ampdu_cnt = rpt_rx_ampdu_count.bits.__PwGSuFdw6idhL_;
+    mac_rx_statis->rx_ampdu_cnt = rpt_rx_ampdu_count.bits.x_PwGSuFdw6idhL_;
     mac_rx_statis->rx_suc_mpdu_inampdu_cnt = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0x13C);
     mac_rx_statis->rx_err_mpdu_inampdu_cnt = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0x140);
     mac_rx_statis->rx_suc_mpdu_cnt = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0x48);
     mac_rx_statis->rx_err_mpdu_cnt = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0x4C);
 
-    __PwNBoLW_WFw6hL_.u32 = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0x5C);
-    mac_rx_statis->rx_filter_mpdu_cnt = __PwNBoLW_WFw6hL_.bits.__PwNBoLW_WFw6hL_;
+    x_PwNBoLW_WFw6hL_.u32 = hal_reg_read(HH503_MAC_RD1_BANK_BASE_0x5C);
+    mac_rx_statis->rx_filter_mpdu_cnt = x_PwNBoLW_WFw6hL_.bits.x_PwNBoLW_WFw6hL_;
     frw_osal_irq_restore(int_save);
 
     return;

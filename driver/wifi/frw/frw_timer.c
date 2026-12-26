@@ -56,8 +56,53 @@ OAL_STATIC OAL_INLINE osal_void frw_timer_entry_check(frw_timeout_stru *timeout)
 {
     if (!frw_timer_memory_valid(timeout)) {
         oam_error_log1(0, OAM_SF_FRW, "{frw_timer_entry_check:: timer 0x%x released or memset}", (uintptr_t)timeout);
-        frw_debug("{frw_timer_entry_check:: timer 0x%x released or memset}\r\n", (uintptr_t)timeout);
+        frw_debug("{frw_timer_entry_check:: timer 0x%x released or memset}\r\n", (osal_u32)(uintptr_t)timeout);
     }
+}
+
+OAL_STATIC OAL_INLINE osal_u32 frw_timer_get_curr_timestamp(osal_void)
+{
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#if (HZ <= MSEC_PER_SEC && !(MSEC_PER_SEC % HZ)) || (HZ > MSEC_PER_SEC && !(HZ % MSEC_PER_SEC))
+    /* LINUX CONFIG_HZ配置能被1000整除时，使用ms作为定时器超时时间 */
+    return (osal_u32)oal_time_get_stamp_ms();
+#else
+    /* LINUX CONFIG_HZ配置不能被1000整除时，不能使用ms作为定时器超时时间，否则jiffies翻转前启动的定时器会无法超时 */
+    return (osal_u32)osal_get_jiffies();
+#endif
+#else
+    return (osal_u32)oal_time_get_stamp_ms();
+#endif
+}
+
+OAL_STATIC OAL_INLINE osal_u32 frw_timer_msecs2timestamp(osal_u32 ms)
+{
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#if (HZ <= MSEC_PER_SEC && !(MSEC_PER_SEC % HZ)) || (HZ > MSEC_PER_SEC && !(HZ % MSEC_PER_SEC))
+    /* LINUX CONFIG_HZ配置能被1000整除时，使用ms作为定时器超时时间 */
+    return ms;
+#else
+    /* LINUX CONFIG_HZ配置不能被1000整除时，不能使用ms作为定时器超时时间，否则jiffies翻转前启动的定时器会无法超时 */
+    return (osal_u32)osal_msecs_to_jiffies(ms);
+#endif
+#else
+    return ms;
+#endif
+}
+
+OAL_STATIC OAL_INLINE osal_u32 frw_timer_timestamp2msecs(osal_u32 timestamp)
+{
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#if (HZ <= MSEC_PER_SEC && !(MSEC_PER_SEC % HZ)) || (HZ > MSEC_PER_SEC && !(HZ % MSEC_PER_SEC))
+    /* LINUX CONFIG_HZ配置能被1000整除时，frw_timer和osal_timer均使用ms时间单位，不需要转换 */
+    return timestamp;
+#else
+    /* LINUX CONFIG_HZ配置不能被1000整除时，frw_timer使用jiffies时间单位，osal_timer使用ms时间单位，需要转换 */
+    return (osal_u32)osal_jiffies_to_msecs(timestamp);
+#endif
+#else
+    return timestamp;
+#endif
 }
 
 /*****************************************************************************
@@ -95,11 +140,13 @@ osal_void frw_timer_exit(osal_void)
     g_timer_stoped = OSAL_TRUE;
     frw_debug("frw_timer_exit enter\r\n");
     for (core_id = 0; core_id < WLAN_FRW_MAX_NUM_CORES; core_id++) {
+        osal_spin_lock_bh(&g_timer_list_lock[core_id]);
         if (osal_list_empty(&g_timer_list_head[core_id]) == OSAL_FALSE) {
             frw_debug("there are timers not destory, core[%u]!!\r\n", core_id);
-            frw_timer_dump(core_id);
+            frw_timer_exit_clean(core_id);
         }
         OSAL_INIT_LIST_HEAD(&g_timer_list_head[core_id]);
+        osal_spin_unlock_bh(&g_timer_list_lock[core_id]);
         (osal_void)osal_adapt_timer_destroy(&g_os_timer[core_id]);
         g_os_timer[core_id].timer = OSAL_NULL;
         g_next_start_time_stamp[core_id] = 0;
@@ -108,9 +155,9 @@ osal_void frw_timer_exit(osal_void)
 }
 
 /*****************************************************************************
- 功能描述 : 将所有定时器dump出来
+ 功能描述 : 将所有定时器dump出来并清除timer状态
 *****************************************************************************/
-osal_void frw_timer_dump(osal_u32 core_id)
+osal_void frw_timer_exit_clean(osal_u32 core_id)
 {
     struct osal_list_head *timeout_entry;
     frw_timeout_stru *timeout_element;
@@ -118,17 +165,20 @@ osal_void frw_timer_dump(osal_u32 core_id)
     timeout_entry = g_timer_list_head[core_id].next;
     while (timeout_entry != &g_timer_list_head[core_id]) {
         if (timeout_entry == OSAL_NULL) {
-            oam_error_log1(0, OAM_SF_FRW, "{frw_timer_dump:: core[%u], time broken break}", core_id);
+            oam_error_log1(0, OAM_SF_FRW, "{frw_timer_exit_clean:: core[%u], time broken break}", core_id);
             break;
         }
         timeout_element = osal_list_entry(timeout_entry, frw_timeout_stru, entry);
         frw_timer_entry_check(timeout_element);
-        timeout_entry = timeout_entry->next;
-        oam_warning_log4(0, OAM_SF_FRW, "{frw_timer_dump:: node_fp[0x%x] timeout[%d] enabled[%d] func[0x%x]}",
+        /* 清除timer状态 */
+        timeout_element->is_enabled = OSAL_FALSE;
+        timeout_element->is_registerd = OSAL_FALSE;
+        oam_warning_log4(0, OAM_SF_FRW, "{frw_timer_exit_clean:: node_fp[0x%x] timeout[%d] enabled[%d] func[0x%x]}",
             (uintptr_t)timeout_element, timeout_element->timeout,
             timeout_element->is_enabled, (uintptr_t)timeout_element->func);
+        timeout_entry = timeout_entry->next;
     }
-    frw_debug("{frw_timer_dump:: timer tick count[%d]\r\n", g_os_timer_tick_cnt[core_id]);
+    frw_debug("{frw_timer_exit_clean:: timer tick count[%d]\r\n", g_os_timer_tick_cnt[core_id]);
 }
 
 OAL_STATIC osal_void frw_timer_timeout_proc_restart_timer(osal_u32 *present_time, osal_u32 core_id)
@@ -142,13 +192,14 @@ OAL_STATIC osal_void frw_timer_timeout_proc_restart_timer(osal_u32 *present_time
         timeout_entry = g_timer_list_head[core_id].next;
         timeout_element = osal_list_entry(timeout_entry, frw_timeout_stru, entry);
         frw_timer_entry_check(timeout_element);
-        *present_time = (osal_u32)oal_time_get_stamp_ms();
+        *present_time = frw_timer_get_curr_timestamp();
         if (frw_time_after(timeout_element->time_stamp, *present_time) != 0) {
             frw_timer_start = (osal_u32)osal_get_runtime(*present_time, timeout_element->time_stamp);
+            frw_timer_start = frw_timer_timestamp2msecs(frw_timer_start);
             g_next_start_time_stamp[core_id] = timeout_element->time_stamp;
         } else {
             frw_timer_start = FRW_TIMER_DEFAULT_TIME;
-            g_next_start_time_stamp[core_id] = (*present_time + FRW_TIMER_DEFAULT_TIME);
+            g_next_start_time_stamp[core_id] = (*present_time + frw_timer_msecs2timestamp(FRW_TIMER_DEFAULT_TIME));
         }
         ret = osal_adapt_timer_mod(&g_os_timer[core_id], frw_timer_start);
         if (ret != OSAL_SUCCESS) {
@@ -185,23 +236,23 @@ OAL_STATIC osal_void frw_timer_timeout_proc_run(osal_u32 *present_time, osal_u32
             osal_list_del(&timeout_element->entry);
 
             if ((timeout_element->is_periodic == OAL_TRUE) || (timeout_element->is_enabled == OAL_FALSE)) {
-                timeout_element->time_stamp = *present_time + timeout_element->timeout;
+                timeout_element->time_stamp = *present_time + frw_timer_msecs2timestamp(timeout_element->timeout);
                 timeout_element->is_registerd = OAL_TRUE;
                 frw_timer_add_timer(timeout_element);
             }
 
-            runtime_func_start = (osal_u32)oal_time_get_stamp_ms();
+            runtime_func_start = frw_timer_get_curr_timestamp();
             if (timeout_element->is_enabled) {
                 osal_spin_unlock_bh(&g_timer_list_lock[core_id]);
                 timeout_element->func(timeout_element->timeout_arg);
                 osal_spin_lock_bh(&g_timer_list_lock[core_id]);
             }
 
-            endtime_func = (osal_u32)oal_time_get_stamp_ms();
+            endtime_func = frw_timer_get_curr_timestamp();
             runtime_func_end = (osal_u32)osal_get_runtime(runtime_func_start, endtime_func);
-            if ((osal_u32)oal_jiffies_to_msecs(2) <= runtime_func_end) {  /* 2转换时间 */
+            if (frw_timer_timestamp2msecs(runtime_func_end) >= (osal_u32)oal_jiffies_to_msecs(2)) { /* 2转换时间 */
                 oam_warning_log2(0, OAM_SF_FRW, "{frw_timer_timeout_proc_run::timer 0x%x, runtime=%u}",
-                    (uintptr_t)timeout_element->func, runtime_func_end);
+                    (uintptr_t)timeout_element->func, frw_timer_timestamp2msecs(runtime_func_end));
             }
         } else {
             break;
@@ -230,18 +281,18 @@ osal_s32 frw_timer_timeout_proc(hmac_vap_stru *hmac_vap, frw_msg *msg)
         return OAL_SUCC;
     }
 
-    present_time = (osal_u32)oal_time_get_stamp_ms();
+    present_time = frw_timer_get_curr_timestamp();
     core_id = OAL_GET_CORE_ID();
 
     /* 执行超时定时器 */
     frw_timer_timeout_proc_run(&present_time, core_id);
 
-    end_time = (osal_u32)oal_time_get_stamp_ms();
+    end_time = frw_timer_get_curr_timestamp();
     runtime = (osal_u32)osal_get_runtime(present_time, end_time);
     /* 同device侧检测日志时限一致 */
-    if (runtime > (osal_u32)oal_jiffies_to_msecs(2)) {    /* 2转换时间 */
+    if (frw_timer_timestamp2msecs(runtime) > (osal_u32)oal_jiffies_to_msecs(2)) { /* 2转换时间 */
         oam_warning_log1(0, OAM_SF_FRW, "{frw_timer_timeout_proc_etc:: timeout process exucte time too long time[%d]}",
-            runtime);
+            frw_timer_timestamp2msecs(runtime));
     }
 
     return OAL_SUCC;
@@ -264,7 +315,7 @@ OAL_STATIC osal_void frw_timer_add_in_order(struct osal_list_head *new_node, str
                 oam_error_log0(0, OAM_SF_FRW, "{frw_timer_add_in_order:: the timer list is broken!}");
                 oam_error_log4(0, OAM_SF_FRW,
                     "{frw_timer_add_in_order:: new time_stamp[0x%x] timeout[%d] enabled[%d] func[0x%x]}",
-                    timeout_element_new->time_stamp, timeout_element_new->timeout,
+                    frw_timer_timestamp2msecs(timeout_element_new->time_stamp), timeout_element_new->timeout,
                     timeout_element_new->is_enabled, (uintptr_t)timeout_element_new->func);
                 break;
             }
@@ -319,7 +370,8 @@ WIFI_TCM_TEXT osal_void frw_timer_create_timer_inner(osal_u32 file_id, osal_u32 
     unref_param(line_num);
 
     timeout->timeout = time_val;
-    timeout->time_stamp = (osal_u32)oal_time_get_stamp_ms() + time_val;
+    /* LINUX CONFIG_HZ配置不能被1000整除时，time_stamp使用jiffies为单位，解决不同jiffies配置导致定时器异常问题，其他场景使用ms */
+    timeout->time_stamp = frw_timer_get_curr_timestamp() + frw_timer_msecs2timestamp(time_val);
     timeout->is_enabled = OAL_TRUE; /* 默认使能 */
 
     if (timeout->is_registerd != OAL_TRUE) {
@@ -382,7 +434,8 @@ OAL_STATIC OAL_INLINE osal_void frw_timer_restart_inner(frw_timeout_stru *timeou
 
     osal_list_del(&timeout->entry);
 
-    timeout->time_stamp = (osal_u32)oal_time_get_stamp_ms() + timeout_val;
+    /* LINUX CONFIG_HZ配置不能被1000整除时，time_stamp使用jiffies为单位，解决不同jiffies配置导致定时器异常问题，其他场景使用ms */
+    timeout->time_stamp = frw_timer_get_curr_timestamp() + frw_timer_msecs2timestamp(timeout_val);
     timeout->timeout = timeout_val;
     timeout->is_periodic = is_periodic;
     timeout->is_enabled = OAL_TRUE;
@@ -458,7 +511,7 @@ osal_void frw_timer_timeout_proc_event_etc(unsigned long arg)
             core_id = 0;
 #endif
             if (frw_asyn_host_post_msg(WLAN_MSG_H2H_FRW_TIMEOUT, FRW_POST_PRI_HIGH, 0, &msg) != OAL_SUCC) {
-                osal_u32 present_time = (osal_u32)oal_time_get_stamp_ms();
+                osal_u32 present_time = frw_timer_get_curr_timestamp();
                 osal_spin_lock_bh(&g_timer_list_lock[core_id]);
                 frw_timer_timeout_proc_restart_timer(&present_time, core_id);
                 osal_spin_unlock_bh(&g_timer_list_lock[core_id]);

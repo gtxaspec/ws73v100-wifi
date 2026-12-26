@@ -7,131 +7,20 @@
 #include "hcc_comm.h"
 #include "hcc_if.h"
 #include "hcc_adapt.h"
-#include "sle_chan_kernel.h"
 #include "sle_hci_chba_proc.h"
 #include "soc_osal.h"
 #include "td_base.h"
 #include "oal_schedule.h"
 #include "oal_types.h"
+#include "sle_host_register.h"
+#include "sle_module.h"
 #include "sle_hcc_proc.h"
 
-static uint8_t g_sle_state = SLE_OFF;
+static sle_hcc_rx g_sle_hcc_rx = NULL;
 
-#define SLE_DEVICE_OPEN_CLOSE_MSG_FINISH_MAX_WAIT_TIME 2000
-#define SLE_DEVICE_OPEN_CLOSE_MSG_FINISH_WAIT_TIME 10
-
-#define SLE_OPEN_BTC_FINISH 1
-#define SLE_CLOSE_BTC_FINISH 0
-
-#define HCI_DATATYPE_GLE_OPEN_BTC_MSG 0xA5
-#define HCI_DATATYPE_GLE_CLOSE_BTC_MSG 0xA6
-static int sle_open(void);
-static int sle_close(void);
-static int sle_send_ctrl_btc_msg(uint8_t type);
-static void sle_open_close_btc_finish_handle(osal_u8 event);
-
-static int sle_send_ctrl_btc_msg(uint8_t type)
+void sle_dev_rx_register(sle_hcc_rx hcc_rx)
 {
-    switch (type) {
-        case HCI_DATATYPE_GLE_OPEN_BTC_MSG: {
-            hcc_debug("sle send ctrl btc msg open enter\n");
-            return sle_open();
-        }
-        case HCI_DATATYPE_GLE_CLOSE_BTC_MSG: {
-            hcc_debug("sle send ctrl btc msg close enter\n");
-            return sle_close();
-        }
-        default:
-            break;
-    }
-    return EXT_ERR_FAILURE;
-}
- 
-static int sle_open(void)
-{
-    oal_uint64 start = oal_get_time_stamp_from_timeval();
-    oal_uint64 end = 0;
-    int ret;
-    if (g_sle_state == SLE_ON) {
-        hcc_debug("sle device already open \n");
-        return EXT_ERR_SUCCESS;
-    }
-    pm_sle_enable_reply_cb_host_register(sle_open_close_btc_finish_handle);
-    ret = pm_sle_enable();
-    if (ret != OAL_SUCC) {
-        hcc_debug("sle send open btc msg fail ret 0x%x\n", ret);
-        return EXT_ERR_SUCCESS;
-    }
-
-    while (g_sle_state == SLE_OFF) {
-        osal_msleep(SLE_DEVICE_OPEN_CLOSE_MSG_FINISH_WAIT_TIME);
-        end = oal_get_time_stamp_from_timeval();
-        if (end >= start + SLE_DEVICE_OPEN_CLOSE_MSG_FINISH_MAX_WAIT_TIME) {
-            hcc_debug("sle open device finish fail ,time out \n");
-            return EXT_ERR_SUCCESS;
-        }
-    }
-    end = oal_get_time_stamp_from_timeval();
-    g_sle_state = SLE_ON;
-    hcc_debug(" sle open time:%lld \n", end - start);
-    return EXT_ERR_SUCCESS;
-}
- 
-static int sle_close(void)
-{
-    oal_uint64 start = oal_get_time_stamp_from_timeval();
-    oal_uint64 end = 0;
-    int ret;
-    if (g_sle_state == SLE_OFF) {
-        hcc_debug("sle device already closed \n");
-        return EXT_ERR_SUCCESS;
-    }
-    ret = pm_sle_disable();
-    if (ret != OAL_SUCC) {
-        hcc_debug("sle send close btc msg fail ret 0x%x\n", ret);
-        return EXT_ERR_SUCCESS;
-    }
-
-    while (g_sle_state == SLE_ON) {
-        osal_msleep(SLE_DEVICE_OPEN_CLOSE_MSG_FINISH_WAIT_TIME);
-        end = oal_get_time_stamp_from_timeval();
-        if (end >= start + SLE_DEVICE_OPEN_CLOSE_MSG_FINISH_MAX_WAIT_TIME) {
-            hcc_debug("sle_close device finish fail ,time out \n");
-            sle_hci_register_send_hcc_interface(NULL);
-            g_sle_state = SLE_OFF;
-            return EXT_ERR_SUCCESS;
-        }
-    }
-    end = oal_get_time_stamp_from_timeval();
-    g_sle_state = SLE_OFF;
-    sle_hci_register_send_hcc_interface(NULL);
-    hcc_debug(" sle_close time:%lld \n", end - start);
-    return EXT_ERR_SUCCESS;
-}
-
-static void sle_open_close_btc_finish_handle(osal_u8 event)
-{
-    switch (event) {
-        case SLE_OPEN_BTC_FINISH: {
-            hcc_debug(" sle btc open finish \n");
-            g_sle_state = SLE_ON;
-            break;
-        }
-        case SLE_CLOSE_BTC_FINISH: {
-            hcc_debug(" sle btc close finish \n");
-            g_sle_state = SLE_OFF;
-            break;
-        }
-        default:
-            break;
-    }
-    return;
-}
-
-void set_sle_state(uint8_t sle_state)
-{
-    hcc_debug("sle set sle state %d\n", sle_state);
-    g_sle_state = sle_state;
+        g_sle_hcc_rx = hcc_rx;
 }
 
 /**
@@ -170,7 +59,7 @@ static td_u32 sle_hcc_adapt_alloc(hcc_queue_type queue_id, td_u32 len, td_u8 **b
     *buf = (td_u8 *)osal_kmalloc(len, OSAL_GFP_KERNEL);
 #endif
     if (*buf == TD_NULL) {
-        hcc_debug("sle_hcc_adapt_alloc failed\r\n");
+        printk(KERN_ERR"sle_hcc_adapt_alloc failed\r\n");
         return EXT_ERR_FAILURE;
     }
     return EXT_ERR_SUCCESS;
@@ -190,14 +79,16 @@ static td_u32 sle_hcc_adapt_rx(hcc_queue_type queue_id, td_u8 sub_type, td_u8 *b
     if (buf == TD_NULL || user_param == TD_NULL) {
         return EXT_ERR_FAILURE;
     }
-    if (g_sle_state == SLE_OFF) {
+    if (get_sle_state() == SLE_OFF) {
         osal_kfree(user_param);
-        hcc_debug("sle hcc adapt rx sle state %d\n", g_sle_state);
+        printk(KERN_ERR"sle hcc adapt rx sle closed \n");
         return EXT_ERR_FAILURE;
     }
 
     if (sle_hci_send_to_chba(buf, len) == 0) {
-        sle_hci_chan_recv_frame(buf, len);
+        if (g_sle_hcc_rx != NULL) {
+            g_sle_hcc_rx(buf, len);
+        }
     }
 
     osal_kfree(user_param);
@@ -213,21 +104,21 @@ hcc_adapt_ops g_sle_hcc_adapt = {
 };
 
 /* Send frames from HCI layer */
-void sle_hci_send_frame(uint8_t *data_buf, uint16_t len)
+int sle_hci_send_frame(uint8_t *data_buf, uint16_t len)
 {
     int ret;
 
     /* 已和平台确认，sub_type和fc_flag值为0的话，则不生效 */
     hcc_transfer_param sle_transfer_param = {0};
 
-    if (sle_send_ctrl_btc_msg(data_buf[0]) == EXT_ERR_SUCCESS) {
-        hcc_debug("sle hci send frame open/close msg\n");
-        return;
+    if (get_sle_state() == SLE_OFF) {
+        printk(KERN_ERR"sle hci send frame sle state closed\n");
+        return EXT_ERR_FAILURE;
     }
 
-    if (g_sle_state == SLE_OFF) {
-        hcc_debug("sle hci send frame sle state closed\n");
-        return;
+    if (len > SLE_TX_MAX_FRAME) {
+        printk(KERN_ERR"sle send bug data len is too large, len=%u\n", len);
+        return EXT_ERR_FAILURE;
     }
 
     sle_transfer_param.service_type = HCC_ACTION_TYPE_SLE;
@@ -244,21 +135,19 @@ void sle_hci_send_frame(uint8_t *data_buf, uint16_t len)
      */
     ret = hcc_bt_tx_data(HCC_CHANNEL_AP, data_buf, len, &sle_transfer_param);
     if (ret != EXT_ERR_SUCCESS) {
-        hcc_debug("send tx data failed\n");
+        printk(KERN_ERR"send tx data failed ret: 0x%x\n", ret);
     }
+    return ret;
 }
 
 ext_errno sle_hcc_init(void)
 {
     sle_hci_register_send_hcc_interface(sle_hci_send_frame);
-    g_sle_state = SLE_OFF;
     return hcc_service_init(HCC_CHANNEL_AP, HCC_ACTION_TYPE_SLE, &g_sle_hcc_adapt);
 }
 
 ext_errno sle_hcc_deinit(void)
 {
     hcc_service_deinit(HCC_CHANNEL_AP, HCC_ACTION_TYPE_SLE);
-    pm_sle_enable_reply_cb_host_register((pm_bsle_enable_reply_cb)NULL);
-    g_sle_state = SLE_OFF;
     return EXT_ERR_SUCCESS;
 }

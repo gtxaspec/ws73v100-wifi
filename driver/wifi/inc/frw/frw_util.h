@@ -22,6 +22,16 @@
 
 #define frw_debug(fmt, arg...) wifi_printf("[FRW] "fmt, ##arg)
 
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+static INLINE__ osal_u64 osal_get_time_stamp_ms(osal_void)
+{
+    return osal_get_monotonic_boottime_ms();
+}
+static INLINE__ osal_u64 osal_get_time_stamp_ts(osal_void)
+{
+    return osal_get_monotonic_boottime_us();
+}
+#else
 static INLINE__ osal_u64 osal_get_timeofday_us(osal_void)
 {
     osal_timeval tv;
@@ -40,6 +50,7 @@ static INLINE__ osal_u64 osal_get_time_stamp_ts(osal_void)
 {
     return osal_get_timeofday_us();
 }
+#endif
 
 static INLINE__ osal_u64 osal_get_runtime_u64(osal_u64 _start, osal_u64 _end)
 {

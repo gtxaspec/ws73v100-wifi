@@ -159,7 +159,8 @@ struct mac_tx_ctl {
             tx_pn_hw_bypass : 1,
             is_custom_rts : 1,      /* 是否为自定义RTS报文 */
             is_custom : 1,          /* 是否为自定义任意报文 */
-            resrv_2 : 2;
+            is_icmp : 1,
+            resrv_2 : 1;
     /* byte24 ~ byte27 */
     osal_u8 cipher_key_type;      /* 密钥ID/类型 */
     osal_u8 cipher_protocol_type;

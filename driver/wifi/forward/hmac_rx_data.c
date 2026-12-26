@@ -54,6 +54,9 @@
 #include "hmac_promisc.h"
 #include "common_log_dbg_rom.h"
 #include "hmac_hook.h"
+#ifdef _PRE_WLAN_FEATURE_FORWARD_LAYER
+#include "hmac_forward_layer.h"
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -355,6 +358,26 @@ OAL_STATIC osal_u32  hmac_rx_prepare_msdu_list_to_wlan(hmac_vap_stru *hmac_vap,
     return ul_ret;
 }
 
+WIFI_HMAC_TCM_TEXT OAL_STATIC osal_void hmac_rx_netbuf_to_kernel(hmac_vap_stru *hmac_vap, oal_netbuf_stru *netbuf)
+{
+    osal_s32 ret;
+#if defined(_PRE_WLAN_FEATURE_FORWARD_LAYER)
+    ret = hmac_hard_forward_layer_recv(netbuf);
+#else
+    ret = (osal_s32)oal_netif_rx_ni(netbuf);
+#endif
+#if defined(_PRE_WLAN_DFT_STAT)
+    if (ret == OAL_SUCC) {
+        hmac_pkts_rx_stat(hmac_vap->vap_id, 1, RX_D_SEND_LAN_SUCC);
+    } else {
+        hmac_pkts_rx_stat(hmac_vap->vap_id, 1, RX_D_SEND_LAN_FAIL);
+    }
+#else
+    unref_param(ret);
+    unref_param(hmac_vap);
+#endif
+}
+
 WIFI_HMAC_TCM_TEXT OAL_STATIC osal_void hmac_rx_transmit_netbuf(hmac_vap_stru *hmac_vap, oal_netbuf_stru *netbuf,
     oal_net_device_stru *device, mac_ether_header_stru  *ether_hdr)
 {
@@ -373,6 +396,10 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_void hmac_rx_transmit_netbuf(hmac_vap_stru *h
     hmac_rx_sigma_traffic_stat(ether_hdr);
 #else
     unref_param(ether_hdr);
+#endif
+
+#ifdef _PRE_WLAN_FEATURE_FORWARD_LAYER
+    netbuf->dev = device;
 #endif
 
     /* 将skb转发给桥 */
@@ -394,15 +421,7 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_void hmac_rx_transmit_netbuf(hmac_vap_stru *h
         oal_netbuf_push(netbuf, ETHER_HDR_LEN);
 #endif
 
-#ifdef _PRE_WLAN_DFT_STAT
-        if (oal_netif_rx_ni(netbuf) == OAL_SUCC) {
-            hmac_pkts_rx_stat(hmac_vap->vap_id, 1, RX_D_SEND_LAN_SUCC);
-        } else {
-            hmac_pkts_rx_stat(hmac_vap->vap_id, 1, RX_D_SEND_LAN_FAIL);
-        }
-#else
-        (osal_void)oal_netif_rx_ni(netbuf);
-#endif
+        hmac_rx_netbuf_to_kernel(hmac_vap, netbuf);
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     }
 #endif
@@ -424,6 +443,10 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_void hmac_rx_transmit_msdu_to_lan_stat(hmac_v
     /* 增加统计信息 */
     OAM_STAT_VAP_INCR(hmac_vap->vap_id, rx_pkt_to_lan, 1); /* 增加发往LAN的帧的数目 */
     OAM_STAT_VAP_INCR(hmac_vap->vap_id, rx_bytes_to_lan, OAL_NETBUF_LEN(netbuf)); /* 增加发送LAN的字节数 */
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    hmac_vap->station_info.rx_packets++;
+    hmac_vap->station_info.rx_bytes += OAL_NETBUF_LEN(netbuf);
+#endif
 }
 
 WIFI_HMAC_TCM_TEXT OAL_STATIC osal_void hmac_rx_transmit_virtual_multi_sta_proc(hmac_vap_stru *hmac_vap,
@@ -483,10 +506,11 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_u32 hmac_rx_transmit_msdu_to_lan_feature(hmac
         return OAL_FAIL;
     }
 #endif
-
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
     if (ETHER_IS_MULTICAST(msdu->da) == OAL_FALSE && hmac_btcoex_get_user_info(hmac_user) != OSAL_NULL) {
         osal_adapt_atomic_inc(&hmac_btcoex_get_user_info(hmac_user)->hmac_btcoex_arp_req_process.rx_unicast_pkt_to_lan);
     }
+#endif
     unref_param(hmac_user);
     unref_param(msdu);
     hmac_rx_transmit_msdu_to_lan_stat(hmac_vap, netbuf);
@@ -507,6 +531,83 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_void hmac_rx_transmit_debug(const hmac_vap_st
         oal_netbuf_get_len(netbuf), HMAC_PKT_DIRECTION_RX);
 #endif
 }
+
+WIFI_HMAC_TCM_TEXT OAL_STATIC osal_u32 hmac_rx_frame_80211_to_eth_promis(oal_netbuf_stru *netbuf, osal_u8 *da,
+    oal_size_t da_size, osal_u8 *sa, oal_size_t sa_size)
+{
+    mac_ether_header_stru *ether_hdr = OAL_PTR_NULL;
+    unref_param(da_size);
+    unref_param(sa_size);
+
+    /* 需要预留以太网头的14字节空间 */
+    if (oal_netbuf_headroom(netbuf) < 14) {
+        oam_warning_log1(0, 0, "headroom %d is not enough, return\r\n", oal_netbuf_headroom(netbuf));
+        return OAL_FAIL;
+    }
+    /* 将payload向前扩充14个字节，构成以太网头的14字节空间 */
+    oal_netbuf_push(netbuf, 14);
+    ether_hdr = (mac_ether_header_stru *)oal_netbuf_data(netbuf);
+
+    ether_hdr->ether_type = 0x0800;
+    oal_set_mac_addr(ether_hdr->ether_shost, sa);
+    oal_set_mac_addr(ether_hdr->ether_dhost, da);
+
+    return OAL_SUCC;
+}
+
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+/* 混杂模式收到组播广播数据帧时 在netbuf hook中上报内核 */
+WIFI_HMAC_TCM_TEXT osal_void hmac_rx_transmit_msdu_to_lan_promis(hmac_vap_stru *hmac_vap,
+    oal_netbuf_stru *netbuf)
+{
+    mac_ether_header_stru *ether_hdr = OAL_PTR_NULL;
+    osal_u8 *addr = OAL_PTR_NULL;
+    osal_u8 da[ETHER_ADDR_LEN] = {0};
+    osal_u8 sa[ETHER_ADDR_LEN] = {0};
+    mac_ieee80211_frame_stru *frame_hdr = OSAL_NULL;
+
+    if (netbuf == NULL) {
+        oam_warning_log0(0, 0, "netbuf is null");
+        return;
+    }
+    if ((netbuf->dev == NULL) || (hmac_vap == NULL)) {
+        oal_netbuf_free(netbuf);
+        return;
+    }
+
+    OAL_NETBUF_PREV(netbuf) = OAL_PTR_NULL;
+    OAL_NETBUF_NEXT(netbuf) = OAL_PTR_NULL;
+
+    frame_hdr = (mac_ieee80211_frame_stru *)oal_netbuf_header(netbuf);
+
+    /* 获取源地址和目的地址 */
+    mac_rx_get_sa(frame_hdr, &addr);
+    oal_set_mac_addr(sa, addr);
+
+    mac_rx_get_da(frame_hdr, &addr);
+    oal_set_mac_addr(da, addr);
+
+    /* 报文格式 802.3 header + 802.11 header + qos data ctrl + data, 目前客户用的是qos data */
+    if (hmac_rx_frame_80211_to_eth_promis(netbuf, da, sizeof(da), sa, sizeof(sa)) != OAL_SUCC) {
+        oal_netbuf_free(netbuf);
+        return;
+    }
+
+    ether_hdr = (mac_ether_header_stru *)oal_netbuf_data(netbuf);
+    if (OAL_UNLIKELY(ether_hdr == OAL_PTR_NULL)) {
+        hmac_dft_print_drop_frame_info(THIS_FILE_ID, __LINE__, 1, OAL_PTR_NULL);
+        oal_netbuf_free(netbuf);
+        oam_warning_log0(0, 0, "ether_hdr NULL");
+        return;
+    }
+
+    memset_s(OAL_NETBUF_CB(netbuf), OAL_NETBUF_CB_SIZE(), 0, OAL_NETBUF_CB_SIZE());
+    OAL_NETBUF_PROTOCOL(netbuf) = oal_eth_type_trans(netbuf, netbuf->dev);
+    hmac_rx_transmit_netbuf(hmac_vap, netbuf, netbuf->dev, ether_hdr);
+
+    return;
+}
+#endif
 
 /*****************************************************************************
  函 数 名  : hmac_rx_transmit_msdu_to_lan
@@ -635,7 +736,7 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_u32 hmac_rx_lan_frame_classify_normal(hmac_va
     /* 打印出关键帧(dhcp)信息 */
     datatype = hmac_get_data_type_from_80211_etc(rx_netbuf, rx_ctrl->mac_header_len);
     if (datatype <= MAC_DATA_ARP_RSP) {
-        oam_warning_log4(0, OAM_SF_RX, "{hmac_rx_lan_frame_classify_normal::datatype==%u,user[%d],len==%u,"
+        oam_notice_log4(0, OAM_SF_RX, "{hmac_rx_lan_frame_classify_normal::datatype==%u,user[%d],len==%u,"
             " rx_drop_cnt==%u}[0:dhcp 1:eapol 2:arp_rsp 3:arp_req]",
             datatype, mac_get_rx_cb_ta_user_idx(rx_ctrl), rx_ctrl->frame_len, hmac_user->rx_pkt_drop);
     }

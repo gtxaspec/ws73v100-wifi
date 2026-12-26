@@ -14,7 +14,7 @@
 
 #define BT_MAC_ADDR_LEN 6 // bt addr len 6
 #define CMD_WRITE_BD_ADDRESS    0xfc32
-#define ADV_INTERVAL_MIN 20 // adv interval min 20
+#define ADV_INTERVAL_MIN 0x20 // adv interval min 20
 
 struct bt_hci_cmd_hdr {
     uint16_t opcode;
@@ -25,6 +25,8 @@ struct bt_hci_cmd_hdr {
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 5, 0))
 #define hci_skb_pkt_type(skb) bt_cb((skb))->pkt_type
 #define hci_skb_expect(skb) bt_cb((skb))->expect
+#endif
+#if (LINUX_VERSION_CODE < KERNEL_VERSION(4, 8, 0))
 #define HCI_PRIMARY HCI_BREDR
 #endif
 #endif
@@ -536,12 +538,14 @@ static int bt_register_hci_dev(void)
     }
 
     bt_set_hci_dev_param(hdev);
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE < KERNEL_VERSION(6, 6, 33))
     hdev->dev_type = HCI_PRIMARY;
-    #ifdef WSCFG_BUS_USB
+#endif
+#ifdef WSCFG_BUS_USB
     hdev->bus = HCI_USB;
-    #else
+#else
     hdev->bus = HCI_SDIO;
-    #endif
+#endif
     hdev->manufacturer = 16; /* 16 is hci manufacture */
 
     hdev->open = hci_bt_open;
@@ -562,7 +566,6 @@ static int bt_register_hci_dev(void)
     return EXT_ERR_SUCCESS;
 }
 
-// static void bt_unregister_hci_dev(void)
 static void bt_unregister_hci_dev(void)
 {
     struct hci_dev *hdev = NULL;
@@ -580,7 +583,62 @@ static void bt_unregister_hci_dev(void)
     hcc_debug("exit bt_unregister_hci_dev\n");
 }
 
-static oal_int32 ext_bluetooth_dfr_recovery(void);
+oal_int32 reset_hci_dev(void)
+{
+    oal_int32 ret;
+    if (st_bt_dev.hdev == NULL) {
+        hcc_debug("hdev is null\n");
+        return OAL_ERR_CODE_PTR_NULL;
+    }
+    hcc_debug("start reset %s\n", st_bt_dev.hdev->name);
+    ret = hci_reset_dev(st_bt_dev.hdev);
+    if (ret != OAL_SUCC) {
+        hcc_debug("reset %s error:%d \n", st_bt_dev.hdev->name, ret);
+    }
+    return ret;
+}
+
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
+static oal_int32 ext_bluetooth_dfr_recovery(void)
+{
+    oal_int32 ret;
+    bool customize_received;
+    bool boot_finish;
+    int hdev_state;
+    hcc_debug("start bluetooth dfr recovery \n");
+    /* 恢复HCC状态 */
+    hcc_switch_status(HCC_ON);
+    hbsle_hcc_customize_reset_device_status();
+    /* 重新下发定制化配置 */
+    ret = hbsle_hcc_custom_ini_data_buf();
+    if (ret != OAL_SUCC) {
+        printk("bluetooth_dfr_recovery::hcc ini data,fail ret=%d. \n", ret);
+        return ret;
+    }
+    customize_received = hbsle_hcc_customize_get_device_status(BSLE_STATUS_CUSTOMIZE_RECEIVED);
+    if (customize_received == false) {
+        printk("customize data not received \n");
+    }
+    ret = hcc_send_message(HCC_CHANNEL_AP, H2D_MSG_BT_OPEN, HCC_ACTION_TYPE_TEST);
+    if (ret != OAL_SUCC) {
+        printk("bluetooth_dfr_recovery::sle open,fail, ret=%d. \n", ret);
+        return ret;
+    }
+    boot_finish = hbsle_hcc_customize_get_device_status(BSLE_STATUS_BOOT_FINISH);
+    if (boot_finish == false) {
+        hcc_debug("device boot not finish \n");
+    }
+    hdev_state = osal_atomic_read(&(st_bt_dev.hdev_state));
+    if (hdev_state == HDEV_STATE_UP) {
+        /* 重置hci状态 */
+        ret = reset_hci_dev();
+        if (ret != OAL_SUCC) {
+            printk("bluetooth_dfr_recovery::reset_hci_dev,fail, ret=%d. \n", ret);
+        }
+    }
+    return ret;
+}
+#endif
 
 static oal_int32 set_bt_addr(void)
 {
@@ -657,8 +715,11 @@ static oal_int32 ext_bluetooth_init(void)
         hcc_debug("bt register hci dev failed\n");
         return OAL_FAIL;
     }
+
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
     // 注册dfr回调
-    plat_bt_exception_rst_register_etc(ext_bluetooth_dfr_recovery);
+    pm_ble_resume_cb_host_register(ext_bluetooth_dfr_recovery);
+#endif
     return OAL_SUCC;
 }
 
@@ -666,6 +727,10 @@ static osal_void ext_bluetooth_deinit(void)
 {
     oal_int32 ret;
     hcc_debug("enter:%s\n", __func__);
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
+    // 去注册dfr回调
+    pm_ble_resume_cb_host_register(NULL);
+#endif
     bt_unregister_hci_dev();
     ret = pm_ble_close();
     if (ret != OAL_SUCC) {
@@ -676,63 +741,7 @@ static osal_void ext_bluetooth_deinit(void)
 
     hbsle_hcc_customize_reset_device_status();
     hcc_service_deinit(HCC_CHANNEL_AP, HCC_ACTION_TYPE_BT);
-    hcc_service_deinit(HCC_CHANNEL_AP, HCC_ACTION_TYPE_BSLE_MSG);
     hcc_debug("finish: H2D_MSG_BT_CLOSE\n");
-}
-
-oal_int32 reset_hci_dev(void)
-{
-    oal_int32 ret;
-    if (st_bt_dev.hdev == NULL) {
-        hcc_debug("hdev is null\n");
-        return OAL_ERR_CODE_PTR_NULL;
-    }
-    hcc_debug("start reset %s\n", st_bt_dev.hdev->name);
-    ret = hci_reset_dev(st_bt_dev.hdev);
-    if (ret != OAL_SUCC) {
-        hcc_debug("reset %s error:%d \n", st_bt_dev.hdev->name, ret);
-    }
-    return ret;
-}
-
-static oal_int32 ext_bluetooth_dfr_recovery(void)
-{
-    oal_int32 ret;
-    bool customize_received;
-    bool boot_finish;
-    int hdev_state;
-    hcc_debug("start bluetooth dfr recovery \n");
-    /* 恢复HCC状态 */
-    hcc_switch_status(HCC_ON);
-    hbsle_hcc_customize_reset_device_status();
-    /* 重新下发定制化配置 */
-    ret = hbsle_hcc_custom_ini_data_buf();
-    if (ret != OAL_SUCC) {
-        printk("bluetooth_dfr_recovery::hcc ini data,fail ret=%d. \n", ret);
-        return ret;
-    }
-    customize_received = hbsle_hcc_customize_get_device_status(BSLE_STATUS_CUSTOMIZE_RECEIVED);
-    if (customize_received == false) {
-        printk("customize data not received \n");
-    }
-    ret = hcc_send_message(HCC_CHANNEL_AP, H2D_MSG_BT_OPEN, HCC_ACTION_TYPE_TEST);
-    if (ret != OAL_SUCC) {
-        printk("bluetooth_dfr_recovery::sle open,fail, ret=%d. \n", ret);
-        return ret;
-    }
-    boot_finish = hbsle_hcc_customize_get_device_status(BSLE_STATUS_BOOT_FINISH);
-    if (boot_finish == false) {
-        hcc_debug("device boot not finish \n");
-    }
-    hdev_state = osal_atomic_read(&(st_bt_dev.hdev_state));
-    if (hdev_state == HDEV_STATE_UP) {
-        /* 重置hci状态 */
-        ret = reset_hci_dev();
-        if (ret != OAL_SUCC) {
-            printk("bluetooth_dfr_recovery::reset_hci_dev,fail, ret=%d. \n", ret);
-        }
-    }
-    return ret;
 }
 
 module_init(ext_bluetooth_init);

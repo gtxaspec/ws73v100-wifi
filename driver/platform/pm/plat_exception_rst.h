@@ -251,7 +251,6 @@ typedef struct excp_info_str_s {
 /*****************************************************************************
   6 EXTERN FUNCTION
 *****************************************************************************/
-extern osal_s32 plat_wifi_exception_rst_register_etc(void *data);
 extern osal_s32 wifi_open_bcpu_set_etc(osal_u8 enable);
 
 #ifdef __cplusplus

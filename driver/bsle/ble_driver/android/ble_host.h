@@ -5,6 +5,7 @@
 #ifndef BT_UAER_H_
 #define BT_UAER_H_
 
+#include "oal_types.h"
 #include "osal_list.h"
 
 #define BLE_OFF 0
@@ -18,9 +19,8 @@ extern osal_s32 pm_ble_close(void);
 
 extern osal_void pm_ble_suspend_cb_host_register(pm_ble_suspend_cb cb);
 extern osal_void pm_ble_resume_cb_host_register(pm_ble_resume_cb cb);
-extern osal_s32 plat_bt_exception_rst_register_etc(osal_void *data);
 
-void set_ble_state(bool ble_state);
+void set_ble_state(oal_uint8 ble_state);
 uint8_t get_ble_state(void);
 
 #endif

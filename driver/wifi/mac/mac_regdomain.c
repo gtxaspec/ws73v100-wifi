@@ -29,6 +29,7 @@ extern "C" {
 /* 管制域信息全局变量 */
 mac_regdomain_info_stru g_mac_regdomain;
 
+#ifdef _PRE_WLAN_SUPPORT_5G
 /* 信道号列表，初始化其管制类为无效 */
 mac_channel_info_stru g_channel_list_5g[MAC_CHANNEL_FREQ_5_BUTT] = {
     {36,  MAC_INVALID_RC, {0}}, {40,  MAC_INVALID_RC, {0}}, {44,  MAC_INVALID_RC, {0}},
@@ -42,6 +43,7 @@ mac_channel_info_stru g_channel_list_5g[MAC_CHANNEL_FREQ_5_BUTT] = {
     {165, MAC_INVALID_RC, {0}}, {184, MAC_INVALID_RC, {0}}, {188, MAC_INVALID_RC, {0}},
     {192, MAC_INVALID_RC, {0}}, {196, MAC_INVALID_RC, {0}},
 };
+#endif
 
 mac_channel_info_stru g_channel_list_2g[MAC_CHANNEL_FREQ_2_BUTT] = {
     {1,  MAC_INVALID_RC, {0}}, {2,  MAC_INVALID_RC, {0}}, {3,  MAC_INVALID_RC, {0}},
@@ -75,6 +77,7 @@ const mac_supp_mode_table_stru g_hmac_bw_mode_table_2g[] = {
 #endif
 };
 
+#ifdef _PRE_WLAN_SUPPORT_5G
 const mac_supp_mode_table_stru g_hmac_bw_mode_table_5g[] = {
     { 3, { WLAN_BAND_WIDTH_20M, WLAN_BAND_WIDTH_40PLUS,  WLAN_BAND_WIDTH_80PLUSPLUS  } },  /* 36  */
     { 3, { WLAN_BAND_WIDTH_20M, WLAN_BAND_WIDTH_40MINUS, WLAN_BAND_WIDTH_80MINUSPLUS } },  /* 40  */
@@ -145,6 +148,7 @@ const mac_freq_channel_map_stru g_hmac_freq_map_5g_etc[MAC_CHANNEL_FREQ_5_BUTT] 
     { 4960, 192, 27},
     { 4980, 196, 28},
 };
+#endif
 
 /* 2.4G频段 信道与中心频率映射 */
 const mac_freq_channel_map_stru g_hmac_freq_map_2g_etc[MAC_CHANNEL_FREQ_2_BUTT] = {
@@ -176,10 +180,12 @@ const mac_freq_channel_map_stru *hmac_regdomain_get_freq_map_2g_etc(osal_void)
     return g_hmac_freq_map_2g_etc;
 }
 
+#ifdef _PRE_WLAN_SUPPORT_5G
 const mac_freq_channel_map_stru *hmac_regdomain_get_freq_map_5g_etc(osal_void)
 {
     return g_hmac_freq_map_5g_etc;
 }
+#endif
 
 /*****************************************************************************
  函 数 名 : hmac_regdomain_get_channel_to_bw_mode_idx
@@ -216,6 +222,7 @@ OAL_STATIC osal_u8 hmac_regdomain_get_channel_to_bw_mode_idx(osal_u8 channel_num
     return idx;
 }
 
+#ifdef _PRE_WLAN_SUPPORT_5G
 /* 配置5G带宽模式，结果存储在bw_mode */
 OAL_STATIC osal_void hmac_regdomain_get_5g_bw_mode(wlan_channel_bandwidth_enum_uint8 cfg_bw, osal_u8 channel,
     wlan_channel_bandwidth_enum_uint8 *bw_mode)
@@ -251,6 +258,8 @@ OAL_STATIC osal_void hmac_regdomain_get_5g_bw_mode(wlan_channel_bandwidth_enum_u
         oam_error_log1(0, OAM_SF_ANY, "hmac_regdomain_get_support_bw_mode:5G not support bw_mode=%d to 20M", cfg_bw);
     }
 }
+#endif
+
 /*****************************************************************************
  函 数 名  : hmac_regdomain_get_support_bw_mode
  功能描述  : 根据配置的带宽模式(可能不带带宽扩展方向或者错误的扩展方向)所包含的带宽宽度信息，
@@ -299,7 +308,9 @@ wlan_channel_bandwidth_enum_uint8 hmac_regdomain_get_support_bw_mode(wlan_channe
 
         bw_mode = (i == g_hmac_bw_mode_table_2g[idx].cnt) ? g_hmac_bw_mode_table_2g[idx].aen_supp_bw[1] : cfg_bw;
     }  else {
+#ifdef _PRE_WLAN_SUPPORT_5G
         hmac_regdomain_get_5g_bw_mode(cfg_bw, channel, &bw_mode);
+#endif
     }
     return bw_mode;
 }
@@ -407,8 +418,10 @@ osal_void hmac_get_ext_chan_info(osal_u8 pri20_channel_idx, wlan_channel_bandwid
     }
 
     if (chan_info->channel) {
+#ifdef _PRE_WLAN_SUPPORT_5G
         (osal_void)memcpy_s(chan_info->channels, MAC_MAX_20M_SUB_CH * sizeof(mac_freq_channel_map_stru),
             &g_hmac_freq_map_5g_etc[start_idx], chan_info->channel * sizeof(mac_freq_channel_map_stru));
+#endif
     }
 }
 
@@ -468,9 +481,11 @@ osal_bool hmac_regdomain_channel_is_support_bw(wlan_channel_bandwidth_enum_uint8
     if ((channel_band == WLAN_BAND_2G) &&
         (idx < sizeof(g_hmac_bw_mode_table_2g) / sizeof(g_hmac_bw_mode_table_2g[0]))) {
         supp_mode_table = g_hmac_bw_mode_table_2g[idx];
+#ifdef _PRE_WLAN_SUPPORT_5G
     } else if ((channel_band == WLAN_BAND_5G) &&
         (idx < sizeof(g_hmac_bw_mode_table_5g) / sizeof(g_hmac_bw_mode_table_5g[0]))) {
         supp_mode_table = g_hmac_bw_mode_table_5g[idx];
+#endif
     } else {
         return OSAL_FALSE;
     }
@@ -591,6 +606,7 @@ osal_u32 mac_set_country_ie_2g_etc(const mac_regdomain_info_stru *rd_info, osal_
     return OAL_SUCC;
 }
 
+#ifdef _PRE_WLAN_SUPPORT_5G
 /*****************************************************************************
  函 数 名  : mac_set_country_ie_5g_etc
  功能描述  : 5G频段填写国际码
@@ -632,6 +648,7 @@ osal_u32 mac_set_country_ie_5g_etc(const mac_regdomain_info_stru *rd_info, const
     return OAL_SUCC;
 }
 #endif
+#endif
 
 /*****************************************************************************
  函 数 名  : hmac_init_channel_list_etc
@@ -653,9 +670,11 @@ osal_void hmac_init_channel_list_etc(osal_void)
         g_channel_list_2g[ch_idx].reg_class = MAC_INVALID_RC;
     }
 
+#ifdef _PRE_WLAN_SUPPORT_5G
     for (ch_idx = 0; ch_idx < MAC_CHANNEL_FREQ_5_BUTT; ch_idx++) {
         g_channel_list_5g[ch_idx].reg_class = MAC_INVALID_RC;
     }
+#endif
 
     /* 然后根据管制域更新信道的管制类信息 */
     rc_num = rd_info->regclass_num;
@@ -673,6 +692,7 @@ osal_void hmac_init_channel_list_etc(osal_void)
         }
     }
 
+#ifdef _PRE_WLAN_SUPPORT_5G
     /* 更新5G频段上信道的管制类信息 */
     freq = MAC_RC_START_FREQ_5;
 
@@ -685,6 +705,7 @@ osal_void hmac_init_channel_list_etc(osal_void)
             }
         }
     }
+#endif
 }
 
 /*****************************************************************************
@@ -702,6 +723,7 @@ osal_u32 hmac_get_channel_num_from_idx_etc(osal_u8 band, osal_u8 idx, osal_u8 *c
             *channel_num = g_channel_list_2g[idx].chan_number;
             break;
 
+#ifdef _PRE_WLAN_SUPPORT_5G
         case MAC_RC_START_FREQ_5:
             if (idx >= MAC_CHANNEL_FREQ_5_BUTT) {
                 return OAL_ERR_CODE_ARRAY_OVERFLOW;
@@ -709,6 +731,7 @@ osal_u32 hmac_get_channel_num_from_idx_etc(osal_u8 band, osal_u8 idx, osal_u8 *c
 
             *channel_num = g_channel_list_5g[idx].chan_number;
             break;
+#endif
 
         default:
             return OAL_ERR_CODE_INVALID_CONFIG;
@@ -734,10 +757,12 @@ osal_u32 hmac_get_channel_idx_from_num_etc(osal_u8 band, osal_u8 channel_num, os
             total_channel_num = (osal_u8)MAC_CHANNEL_FREQ_2_BUTT;
             break;
 
+#ifdef _PRE_WLAN_SUPPORT_5G
         case MAC_RC_START_FREQ_5:
             channel = g_channel_list_5g;
             total_channel_num = (osal_u8)MAC_CHANNEL_FREQ_5_BUTT;
             break;
+#endif
 
         default:
             return OAL_ERR_CODE_INVALID_CONFIG;
@@ -803,10 +828,12 @@ mac_regclass_info_stru *hmac_get_channel_idx_rc_info_etc(osal_u8 band, osal_u8 c
             ch_info = &(g_channel_list_2g[ch_idx]);
             break;
 
+#ifdef _PRE_WLAN_SUPPORT_5G
         case MAC_RC_START_FREQ_5:
             max_ch_idx = MAC_CHANNEL_FREQ_5_BUTT;
             ch_info = &(g_channel_list_5g[ch_idx]);
             break;
+#endif
 
         default:
             return OSAL_NULL;

@@ -14,6 +14,22 @@
 
 #define PLAT_TRNG_RANDOM_BYTES_MAX 88
 
+// WS73封装类型
+typedef enum {
+    CHIP_TYPE_U = 0,
+    CHIP_TYPE_S,
+    CHIP_TYPE_E,
+    CHIP_TYPE_MAX
+} device_chip_type;
+
+// WS73总线类型
+typedef enum {
+    BUS_TYPE_USB = 0,
+    BUS_TYPE_SDIO,
+    BUS_TYPE_UART,
+    BUS_TYPE_MAX
+} device_bus_type;
+
 typedef struct {
     td_u32 data_size;
     td_u8 data[PLAT_TRNG_RANDOM_BYTES_MAX];
@@ -26,10 +42,13 @@ typedef struct {
     osal_u32 data_len;
 } plat_data_len_struct;
 
-td_s32 plat_trng_get_random_bytes(td_u8 *randnum, td_u32 size, td_u32 *get_size);
+plat_msg_ctl_struct *plat_get_temp_ctl_ptr(osal_void);
+
+td_u32 plat_trng_get_random_bytes(td_u8 *randnum, td_u32 size, td_u32 *get_size);
 td_u32 uapi_drv_cipher_trng_get_random_bytes(td_u8 *randnum, td_u32 size);
 osal_u32 send_message_to_device(plat_data_len_struct *input_data, plat_cfg_h2d_msg_type msg_type,
     plat_msg_ctl_struct *ctl_struct, plat_data_len_struct *output_data);
+td_u32 uapi_get_unique_code(td_u8 *unique_code);
 
 td_void plat_misc_init(td_void);
 td_void plat_misc_exit(td_void);

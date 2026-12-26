@@ -213,8 +213,8 @@ def mk_prim_xml_main():
         shutil.copy(g_params["CMD_XML_SRC_XML_FILE"].strip(), g_params["CMD_XML_DST_XML_FILE"].strip())
     exit(0)
 g_strFlag                = ("[%d|%u|%x|%02x|%p|%08x|%ld|%2x|%2X]")  #日志关键字规则
-g_strAppendFlag = ["ERROR", "WARNING", "INFO"]
-g_primIds = [0x102, 0x103, 0x105]
+g_strAppendFlag = ["ERROR", "WARNING", "INFO", "NOTICE"]
+g_primIds = [0x102, 0x103, 0x105, 0x104]
 WDK_HEAD_LEN           = 2
 LOG_LINE_CNT_VAL_LEN   = 4
 LOG_NUM_VAL_LEN        = 4
@@ -270,8 +270,10 @@ def parseWdkFileToXml(wdkFilePath, xmlDstPath, xmlSrcPath):
 
                     try:
                         primIdInfo = (int(fileId) << 18) |  ((int(lineNum) & 0xffff) << 4) | (5)
+                        primIdNotice = (int(fileId) << 18) |  ((int(lineNum) & 0xffff) << 4) | (4)
                         primIdWarning = (int(fileId) << 18) |  ((int(lineNum) & 0xffff) << 4) | (3)
                         primIdError = (int(fileId) << 18) |  ((int(lineNum) & 0xffff) << 4) | (2)
+                        g_primIds[3] = primIdNotice
                         g_primIds[2] = primIdInfo
                         g_primIds[1] = primIdWarning
                         g_primIds[0] = primIdError

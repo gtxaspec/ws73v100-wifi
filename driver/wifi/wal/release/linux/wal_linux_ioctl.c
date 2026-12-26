@@ -88,7 +88,11 @@ OAL_STATIC osal_void hwifi_config_rf_fe_custom_ini_tx_power(oal_net_device_stru 
 osal_u32 hwifi_force_refresh_rf_params(oal_net_device_stru *net_dev)
 {
     /* 刷新射频前端定制化项功率参数 跟随国家码区域变更 */
+#ifdef _PRE_WLAN_NO_SUPPORT_INI
+    hwifi_config_refresh_rf_fe_tx_power();
+#else
     hwifi_config_init_etc(CUS_TAG_RF_FE_TX_POWER);
+#endif
     hwifi_config_rf_fe_custom_ini_tx_power(net_dev);
     return OAL_SUCC;
 }
@@ -96,7 +100,7 @@ osal_u32 hwifi_force_refresh_rf_params(oal_net_device_stru *net_dev)
 /*****************************************************************************
  功能描述  : 根据国家码设置管制域
 *****************************************************************************/
-OAL_STATIC osal_u32  wal_setcountry(oal_net_device_stru *net_dev, osal_s8 *para)
+osal_u32  wal_setcountry(oal_net_device_stru *net_dev, osal_s8 *para)
 {
 #ifdef _PRE_WLAN_FEATURE_11D
     osal_s32                        l_ret;
@@ -116,18 +120,16 @@ OAL_STATIC osal_u32  wal_setcountry(oal_net_device_stru *net_dev, osal_s8 *para)
  输出参数  : 无
  返 回 值  : OAL_SUCC 或 失败错误码
 *****************************************************************************/
-osal_void hwifi_config_init_ini_country(oal_net_device_stru *cfg_net_dev)
+OAL_STATIC osal_void hwifi_config_init_ini_country(oal_net_device_stru *cfg_net_dev)
 {
     osal_s32 l_ret;
     osal_s8 *country_code = hwifi_get_country_code_etc();
-#ifdef CONTROLLER_CUSTOMIZATION
     static osal_bool first_set_flag = OSAL_TRUE;
 
     if (first_set_flag != OSAL_TRUE) {
         return;
     }
     first_set_flag = OSAL_FALSE;
-#endif
     // 根据hwifi_get_country_code_etc内容查管制域数据库, 下发配置
     if (wal_regdb_find_db_etc(country_code) == OSAL_NULL) {
         /* 配置文件若是非法国家码, 自动改为CN */
@@ -503,6 +505,52 @@ osal_u32 wal_set_smooth_phase_en(oal_net_device_stru *net_dev)
 }
 #endif
 
+OAL_STATIC osal_u32 wal_set_compatibility_er_su_th(oal_net_device_stru *net_dev)
+{
+    osal_u8 er_su_th = hwifi_get_compatibility_er_su_th();
+    osal_u32 ret;
+
+    ret = (osal_u32)wal_sync_send2device_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2D_C_CFG_SET_ER_SU_FAIL_CNT_TH,
+        (osal_u8 *)&er_su_th, OAL_SIZEOF(er_su_th));
+    if (OAL_UNLIKELY(ret != OAL_SUCC)) {
+        oam_warning_log1(0, OAM_SF_ANY, "{wal_set_compatibility_er_su_th::return err code [%d]!}", ret);
+    }
+
+    return ret;
+}
+
+#ifdef _PRE_WLAN_FEATURE_AUTOAGGR
+osal_u32 wal_set_ampdu_max_aggr_num(oal_net_device_stru *net_dev)
+{
+    osal_u8 ampdu_max_mpdu_num = hwifi_get_ampdu_tx_max_num();
+    osal_u32 ret;
+
+    ret = (osal_u32)wal_sync_send2device_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2D_C_CFG_SET_AMPDU_MAX_AGGR_NUM,
+        (osal_u8 *)&ampdu_max_mpdu_num, OAL_SIZEOF(ampdu_max_mpdu_num));
+    if (OAL_UNLIKELY(ret != OAL_SUCC)) {
+        oam_warning_log1(0, OAM_SF_ANY, "{wal_set_ampdu_max_aggr_num::return err code [%d]!}", ret);
+    }
+    return ret;
+}
+#endif
+
+OAL_STATIC osal_u32 wal_set_customize_pkt_info(oal_net_device_stru *net_dev)
+{
+    osal_u8 cache_drop_threshold = WIFI_CUSTOMIZE_CACHE_DROP_THRESHOLD;
+    osal_u32 ret;
+
+    /* 设置hcc发送时少发送数据包的数量 */
+    hcc_flow_ctrl_set_reduce_pkt_num(WIFI_CUSTOMIZE_HCC_REDUCE_PKT_NUM);
+
+    /* 设置device侧cache_drop阈值 */
+    ret = (osal_u32)wal_sync_send2device_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2D_C_CFG_SET_CACHE_DROP_CNT_TH,
+        (osal_u8 *)&cache_drop_threshold, OAL_SIZEOF(cache_drop_threshold));
+    if (OAL_UNLIKELY(ret != OAL_SUCC)) {
+        oam_warning_log1(0, OAM_SF_ANY, "{wal_set_customize_pkt_info::return err code [%d]!}", ret);
+    }
+    return ret;
+}
+
 /*****************************************************************************
  函 数 名  : wal_custom_cali_etc
  功能描述  : 下发定制化信息，初始化射频，校准
@@ -524,10 +572,8 @@ osal_u32 wal_custom_cali_etc(osal_void)
     } else if (hmac_dfr_get_recovery_flag() == OSAL_TRUE) {
        /* 自愈流程重新初始化 */
         wal_dfr_main_reinit_later();
-    }
-#else
-    }
 #endif
+    }
     /* 抛消息到dev, 更新算法参数并触发dev 算法初始化 */
     alg_hmac_sync_param();
     net_dev = oal_dev_get_by_name("Featureid0");  /* 通过cfg vap0来下c0 c1校准 */
@@ -553,6 +599,20 @@ osal_u32 wal_custom_cali_etc(osal_void)
         wal_set_smooth_phase_en(net_dev);
     }
 #endif
+
+    if (wal_set_compatibility_er_su_th(net_dev) != OAL_SUCC) {
+        return OAL_FAIL;
+    }
+
+#ifdef _PRE_WLAN_FEATURE_AUTOAGGR
+    if (wal_set_ampdu_max_aggr_num(net_dev) != OAL_SUCC) {
+        return OAL_FAIL;
+    }
+#endif
+
+    if (wal_set_customize_pkt_info(net_dev) != OAL_SUCC) {
+        return OAL_FAIL;
+    }
 
     /* 下发参数 */
     ul_ret = hwifi_config_init_dts_main_etc(net_dev);

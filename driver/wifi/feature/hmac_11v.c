@@ -417,9 +417,9 @@ OAL_STATIC osal_void hmac_rx_bsst_req_action_handle(hmac_vap_stru *hmac_vap,
         return;
     }
 
+    memset_s(&bsst_rsp_info, sizeof(bsst_rsp_info), 0, sizeof(bsst_rsp_info));
     best_neighbor_bss = hmac_handle_neighbor_list(bsst_req_info, hmac_vap, hmac_user, &need_roam);
     if (best_neighbor_bss != OAL_PTR_NULL) {
-        memset_s(&bsst_rsp_info, sizeof(bsst_rsp_info), 0, sizeof(bsst_rsp_info));
         bsst_rsp_info.status_code = 0;    /* 默认设置为同意切换 */
         bsst_rsp_info.termination_delay = 0;    /* 仅当状态码为5时有效，此次无意义设为0 */
         bsst_rsp_info.chl_num = best_neighbor_bss->chl_num;
@@ -444,6 +444,8 @@ OAL_STATIC osal_void hmac_rx_bsst_req_action_handle(hmac_vap_stru *hmac_vap,
         }
     } else {
         oam_warning_log0(0, OAM_SF_ANY, "{hmac_rx_bsst_req_action:: not find best bss sending BTM rsp}");
+        bsst_rsp_info.status_code = WNM_BSS_TM_REJECT_NO_SUITABLE_CANDIDATES;
+        hmac_tx_bsst_rsp_action(hmac_vap, (hmac_user_stru *)hmac_user, &bsst_rsp_info);
     }
 
     return;

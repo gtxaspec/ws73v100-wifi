@@ -106,6 +106,16 @@ typedef struct {
     osal_u8 bus_d2h_sched_count;
 } bus_cus_config_stru;
 
+/* device侧平台低功耗定制化参数下发 */
+typedef struct {
+    osal_u32 device_plt_pm_enable : 1;
+    osal_u32 device_awake_host_gpio_idx : 8;
+    osal_u32 device_awake_host_gpio_level : 1;
+    osal_u32 device_usb_link_check : 1;
+    osal_u32 device_awake_host_lvl_time : 8;
+    osal_u32 rsv : 13;
+} device_plt_pm_cfg_stru;
+
 /* 抛往dmac侧消息头的长度 */
 #define CUSTOM_MSG_DATA_HDR_LEN      (sizeof(custom_cfgid_enum_uint32) + sizeof(osal_u32))
 #endif /* _PRE_PLAT_FEATURE_CUSTOMIZE */

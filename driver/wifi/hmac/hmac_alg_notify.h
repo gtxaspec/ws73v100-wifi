@@ -49,6 +49,10 @@ osal_u32 hmac_alg_rx_cntl_notify(const hmac_vap_stru *hmac_vap, const hmac_user_
 
 osal_void *hmac_alg_get_algorithm_main(osal_void);
 osal_u32 hmac_scan_param_sync(const mac_scan_req_stru *scan_req_params);
+#ifdef _PRE_WLAN_INFO_REPORT
+osal_u32 hmac_alg_get_intf_info(hal_alg_intf_det_mode_enum_uint8 *adjch_intf_type,
+    oal_bool_enum_uint8 *coch_intf_type, osal_s8 *intf_det_avg_rssi_20);
+#endif
 osal_u32 hmac_alg_scan_ch_complete_notify(osal_void *param);
 #ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
 osal_u32 hmac_alg_anti_intf_switch(hal_to_dmac_device_stru *hal_device, oal_bool_enum_uint8 alg_enable);
@@ -63,6 +67,11 @@ oal_bool_enum_uint8 hmac_alg_dbac_is_pause(hal_to_dmac_device_stru *hal_device);
 osal_s32 hmac_alg_update_dbac_fcs_config(hmac_vap_stru *hmac_vap);
 #endif
 osal_void hmac_alg_vap_up_hmac_to_dmac(hmac_vap_stru *mac_vap);
+#ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT_ACTION
+osal_u32 hmac_alg_register_temp_protect_notify_func(p_alg_temp_protect_notify_func func);
+osal_u32 hmac_alg_unregister_temp_protect_notify_func(osal_void);
+osal_void hmac_alg_temp_protect_notify(osal_s16 ave_temp, osal_u8 state);
+#endif
 
 /*****************************************************************************
  函 数 名  : hmac_alg_tx_schedule_notify

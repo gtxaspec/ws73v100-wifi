@@ -50,8 +50,9 @@ ifdef WSCFG_BLE_COMPILE_BY_DEFAULT
 ALL_CBB_BUILD_TARGETS += ble
 ALL_CBB_BUILD_TARGETS += dft_driver
 ALL_CBB_BUILD_TARGETS += dft_channel
+ALL_CBB_BUILD_TARGETS += dft_ctrl
 ALL_CBB_BUILD_TARGETS_ANDROID += ble_android
-ALL_CBB_CLEAN_TARGETS += ble_clean ble_android_clean
+ALL_CBB_CLEAN_TARGETS += ble_clean ble_android_clean dft_channel_clean dft_ctrl_clean
 LIGHT_CBB_BUILD_TARGETS += ble_light
 endif
 
@@ -73,10 +74,10 @@ all: prepare $(ALL_CBB_BUILD_TARGETS)
 light: prepare_light $(LIGHT_CBB_BUILD_TARGETS)
 	$(call echo_ok,light built!)
 
-clean: $(ALL_CBB_CLEAN_TARGETS) dft_clean hso_clean ble_clean ble_android_clean sle_clean
+clean: $(ALL_CBB_CLEAN_TARGETS) hso_clean
 	$(call echo_ok,all clean!)
 
-full_build: prepare ini platform wifi ble sle hso
+full_build: prepare ini platform wifi ble_android sle hso
 	$(call echo_ok,all built!)
 
 android: prepare $(ALL_CBB_BUILD_TARGETS_ANDROID)
@@ -107,6 +108,12 @@ wifi: prepare
     CONFIG_WSXX_KERNEL_MODULES_BUILD_SUPPORT=yes\
     make -j$(CPU_NUM) && cp -f ws73v100.ko $(OUTPUT_BIN_DIR)/
 	$(call echo_ok,WIFI ko built success in $(OUTPUT_BIN_DIR)/ws73v100.ko!)
+
+wifi_debug: prepare
+	cd $(WIFI_SRC_DIR)/wal/debug && \
+    CONFIG_WSXX_KERNEL_MODULES_BUILD_SUPPORT=yes\
+    make -j$(CPU_NUM) && cp -f wifi_3873_debug.ko $(OUTPUT_BIN_DIR)/
+	$(call echo_ok,WIFI_3873_DEBUG ko built success in $(OUTPUT_BIN_DIR)/wifi_3873_debug.ko!)
 
 wifi_light: prepare_light
 	cd $(WIFI_SRC_DIR) && \
@@ -150,13 +157,22 @@ dft_driver: prepare
 	$(call echo_ok,ble_linux ko built success in $(OUTPUT_BIN_DIR)/bp_test.ko!)
 
 dft_channel: prepare
-	cd $(BSLE_DFT_DRIVER_SRC_DIR)/bsle_dft_channel && \
+	cd $(BSLE_DFT_DRIVER_SRC_DIR)/bsle_dft_channel/linux && \
     make -j$(CPU_NUM) && cp -f build/bp_channel $(OUTPUT_BIN_DIR)/
-	$(call echo_ok,ble_linux ko built success in $(OUTPUT_BIN_DIR)/bp_channel!)
+	$(call echo_ok,bp_channel ko built success in $(OUTPUT_BIN_DIR)/bp_channel!)
 
-dft_clean: prepare
-	cd $(BSLE_DFT_DRIVER_SRC_DIR)/bsle_dft_channel && make clean
-	cd $(BSLE_DFT_DRIVER_SRC_DIR)/bsle_dft_driver && make clean
+dft_channel_clean: prepare
+	cd $(BSLE_DFT_DRIVER_SRC_DIR)/bsle_dft_channel/linux && \
+    make clean
+
+dft_ctrl: prepare
+	cd $(BSLE_DFT_DRIVER_SRC_DIR)/bsle_dft_ctrl/linux && \
+    make -j$(CPU_NUM) && cp -f build/sparklinkctrl $(OUTPUT_BIN_DIR)/
+	$(call echo_ok,sparklinkctrl ko built success in $(OUTPUT_BIN_DIR)/sparklinkctrl!)
+
+dft_ctrl_clean: prepare
+	cd $(BSLE_DFT_DRIVER_SRC_DIR)/bsle_dft_ctrl/linux && \
+    make clean
 
 ble_light: prepare_light
 	cd $(BSLE_SRC_DIR)/ble_driver/linux && \
@@ -214,13 +230,7 @@ tools: prepare
     SDK_OUTPUT_BUILD_DIR=$(OUTPUT_BUILD_DIR)\
     SDK_OUTPUT_BIN_DIR=$(OUTPUT_BIN_DIR)
 	$(call echo_ok,open source tools built success!)
-
-tools_install: prepare
-	@make -f $(OPEN_SROUCE_DIR)/open_source.mk\
-    SDK_OUTPUT_BUILD_DIR=$(OUTPUT_BUILD_DIR)\
-    SDK_OUTPUT_BIN_DIR=$(OUTPUT_BIN_DIR) install
-	$(call echo_ok,open source tools install success!)
-
+	
 tools_light: prepare
 	@make -j$(CPU_NUM) -f $(OPEN_SROUCE_DIR)/open_source_light.mk\
     SDK_OUTPUT_BUILD_DIR=$(OUTPUT_BUILD_DIR)\

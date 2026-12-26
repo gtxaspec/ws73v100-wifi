@@ -89,6 +89,7 @@ OAL_STATIC ssize_t zdiag_dbg_filter_info(char *buf, size_t buf_len)
 OAL_STATIC ssize_t zdiag_dbg_get_filter_info(struct device *dev, struct device_attribute *attr, char *buf)
 {
     ssize_t ret = 0;
+    ssize_t written = 0;
     size_t buf_len = PAGE_SIZE;
     td_u16 i;
 
@@ -102,19 +103,25 @@ OAL_STATIC ssize_t zdiag_dbg_get_filter_info(struct device *dev, struct device_a
         return ret;
     }
     for (i = 0; i < ZDIAG_FILTER_GROUP_NUM; ++i) {
-        ret += snprintf_s(buf + ret, buf_len - ret, buf_len - ret, "[%u]: %2u ",
+        written = snprintf_s(buf + ret, buf_len - ret, buf_len - ret, "[%u]: %2u ",
             i, zdiag_get_filter_ctrl()->enable_id[i]);
-        if (ret < 0) {
-            return ret;
+        if (written < 0) {
+            return written;
         }
+        ret += written;
         if ((i != 0) && (i % ZDIAG_FILTER_MEMBER_PRINT_NUM) == 0) {
-            ret += snprintf_s(buf + ret, buf_len - ret, buf_len - ret, "\n");
-            if (ret < 0) {
-                return ret;
+            written = snprintf_s(buf + ret, buf_len - ret, buf_len - ret, "\n");
+            if (written < 0) {
+                return written;
             }
+            ret += written;
         }
     }
-    ret += snprintf_s(buf + ret, buf_len - ret, buf_len - ret, "\n");
+    written = snprintf_s(buf + ret, buf_len - ret, buf_len - ret, "\n");
+    if (written < 0) {
+        return written;
+    }
+    ret += written;
     return ret;
 }
 

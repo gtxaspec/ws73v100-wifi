@@ -22,8 +22,6 @@
 #endif
 
 #if defined(WSCFG_PLAT_DIAG_LOG_OUT)
-typedef td_u8 zdiag_addr;
-
 typedef struct {
     td_u16 cnt : 3;
     td_u16 remote_cache : 1;
@@ -54,7 +52,7 @@ TD_PRV td_void diag_make_mux_pkt(diag_pkt_malloc_result *mem, diag_out_buf_list 
 
     mem->basic.buf = TD_NULL;
     mem->basic.size = buf_list->total_size + (td_u16)sizeof(msp_mux_packet_head_stru);
-    mem->basic.buf = osal_kmalloc(mem->basic.size, OSAL_GFP_KERNEL);
+    mem->basic.buf = osal_kmalloc(mem->basic.size, OSAL_GFP_ATOMIC);
     if (mem->basic.buf == TD_NULL) {
         return;
     }

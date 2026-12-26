@@ -177,12 +177,12 @@
 			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_res_init_etc::mac_res_user_init_etc failed[%d].} @mac_resource_rom.c(151),ERROR" ID="0x1100972" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="mac_res_free_mac_user_etc::cnt==0! idx:%d @mac_resource_rom.c(173),ERROR" ID="0x1100ad2" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="mac_res_free_mac_vap_etc::cnt==0! idx:%d @mac_resource_rom.c(190),ERROR" ID="0x1100be2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_config_custom_power_cali::msg null error!\n @cali_proc_dmac_msg.c(62),ERROR" ID="0x11a403e2" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {dmac_config_hcc_send_ready_msg::send wlan ready failed ret=%d} @cali_proc_dmac_msg.c(107),ERROR" ID="0x11a406b2" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {dmac_config_hcc_send_ready_msg::send cali finish failed ret=%d} @cali_proc_dmac_msg.c(115),WARNING" ID="0x11a40733" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_cali_data_buffer_download::msg is none\r\n @cali_proc_dmac_msg.c(151),ERROR" ID="0x11a40972" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_cali_data_buffer_download::msg is received\n @cali_proc_dmac_msg.c(157),WARNING" ID="0x11a409d3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_cali_data_buffer_download::mem copy fail\n @cali_proc_dmac_msg.c(162),WARNING" ID="0x11a40a23" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_config_custom_power_cali::msg null error!\n @cali_proc_dmac_msg.c(55),ERROR" ID="0x11a40372" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {dmac_config_hcc_send_ready_msg::send wlan ready failed ret=%d} @cali_proc_dmac_msg.c(100),ERROR" ID="0x11a40642" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {dmac_config_hcc_send_ready_msg::send cali finish failed ret=%d} @cali_proc_dmac_msg.c(108),WARNING" ID="0x11a406c3" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_cali_data_buffer_download::msg is none\r\n @cali_proc_dmac_msg.c(144),ERROR" ID="0x11a40902" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_cali_data_buffer_download::msg is received\n @cali_proc_dmac_msg.c(150),WARNING" ID="0x11a40963" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_cali_data_buffer_download::mem copy fail\n @cali_proc_dmac_msg.c(155),WARNING" ID="0x11a409b3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{cali_tx_power::rf_dev is NULL!} @cali_tx_pwr.c(673),ERROR" ID="0x11c42a12" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{hh503_clear_mac_error_int_status::status is NULL.}\r\n @hal_mac_err_rom.c(48),WARNING" ID="0x11cc0303" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="hal_irq_hander_error_event callback failed[%d]! @hal_mac_err_rom.c(85),WARNING" ID="0x11cc0553" />
@@ -269,13 +269,13 @@
 			<MSG STRUCTURE="diag_log_msg4" NAME="{fe_custom_calc_curve_pow::curve [%d,%d,%d]real power:%lld}\n @fe_rf_customize_power_cali.c(343),INFO" ID="0x12781575" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="{fe_custom_calc_curve_pow::factor [%d,%d,%d]p_val:%d}\n @fe_rf_customize_power_cali.c(345),INFO" ID="0x12781595" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{fe_custom_calc_curve_pow::real power[%d] out of range}\n @fe_rf_customize_power_cali.c(350),INFO" ID="0x127815e5" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="fe_custom_set_all_rssi_comp::band:%d\n @fe_rf_customize_rssi_comp.c(31),ERROR" ID="0x127c01f2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="fe_custom_set_all_rssi_comp::mem cpy fail.\n @fe_rf_customize_rssi_comp.c(35),ERROR" ID="0x127c0232" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="fe_custom_set_all_rssi_comp:set rssi comp[%d]:%d\n @fe_rf_customize_rssi_comp.c(39),INFO" ID="0x127c0275" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="fe_custom_set_rssi_comp::band:%d.\n @fe_rf_customize_rssi_comp.c(50),ERROR" ID="0x127c0322" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="fe_custom_set_rssi_comp::subband:%d out of range.\n @fe_rf_customize_rssi_comp.c(54),ERROR" ID="0x127c0362" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="fe_custom_get_rssi_comp::band:%d.\n @fe_rf_customize_rssi_comp.c(67),ERROR" ID="0x127c0432" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="fe_custom_get_rssi_comp::subband:%d out of range.\n @fe_rf_customize_rssi_comp.c(71),ERROR" ID="0x127c0472" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="fe_custom_set_all_rssi_comp::band:%d\n @fe_rf_customize_rssi_comp.c(32),ERROR" ID="0x127c0202" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="fe_custom_set_all_rssi_comp::mem cpy fail.\n @fe_rf_customize_rssi_comp.c(36),ERROR" ID="0x127c0242" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="fe_custom_set_all_rssi_comp:set rssi comp[%d]:%d\n @fe_rf_customize_rssi_comp.c(40),INFO" ID="0x127c0285" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="fe_custom_set_rssi_comp::band:%d.\n @fe_rf_customize_rssi_comp.c(51),ERROR" ID="0x127c0332" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="fe_custom_set_rssi_comp::subband:%d out of range.\n @fe_rf_customize_rssi_comp.c(55),ERROR" ID="0x127c0372" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="fe_custom_get_rssi_comp::band:%d.\n @fe_rf_customize_rssi_comp.c(68),ERROR" ID="0x127c0442" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="fe_custom_get_rssi_comp::subband:%d out of range.\n @fe_rf_customize_rssi_comp.c(72),ERROR" ID="0x127c0482" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{fe_efuse_get_valid_id, name invalid} @fe_hal_efuse_if.c(54),WARNING" ID="0x12840363" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{fe_efuse_get_valid_id, get lock state failed} @fe_hal_efuse_if.c(70),WARNING" ID="0x12840463" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{fe_hal_efuse_read, invalid efuse id} @fe_hal_efuse_if.c(95),WARNING" ID="0x128405f3" />
@@ -353,7 +353,7 @@
 			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {dmac_uapsd_trigger_sp_sta::send_null_frame to active failed[%d]} @dmac_uapsd_sta_rom.c(143),WARNING" ID="0x3c408f3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_uapsd_tx_process_data_sta, tx_ctl is null} @dmac_uapsd_sta_rom.c(290),ERROR" ID="0x3c41222" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_rom_param_init success. @dmac_param.c(156),WARNING" ID="0x43009c3" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="wbase:0x%x wlen:0x%x @hal_irq.c(174),ERROR" ID="0x4700ae2" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="wbase:0x%x wlen:0x%x @hal_irq.c(173),ERROR" ID="0x4700ad2" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{hal_mac_error_msg_report::error_type[%d]}\r\n @hal_irq.c(334),ERROR" ID="0x47014e2" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{hal_mac_error_msg_report::ST_TIMEOUT,error_type[%d]}\r\n @hal_irq.c(344),ERROR" ID="0x4701582" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{hal_mac_error_msg_report::BUS_ERR,error_type[%d](15:RLEN,16:RADDR,17:WLEN,18:WADDR)}\r\n @hal_irq.c(366),ERROR" ID="0x47016e2" />
@@ -383,8 +383,8 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_slp_init:: RX IN register_netbuf_hooks error! @dmac_slp.c(312),ERROR" ID="0xb3a81382" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_slp_init:: TX_COMP register_netbuf_hooks error! @dmac_slp.c(318),ERROR" ID="0xb3a813e2" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="dmac_slp_set_enable:slp_en[%d] invild @dmac_slp.c(344),WARNING" ID="0xb3a81583" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="alg_sync_param: ptr null! @alg_main.c(283),ERROR" ID="0xb3cc11b2" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="alg_sync_param: ERROR magic! head=0x%x tail=0x%x @alg_main.c(289),ERROR" ID="0xb3cc1212" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="alg_sync_param: ptr null! @alg_main.c(342),ERROR" ID="0xb3cc1562" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="alg_sync_param: ERROR magic! head=0x%x tail=0x%x @alg_main.c(348),ERROR" ID="0xb3cc15c2" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[device][TPC]fix_pwr_code:%d @alg_tpc_config_rom.c(36),INFO" ID="0xb3e00245" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[device][TPC]fix_pwr_code:%d @alg_tpc_config_rom.c(42),INFO" ID="0xb3e002a5" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_tpc_query_config_debug::memcpy_s failed.} @alg_tpc_config_rom.c(55),ERROR" ID="0xb3e00372" />
@@ -509,8 +509,8 @@
 			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_ar_tx_complete_process:probe pkt process fail![%d]} @alg_autorate_rom.c(2451),WARNING" ID="0xb5409933" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_ar_tx_complete_process::nonprobe pkt proc fail[%d]} @alg_autorate_rom.c(2456),WARNING" ID="0xb5409983" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_ar_tx_complete_process:user[%d]set_rate fail!} @alg_autorate_rom.c(2468),WARNING" ID="0xb5409a43" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="{[ALG_AUTORATE] see as collision cnt[%d] instant_per[%d] tx_status[%d] last_rank[%d]} @alg_autorate_rom.c(2644),WARNING" ID="0xb540a543" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="{[ALG_AR_DBG] [TX_COMP] event_trig descend protocol short per[%d] rssi[%d] per_th[%d]} @alg_autorate_rom.c(2710),WARNING" ID="0xb540a963" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="{[ALG_AUTORATE] see as collision cnt[%d] instant_per[%d] tx_status[%d] last_rank[%d]} @alg_autorate_rom.c(2646),WARNING" ID="0xb540a563" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="{[ALG_AR_DBG] [TX_COMP] event_trig descend protocol short per[%d] rssi[%d] per_th[%d]} @alg_autorate_rom.c(2713),WARNING" ID="0xb540a993" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_dmac_config_param::alg_rts_config_param::failed} @alg_main_rom.c(101),WARNING" ID="0xb5440653" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="[device]alg_cfg:%d, new param:%d. @alg_main_rom.c(146),WARNING" ID="0xb5440923" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_dmac_anti_intf_config_param: alg_anti_inf_config_param failed!} @alg_main_rom.c(152),WARNING" ID="0xb5440983" />
@@ -621,7 +621,7 @@
 			<MSG STRUCTURE="diag_log_msg3" NAME="vap_id[%d] {dmac_psm_proc_ctrl::AID in pspoll and user mismatch, aid=%d assoc_id=%d.} @dmac_psm_ap_rom.c(542),ERROR" ID="0xb5a821e2" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {dmac_psm_proc_ctrl::hand_pspoll return [%d].} @dmac_psm_ap_rom.c(556),WARNING" ID="0xb5a822c3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_psm_ap_proc_hook_init:: register_netbuf_hooks error! @dmac_psm_ap_rom.c(580),ERROR" ID="0xb5a82442" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_psm_rx_process:: para is null.} @dmac_psm_ap_rom.c(601),INFO" ID="0xb5a82595" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_psm_rx_process:: para is null.} @dmac_psm_ap_rom.c(602),INFO" ID="0xb5a825a5" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{mac_res_get_dmac_user_alloc::dmac_user alloc null,user_idx=%d.} @dmac_user_rom.c(86),ERROR" ID="0xb5dc0562" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_tid_tx_queue_init::param null.} @dmac_user_rom.c(104),ERROR" ID="0xb5dc0682" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_user_init::dmac_vap null.} @dmac_user_rom.c(131),ERROR" ID="0xb5dc0832" />
@@ -931,10 +931,10 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_record_latency_tx::cb is null.} @dmac_latency_stat_rom.c(788),ERROR" ID="0xb6943142" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_latency_stat_rx_entry::cb is null.} @dmac_latency_stat_rom.c(846),ERROR" ID="0xb69434e2" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_record_latency_rx::cb is null.} @dmac_latency_stat_rom.c(903),ERROR" ID="0xb6943872" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_latency_trace_init_proc::osal_kmalloc failed. @dmac_latency_stat_rom.c(966),WARNING" ID="0xb6943c63" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_latency_trace_init_proc::osal_kmalloc failed. @dmac_latency_stat_rom.c(984),WARNING" ID="0xb6943d83" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_latency_stats_init_proc::osal_kmalloc failed. @dmac_latency_stat_rom.c(1004),WARNING" ID="0xb6943ec3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_latency_stats_init_proc::osal_kmalloc failed. @dmac_latency_stat_rom.c(1021),WARNING" ID="0xb6943fd3" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_latency_trace_init_proc::osal_kmalloc failed. @dmac_latency_stat_rom.c(967),WARNING" ID="0xb6943c73" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_latency_trace_init_proc::osal_kmalloc failed. @dmac_latency_stat_rom.c(985),WARNING" ID="0xb6943d93" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_latency_stats_init_proc::osal_kmalloc failed. @dmac_latency_stat_rom.c(1006),WARNING" ID="0xb6943ee3" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_latency_stats_init_proc::osal_kmalloc failed. @dmac_latency_stat_rom.c(1023),WARNING" ID="0xb6943ff3" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="sdp_clear_tx_buffer: cnt %d ret %d @dmac_sdp_rom.c(243),INFO" ID="0xb6ac0f35" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_sdp_switch_channel_off:mac_fcs_request failed[%d]} @dmac_sdp_rom.c(348),WARNING" ID="0xb6ac15c3" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="vap[%d]{dmac_switch_channel_off::switch src channel[%d][%d] to dst channel[%d].} @dmac_sdp_rom.c(376),INFO" ID="0xb6ac1785" />
@@ -966,14 +966,15 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="sdp_dmac_tx_hook register fail! @dmac_sdp_rom.c(1112),ERROR" ID="0xb6ac4582" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_config_sdp_init_status, init_info is null} @dmac_sdp_rom.c(1130),WARNING" ID="0xb6ac46a3" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="dmac_config_sdp_add_peer_mac %x_%x,handle %d valid %d @dmac_sdp_rom.c(1163),WARNING" ID="0xb6ac48b3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_add_vap, dmac_vap is null} @dmac_common_hook.c(33),ERROR" ID="0xb6c80212" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_del_vap, dmac_vap is null} @dmac_common_hook.c(47),ERROR" ID="0xb6c802f2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_start_vap, dmac_vap is null} @dmac_common_hook.c(62),ERROR" ID="0xb6c803e2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_down_vap, dmac_vap is null} @dmac_common_hook.c(77),ERROR" ID="0xb6c804d2" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="dmac_update_mem_line_by_user_cnt, user_cnt[%u] mem_line[%u] @dmac_common_hook.c(111),WARNING" ID="0xb6c806f3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_add_user, parameter is null} @dmac_common_hook.c(119),ERROR" ID="0xb6c80772" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_del_user, parameter is null} @dmac_common_hook.c(136),ERROR" ID="0xb6c80882" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_al_rx_record_frame_status, hal_device is null} @dmac_common_hook.c(154),ERROR" ID="0xb6c809a2" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_add_vap, dmac_vap is null} @dmac_common_hook.c(38),ERROR" ID="0xb6c80262" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{[%d]dmac_common_hook_add_vap, beacon_buffer is null} @dmac_common_hook.c(63),ERROR" ID="0xb6c803f2" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_del_vap, dmac_vap is null} @dmac_common_hook.c(78),ERROR" ID="0xb6c804e2" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_start_vap, dmac_vap is null} @dmac_common_hook.c(104),ERROR" ID="0xb6c80682" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_down_vap, dmac_vap is null} @dmac_common_hook.c(119),ERROR" ID="0xb6c80772" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="dmac_update_mem_line_by_user_cnt, user_cnt[%u] mem_line[%u] @dmac_common_hook.c(153),WARNING" ID="0xb6c80993" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_add_user, parameter is null} @dmac_common_hook.c(161),ERROR" ID="0xb6c80a12" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_common_hook_del_user, parameter is null} @dmac_common_hook.c(178),ERROR" ID="0xb6c80b22" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_al_rx_record_frame_status, hal_device is null} @dmac_common_hook.c(196),ERROR" ID="0xb6c80c42" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="alg_aggr_exit::vap[%d] IS NULL. @alg_aggr_rom.c(249),ERROR" ID="0xb7a40f92" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="[GLA][ALG][AGGR]:user_id=%d,aggr_time_us=%d @alg_aggr_rom.c(291),WARNING" ID="0xb7a41233" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="{alg_aggr_init_user: vap or user is null! vap[%d] user[%d]} @alg_aggr_rom.c(342),ERROR" ID="0xb7a41562" />
@@ -1285,6 +1286,7 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="{hh503_reset_machw_ba_lut_pars::wait lut ba idle failed.} @hal_ampdu_rom.c(104),ERROR" ID="0xb7dc0682" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{hh503_set_machw_ba_lut_pars::wait lut ba idle failed.} @hal_ampdu_rom.c(134),ERROR" ID="0xb7dc0862" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{hh503_set_machw_tx_ampdu_lut::wait lut ba idle failed.} @hal_ampdu_rom.c(174),ERROR" ID="0xb7dc0ae2" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{hh503_set_machw_ba_lut_pars::wait lut ba idle failed.} @hal_ampdu_rom.c(249),ERROR" ID="0xb7dc0f92" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="hal_vap_send_beacon_pkt::vap mode [%d]!= WLAN_VAP_MODE_BSS_AP,or hal vap id=%d &gt;= max vap=%d]} @hal_bcn_rom.c(43),WARNING" ID="0xb7e002b3" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{hh503_irq_bcn_no_frm_isr:get hal vap[%d] failed!} @hal_bcn_rom.c(85),WARNING" ID="0xb7e00553" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {hh503_irq_bcn_no_frm_isr::vap mode[%d] != STA.} @hal_bcn_rom.c(91),WARNING" ID="0xb7e005b3" />
@@ -1301,7 +1303,7 @@
 			<MSG STRUCTURE="diag_log_msg3" NAME="{state[%u]trig[%u]aggr[%u]}\n @alg_tx_tb_rom.c(86),WARNING" ID="0xb7ec0563" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="ru_type[%u]mcs[%u]nss[%u]ltf_gi_type[%u] @alg_tx_tb_rom.c(157),WARNING" ID="0xb7ec09d3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{vap or tb_para is null} @alg_tx_tb_rom.c(173),WARNING" ID="0xb7ec0ad3" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="{state[%u]trig[%u]aggr[%u]}\n @alg_tx_tb_rom.c(239),WARNING" ID="0xb7ec0ef3" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="{state[%u]trig[%u]aggr[%u]}\n @alg_tx_tb_rom.c(240),WARNING" ID="0xb7ec0f03" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="dmac_data_sample_resv_mem::resv 32K mem ret %d @dmac_data_sample_rom.c(42),WARNING" ID="0xb7f802a3" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="{alg_get_gla_switch_enable::ERR!! alg_id[%d] or gla_switch_type[%d]} @alg_gla_rom.c(46),ERROR" ID="0xb7fc02e2" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_gla_config:: alg_param == NULL!} @alg_gla_rom.c(62),ERROR" ID="0xb7fc03e2" />
@@ -1336,10 +1338,10 @@
 			<MSG STRUCTURE="diag_log_msg1" NAME="{config machw reg cost too much times[%d],RX NEW come..} @hal_dscr_rom.c(1417),WARNING" ID="0xb8185893" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{hal_dump_all_tx_dscr::hal_device null.} @hal_dscr_rom.c(1500),ERROR" ID="0xb8185dc2" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="{hal_dump_all_tx_dscr::tx dscr dump. qnum[%d],ppducnt[%d]} @hal_dscr_rom.c(1506),WARNING" ID="0xb8185e23" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="hh503_rx_alloc_netbuf_and_dscr::netbuf invalid, lr[0x%x]. @hal_dscr_rom.c(1647),ERROR" ID="0xb81866f2" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="{hal_rx_add_dscr::queue[%d] validity chk err, cnt_th[%u/%u].} @hal_dscr_rom.c(1699),WARNING" ID="0xb8186a33" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="{hal_rx_add_dscr::queue[%d] cnt_th[%u/%u].} @hal_dscr_rom.c(1706),WARNING" ID="0xb8186aa3" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{hal_rx_pre_add_dscr::queue[%d] validity chk err, cnt_th[%u.} @hal_dscr_rom.c(1742),WARNING" ID="0xb8186ce3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="hh503_rx_alloc_netbuf_and_dscr::netbuf invalid, lr[0x%x]. @hal_dscr_rom.c(1650),ERROR" ID="0xb8186722" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="{hal_rx_add_dscr::queue[%d] validity chk err, cnt_th[%u/%u].} @hal_dscr_rom.c(1703),WARNING" ID="0xb8186a73" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="{hal_rx_add_dscr::queue[%d] cnt_th[%u/%u].} @hal_dscr_rom.c(1710),WARNING" ID="0xb8186ae3" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{hal_rx_pre_add_dscr::queue[%d] validity chk err, cnt_th[%u.} @hal_dscr_rom.c(1747),WARNING" ID="0xb8186d33" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{hal_vap_tsf_get_64bit::pointer hal_vap is NULL.} @hal_pm_rom.c(67),ERROR" ID="0xb81c0432" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="hh503_set_psm_listen_interval::vap mode [%d] != WLAN_VAP_MODE_BSS_STA,or hal vap id=%d &gt;= max vap=%d! @hal_pm_rom.c(108),WARNING" ID="0xb81c06c3" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="hh503_set_sta_dtim_period::vap mode [%d]!= WLAN_VAP_MODE_BSS_STA,or hal vap id=%d &gt;= max vap=%d]} @hal_pm_rom.c(135),WARNING" ID="0xb81c0873" />
@@ -1361,7 +1363,7 @@
 			<MSG STRUCTURE="diag_log_msg2" NAME="hal_device_get_pow_base_idx idx %d,%d err @hal_power_rom.c(145),ERROR" ID="0xb8300912" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="{hh503_pow_set_user_resp_frm_phy_tx_mode: pow_code[0x%x] tpc_code[0x%x]!} @hal_power_rom.c(383),INFO" ID="0xb83017f5" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="{hal_pow_set_user_resp_frame_tx_power::band[%d]chan_idx[%d] is invalid} @hal_power_rom.c(411),WARNING" ID="0xb83019b3" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{hh503_pow_set_user_resp_frm_phy_tx_mode_patch: pow_code[0x%x] tpc_code[0x%x]!} @hal_power_rom.c(537),INFO" ID="0xb8302195" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{hh503_pow_set_user_resp_frm_phy_tx_mode_patch: pow_code[0x%x] tpc_code[0x%x]!} @hal_power_rom.c(538),INFO" ID="0xb83021a5" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{hh503_wait_mac_done_timeout::lut done timeout value[%d]!}\r\n @hal_mac_rom.c(110),WARNING" ID="0xb83406e3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{hal_register_alg_isr_hook::hal_alg_register_isr_func failed.}\r\n @hal_mac_rom.c(319),ERROR" ID="0xb83413f2" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{hal_unregister_alg_isr_hook::hal_alg_unregister_isr_func failed.}\r\n @hal_mac_rom.c(334),ERROR" ID="0xb83414e2" />
@@ -1371,6 +1373,7 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_independent_tx:: get dmac_user fail. @dmac_independent_tx_rom.c(38),ERROR" ID="0xb8400262" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_independent_tx:: get dmac_vap or hal_vap fail. @dmac_independent_tx_rom.c(43),ERROR" ID="0xb84002b2" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_independent_tx:: failed, free netbuf @dmac_independent_tx_rom.c(70),WARNING" ID="0xb8400463" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{ cache_drop } @dmac_pkt_debug.c(380),WARNING" ID="0xb84417c3" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{hal_one_packet_start::memcpy_s failed, ret = %d.} @hal_one_pkt_rom.c(75),ERROR" ID="0xb84804b2" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="wait one packet done timeout &gt; 10ms ! @hal_one_pkt_rom.c(158),WARNING" ID="0xb84809e3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="hal_send_one_packet:wait one packet done timeout! @hal_one_pkt_rom.c(179),WARNING" ID="0xb8480b33" />
@@ -1390,32 +1393,25 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="hal_is_hw_tx_queue_empty::hal_device is NULL @hal_tx_rom.c(170),ERROR" ID="0xb8500aa2" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{hal_tx_clear_tx_hw_queue::hal_device null.} @hal_tx_rom.c(192),ERROR" ID="0xb8500c02" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="{alg_aggr_probe_up_update_aggr_best_info:[AUTO-AGGR] [BEST_INC] aggr_idx = %d, aggr_time = %dus} @alg_aggr.c(119),WARNING" ID="0xb8540773" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_aggr_probe_down_update_aggr_best_info:[AUTO-AGGR] min index but try to probe down, aggr idx[%d]} @alg_aggr.c(137),ERROR" ID="0xb8540892" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{alg_aggr_probe_down_update_aggr_best_info:[AUTO-AGGR] [BEST_DEC] aggr_idx = %d, aggr_time = %dus} @alg_aggr.c(154),WARNING" ID="0xb85409a3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_aggr_probe_deadlock:dmac_user NULL} @alg_aggr.c(286),WARNING" ID="0xb85411e3" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_aggr_probe_deadlock:release lock! user_lut[%d]} @alg_aggr.c(296),WARNING" ID="0xb8541283" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_aggr_probe_deadlock:dmac_alg_get_user_priv_stru fail, user_lut[%d]} @alg_aggr.c(301),WARNING" ID="0xb85412d3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_aggr_basic_probe_sent_proc::probe pkt lost, back to IDLE.} @alg_aggr.c(354),WARNING" ID="0xb8541623" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_aggr_tx_complete_process_cb: cb is null!} @alg_aggr.c(410),ERROR" ID="0xb85419a2" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_aggr_tx_complete_process_cb:dmac_alg_get_user fail! usr[%d]} @alg_aggr.c(419),WARNING" ID="0xb8541a33" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_aggr_tx_complete_process_cb ret fail! user_id[%d]} @alg_aggr.c(435),WARNING" ID="0xb8541b33" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_ar_probe_mcs_get_next_probe_node_cb::rate tbl get fail! } @alg_ar.c(54),WARNING" ID="0xb8680363" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_ar_probe_mcs_get_next_probe_node_cb::get_theory_goodput fail} @alg_ar.c(61),WARNING" ID="0xb86803d3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{[ALG_AR_DBG] [PREPARE_PROBE] cur stage finish} @alg_ar.c(72),WARNING" ID="0xb8680483" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[ALG_AR_DBG] [PREPARE_PROBE] next_gi start node: protocol[%d] bw[%2d] nss[%d] mcs[%d] @alg_ar.c(136),WARNING" ID="0xb8680883" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[ALG_AR_DBG] [PREPARE_PROBE] next_gi start node: gi[%d] per[%d] theo_gdpt[%d] probe_gdpt[%d] @alg_ar.c(138),WARNING" ID="0xb86808a3" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{[ALG_AR_DBG] [TX_COMP]event_trig descend bw, mcs0 &amp;&amp; per&gt;=%d, USER[%d]} @alg_ar.c(209),WARNING" ID="0xb8680d13" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{[ALG_AR_DBG] [TX_COMP]event_trig descend bw, adjintf &amp;&amp; per&gt;=%d USER[%d]} @alg_ar.c(224),WARNING" ID="0xb8680e03" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[ALG_AR_DBG][PROBE_UPDATE] stat per, rate idx[%d] short[%d] long[%d] record_org_short_per[%d] @alg_ar.c(300),WARNING" ID="0xb86812c3" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[ALG_AR_DBG] [PROBE_UPDATE]probe mcs rate per diff[%d]&gt;200 will trigger up @alg_ar.c(310),WARNING" ID="0xb8681363" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[ALG_AR_DBG] [PROBE_UPDATE]probe mcs resv rate better!per[%d] @alg_ar.c(315),WARNING" ID="0xb86813b3" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_autorate_change_user_bw:get_user[%d] info fail!}  @alg_ar.c(396),INFO" ID="0xb86818c5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{change_user_bw:user[%d] bw[%d]} @alg_ar.c(401),ERROR" ID="0xb8681912" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_autorate_change_user_bw::same avail_bw[%d], return!} @alg_ar.c(405),INFO" ID="0xb8681955" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_autorate_change_user_bw::cur_bw == user_avail_bw!} @alg_ar.c(411),INFO" ID="0xb86819b5" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="{alg_autorate_change_user_bw::user[%d] request change bw, from[%d] to [%d]!} @alg_ar.c(416),WARNING" ID="0xb8681a03" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_autorate_change_user_bw:legacy protocol do not change bw} @alg_ar.c(420),INFO" ID="0xb8681a45" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_autorate_change_user_bw:init rate fail!user=%d} @alg_ar.c(430),WARNING" ID="0xb8681ae3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[AUTO-AGGR] min index but try to probe down, aggr idx[%d]} @alg_aggr.c(135),ERROR" ID="0xb8540872" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{alg_aggr_probe_down_update_aggr_best_info:[AUTO-AGGR] [BEST_DEC] aggr_idx = %d, aggr_time = %dus} @alg_aggr.c(152),WARNING" ID="0xb8540983" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_aggr_probe_deadlock:release lock! user_lut[%d]} @alg_aggr.c(293),WARNING" ID="0xb8541253" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_aggr_probe_deadlock:dmac_alg_get_user_priv_stru fail, user_lut[%d]} @alg_aggr.c(298),WARNING" ID="0xb85412a3" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{alg_aggr_basic_probe_sent_proc::probe pkt lost, back to IDLE.} @alg_aggr.c(351),WARNING" ID="0xb85415f3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_aggr_tx_complete_process_cb:dmac_alg_get_user fail! usr[%d]} @alg_aggr.c(415),WARNING" ID="0xb85419f3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_aggr_tx_complete_process_cb ret fail! user_id[%d]} @alg_aggr.c(431),WARNING" ID="0xb8541af3" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{[ALG_AR_DBG] [PREPARE_PROBE] cur stage finish} @alg_ar.c(70),WARNING" ID="0xb8680463" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[ALG_AR_DBG] [PREPARE_PROBE] next_gi start node: protocol[%d] bw[%2d] nss[%d] mcs[%d] @alg_ar.c(134),WARNING" ID="0xb8680863" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[ALG_AR_DBG] [PREPARE_PROBE] next_gi start node: gi[%d] per[%d] theo_gdpt[%d] probe_gdpt[%d] @alg_ar.c(136),WARNING" ID="0xb8680883" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{[ALG_AR_DBG] [TX_COMP]event_trig descend bw, mcs0 &amp;&amp; per&gt;=%d, USER[%d]} @alg_ar.c(207),WARNING" ID="0xb8680cf3" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{[ALG_AR_DBG] [TX_COMP]event_trig descend bw, adjintf &amp;&amp; per&gt;=%d USER[%d]} @alg_ar.c(222),WARNING" ID="0xb8680de3" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[ALG_AR_DBG][PROBE_UPDATE] stat per, rate idx[%d] short[%d] long[%d] record_org_short_per[%d] @alg_ar.c(298),WARNING" ID="0xb86812a3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[ALG_AR_DBG] [PROBE_UPDATE]probe mcs rate per diff[%d]&gt;200 will trigger up @alg_ar.c(308),WARNING" ID="0xb8681343" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[ALG_AR_DBG] [PROBE_UPDATE]probe mcs resv rate better!per[%d] @alg_ar.c(313),WARNING" ID="0xb8681393" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{change_user_bw:user[%d] bw[%d]} @alg_ar.c(398),ERROR" ID="0xb86818e2" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="{alg_autorate_change_user_bw::user[%d] request change bw, from[%d] to [%d]!} @alg_ar.c(411),WARNING" ID="0xb86819b3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_ar_get_min_rate_avail::bw[%d] invalid!} @alg_ar.c(563),ERROR" ID="0xb8682332" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{get_min_rate_avail:protocol[%d] invalid!} @alg_ar.c(592),ERROR" ID="0xb8682502" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_phy_get_data, oal_mem_alloc failed. @dmac_phy_event.c(36),WARNING" ID="0xb86c0243" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_phy_get_data memcpy_s: failed!} @dmac_phy_event.c(45),ERROR" ID="0xb86c02d2" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_phy_get_data::send to host ret=%d} @dmac_phy_event.c(55),WARNING" ID="0xb86c0373" />
@@ -1434,7 +1430,7 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dft_get_frame_report_switch:direction is invalid.} @common_dft_rom.c(293),WARNING" ID="0xbb881253" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dft_get_frame_report_switch:frame_ctx is NULL.} @common_dft_rom.c(298),WARNING" ID="0xbb8812a3" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{dft_get_frame_report_switch:get frame_ctx fail[%d].} @common_dft_rom.c(313),WARNING" ID="0xbb881393" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="{dft_report_to_hso_patch:: msg_id[0x%x] len[%d] ret[%d]} @common_dft_rom.c(346),WARNING" ID="0xbb8815a3" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="{dft_report_to_hso_patch:: msg_id[0x%x] len[%d] ret[%d]} @common_dft_rom.c(347),WARNING" ID="0xbb8815b3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_al_rx_copy::memcpy_s failed.} @dmac_alrx_rom.c(54),WARNING" ID="0xc02c0363" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="al_rx_clear_buffer tx fail! ret=[%02x] @dmac_alrx_rom.c(135),ERROR" ID="0xc02c0872" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="al rx reinit @dmac_alrx_rom.c(146),ERROR" ID="0xc02c0922" />
@@ -1500,13 +1496,19 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_beacon_timeout_event_hander:pm fsm not attached.} @dmac_psm_sta_rom.c(2220),WARNING" ID="0xc0348ac3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_psm_sta_proc_hook_init:: register_netbuf_hooks error! @dmac_psm_sta_rom.c(2256),ERROR" ID="0xc0348d02" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_psm_sta_proc_hook_init:: dmac_register_cfg_hooks error! @dmac_psm_sta_rom.c(2262),ERROR" ID="0xc0348d62" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_psm_max_powersave_enable:en %d num %d} @dmac_psm_sta_rom.c(2300),WARNING" ID="0xc0348fc3" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_psm_max_powersave_enable::dmac_vap[%d] invalid.} @dmac_psm_sta_rom.c(2307),ERROR" ID="0xc0349032" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_psm_process_tim_elm::pm fsm not attached.} @dmac_psm_sta_rom.c(2336),ERROR" ID="0xc0349202" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_psm_tx_complete_sta:fsm not attached.} @dmac_psm_sta_rom.c(2436),ERROR" ID="0xc0349842" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_config_send_beacon::memcpy_s fail} @dmac_config.c(426),ERROR" ID="0xc03c1aa2" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="dmac_log_limit_process:: cmd[%u] over range[0-%u] err @dmac_config.c(460),ERROR" ID="0xc03c1cc2" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="dmac_roam_sync_bssid_and_dbac_status : %02X:%02X:XX:XX:XX:XX @dmac_config.c(482),INFO" ID="0xc03c1e25" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_psm_max_powersave_enable:en %d num %d} @dmac_psm_sta_rom.c(2301),WARNING" ID="0xc0348fd3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_psm_max_powersave_enable::dmac_vap[%d] invalid.} @dmac_psm_sta_rom.c(2308),ERROR" ID="0xc0349042" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_psm_process_tim_elm::pm fsm not attached.} @dmac_psm_sta_rom.c(2338),ERROR" ID="0xc0349222" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_psm_tx_complete_sta:fsm not attached.} @dmac_psm_sta_rom.c(2439),ERROR" ID="0xc0349872" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_config_send_beacon::hal_vap err} @dmac_config.c(437),ERROR" ID="0xc03c1b52" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_config_send_beacon::beacon_pkt null} @dmac_config.c(443),ERROR" ID="0xc03c1bb2" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_config_send_beacon::beacon_pkt null} @dmac_config.c(463),ERROR" ID="0xc03c1cf2" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_config_send_beacon::memcpy_s fail} @dmac_config.c(471),ERROR" ID="0xc03c1d72" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="dmac_log_limit_process:: cmd[%u] over range[0-%u] err @dmac_config.c(505),ERROR" ID="0xc03c1f92" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="dmac_roam_sync_bssid_and_dbac_status : %02X:%02X:XX:XX:XX:XX @dmac_config.c(527),INFO" ID="0xc03c20f5" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="dmac_config_set_priv_freq_enable::priv_f_enable %d @dmac_config.c(562),WARNING" ID="0xc03c2323" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="cache_size_threshold %d @dmac_config.c(574),INFO" ID="0xc03c23e5" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="dmac_alg_config_temp_limit_mcs_retry:flag[%u] @dmac_config.c(599),INFO" ID="0xc03c2575" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_btcoex_vap_one_packet_send::ps_bit[%d].} @dmac_btcoex_rom.c(93),WARNING" ID="0xc04405d3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_btcoex_ps_switch_on::mac_fcs busy.} @dmac_btcoex_rom.c(160),WARNING" ID="0xc0440a03" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_btcoex_ps_switch_on::dmac_vap[%d] IS NULL.} @dmac_btcoex_rom.c(174),ERROR" ID="0xc0440ae2" />
@@ -1610,17 +1612,17 @@
 			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_rx_update_dscr_queue::RX_NEW,rxq[%d],remain dscr cnt[%d].} @dmac_rx_data_rom.c(811),WARNING" ID="0xc08432b3" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_rx_process_data_event::update_cb drop.} @dmac_rx_data_rom.c(850),ERROR" ID="0xc0843522" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_rx_process_data_event::rx_new error.} @dmac_rx_data_rom.c(856),ERROR" ID="0xc0843582" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_mac_error_process_event::hal_device null!} @dmac_rx_data_rom.c(914),ERROR" ID="0xc0843922" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_mac_error_process_event::ignore mac error .[err1:%x][err2:%x]} @dmac_rx_data_rom.c(927),WARNING" ID="0xc08439f3" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{error1 state=[0x%08x], erro2 state=[0x%08x] @dmac_rx_data_rom.c(942),WARNING" ID="0xc0843ae3" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_rx_ether_check::ip_hdr_len[%u] range err.} @dmac_rx_data_rom.c(992),ERROR" ID="0xc0843e02" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_rx_ether_check::buf_len[%u] ip_hdr_len[%u] range err.} @dmac_rx_data_rom.c(999),ERROR" ID="0xc0843e72" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_rx_ether_check::buf_len[%u] ip_hdr_len[%u] udp_len range err.} @dmac_rx_data_rom.c(1008),ERROR" ID="0xc0843f02" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="{dmac_rx_ether_check::buf_len[%u] ip_hdr_len[%u] tcp_hdr_len[%u] range err.} @dmac_rx_data_rom.c(1017),ERROR" ID="0xc0843f92" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_rx_process_data_event::get dmac_vap null.} @dmac_rx_data_rom.c(1038),ERROR" ID="0xc08440e2" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{error type[%d], err_code[%d].} @dmac_rx_data_rom.c(1082),WARNING" ID="0xc08443a3" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_rx_process_data_event::update_cb drop.} @dmac_rx_data_rom.c(1165),ERROR" ID="0xc08448d2" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_rx_process_data_event::rx_new error.} @dmac_rx_data_rom.c(1171),ERROR" ID="0xc0844932" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_mac_error_process_event::hal_device null!} @dmac_rx_data_rom.c(915),ERROR" ID="0xc0843932" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_mac_error_process_event::ignore mac error .[err1:%x][err2:%x]} @dmac_rx_data_rom.c(928),WARNING" ID="0xc0843a03" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{error1 state=[0x%08x], erro2 state=[0x%08x] @dmac_rx_data_rom.c(943),WARNING" ID="0xc0843af3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_rx_ether_check::ip_hdr_len[%u] range err.} @dmac_rx_data_rom.c(994),ERROR" ID="0xc0843e22" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_rx_ether_check::buf_len[%u] ip_hdr_len[%u] range err.} @dmac_rx_data_rom.c(1001),ERROR" ID="0xc0843e92" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_rx_ether_check::buf_len[%u] ip_hdr_len[%u] udp_len range err.} @dmac_rx_data_rom.c(1010),ERROR" ID="0xc0843f22" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="{dmac_rx_ether_check::buf_len[%u] ip_hdr_len[%u] tcp_hdr_len[%u] range err.} @dmac_rx_data_rom.c(1019),ERROR" ID="0xc0843fb2" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_rx_process_data_event::get dmac_vap null.} @dmac_rx_data_rom.c(1041),ERROR" ID="0xc0844112" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{error type[%d], err_code[%d].} @dmac_rx_data_rom.c(1086),WARNING" ID="0xc08443e3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_rx_process_data_event::update_cb drop.} @dmac_rx_data_rom.c(1170),ERROR" ID="0xc0844922" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_rx_process_data_event::rx_new error.} @dmac_rx_data_rom.c(1176),ERROR" ID="0xc0844982" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_tx_seqnum_proc:: get dmac_user fail. @dmac_tx_data_rom.c(374),ERROR" ID="0xc0881762" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{alg_get_tid_rate_info::mac_user[%d] is NULL!} @dmac_tx_data_rom.c(418),WARNING" ID="0xc0881a23" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_tx_dscr_list_dequeue_ampdu::dmac_user is null. @dmac_tx_data_rom.c(457),WARNING" ID="0xc0881c93" />
@@ -1641,13 +1643,13 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_tx_process_dscr_queue q_num wrong, free netbuf} @dmac_tx_data_rom.c(1301),ERROR" ID="0xc0885152" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="q_num[%d] {dmac_tx_process_dscr_queue::hook ret 0x%x.} @dmac_tx_data_rom.c(1308),WARNING" ID="0xc08851c3" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {dmac_tx_process_data::dmac_user[%d] null.} @dmac_tx_data_rom.c(1391),WARNING" ID="0xc08856f3" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {dmac_tx_process_data::dmac_user[%d] null.} @dmac_tx_data_rom.c(1488),WARNING" ID="0xc0885d03" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {dmac_tx_process_data::dmac_user[%d] null.} @dmac_tx_data_rom.c(1489),WARNING" ID="0xc0885d13" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_tx_hw_send_process::tx_ctl is null.} @dmac_tx_bss_comm_rom.c(86),ERROR" ID="0xc08c0562" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="dmac_tx_hw_send::q_num=%d,tx_q_status=%d,ppdu_cnt=%d,tid num=%d @dmac_tx_bss_comm_rom.c(118),WARNING" ID="0xc08c0763" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="dmac_tx_hw_send::fifofull,q_num=%d,tx_q_status=%u,ppdu_cnt=%d,tid num=%d @dmac_tx_bss_comm_rom.c(123),WARNING" ID="0xc08c07b3" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="dmac_tx_hw_send::q_num % is more than %d @dmac_tx_bss_comm_rom.c(163),WARNING" ID="0xc08c0a33" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_clear_tx_hw_queue::hal_device is null.} @dmac_tx_bss_comm_rom.c(187),ERROR" ID="0xc08c0bb2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_clear_tx_hw_queue::hal_device is null.} @dmac_tx_bss_comm_rom.c(252),ERROR" ID="0xc08c0fc2" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_clear_tx_hw_queue::hal_device is null.} @dmac_tx_bss_comm_rom.c(253),ERROR" ID="0xc08c0fd2" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="dmac_config_sdp_retry_times:data_retry_times=%d, manager_retry_times=%d @dmac_tx_complete_retry_rom.c(152),WARNING" ID="0xc0900983" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="dmac_tx_hw_back_to_queue::dmac_vap null,vap id=%d @dmac_tx_complete_retry_rom.c(193),WARNING" ID="0xc0900c13" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="vap_id[%d] {dmac_tx_hw_back_to_queue::dmac_user[%d] null.} @dmac_tx_complete_retry_rom.c(201),WARNING" ID="0xc0900c93" />
@@ -1683,12 +1685,12 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_tx_dscr_event_handler::dmac_tx_complete_buff failed. @dmac_tx_complete_rom.c(782),WARNING" ID="0xc09430e3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="dmac_tbtt_device_handler but dmac_vap or hal_vap is null! @dmac_tx_complete_rom.c(878),ERROR" ID="0xc09436e2" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="dmac_tbtt_device_handler dmac_send_msg_to_host failed[%d]! @dmac_tx_complete_rom.c(897),WARNING" ID="0xc0943813" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_tx_dscr_event_handler:: TX Q(%d) IS EMPTY, is_first[%d].} @dmac_tx_complete_rom.c(975),ERROR" ID="0xc0943cf2" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_tx_dscr_event_handler::ppdu_cnt(%d), tx_q_status(%x).} @dmac_tx_complete_rom.c(979),WARNING" ID="0xc0943d33" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_tx_dscr_event_handler: queue_num wrong, %d} @dmac_tx_complete_rom.c(991),ERROR" ID="0xc0943df2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_tx_dscr_event_handler::dmac_tx_complete_buff failed. @dmac_tx_complete_rom.c(1006),WARNING" ID="0xc0943ee3" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_tx_complete_fake_queue_ampdu::q empty.} @dmac_tx_complete_rom.c(1039),ERROR" ID="0xc09440f2" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_tx_complete_fake_queue_ampdu:: dscr_next NULL .} @dmac_tx_complete_rom.c(1044),ERROR" ID="0xc0944142" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_tx_dscr_event_handler:: TX Q(%d) IS EMPTY, is_first[%d].} @dmac_tx_complete_rom.c(977),ERROR" ID="0xc0943d12" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_tx_dscr_event_handler::ppdu_cnt(%d), tx_q_status(%x).} @dmac_tx_complete_rom.c(981),WARNING" ID="0xc0943d53" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_tx_dscr_event_handler: queue_num wrong, %d} @dmac_tx_complete_rom.c(993),ERROR" ID="0xc0943e12" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_tx_dscr_event_handler::dmac_tx_complete_buff failed. @dmac_tx_complete_rom.c(1008),WARNING" ID="0xc0943f03" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_tx_complete_fake_queue_ampdu::q empty.} @dmac_tx_complete_rom.c(1042),ERROR" ID="0xc0944122" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] {dmac_tx_complete_fake_queue_ampdu:: dscr_next NULL .} @dmac_tx_complete_rom.c(1047),ERROR" ID="0xc0944172" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_tx_flush_hw_queue::tx_dscr or skb_start_addr point is null.} @dmac_tx_queue_rom.c(68),ERROR" ID="0xc0980442" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_tx_queue_save::retry cnt=%d, break} @dmac_tx_queue_rom.c(86),WARNING" ID="0xc0980563" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="{dmac_tx_restore_tx_queue::q[%d], ppdu[%d]!=0.} @dmac_tx_queue_rom.c(194),WARNING" ID="0xc0980c23" />
@@ -1741,7 +1743,7 @@
 			<MSG STRUCTURE="diag_log_msg1" NAME="oal_dmac_netbuf_payload:: subpool_id[%d] invalid @oal_mem_rom.c(293),ERROR" ID="0xc0c01252" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="oal_netbuf_get_hdr::netbuf is invalid, lr[0x%x]. @oal_mem_rom.c(306),ERROR" ID="0xc0c01322" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="oal_dmac_netbuf_payload:: subpool_id[%d] invalid @oal_mem_rom.c(348),ERROR" ID="0xc0c015c2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{hal_rx_dscr_set_rssi_comp, hal_device or hal_rx_dscr is null} @hal_dscr.c(179),ERROR" ID="0xc0c80b32" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{hal_rx_dscr_set_rssi_comp, hal_device or hal_rx_dscr is null} @hal_dscr.c(204),ERROR" ID="0xc0c80cc2" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_hal_csi_sync_cfg::create data buf failed!} @dmac_csi_rom.c(59),WARNING" ID="0xc0d403b3" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_config_rx_csi::dmac_send_msg_to_host failed[%d].} @dmac_csi_rom.c(88),WARNING" ID="0xc0d40583" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="hal_psd_alloc g_psd_data alloc fail @hal_psd_rom.c(46),WARNING" ID="0xc0e002e3" />
@@ -1775,11 +1777,12 @@
 			<MSG STRUCTURE="diag_log_msg1" NAME="oal_pkt_rsv::success, rsv_size[%d]. @oal_pkt_netbuf_rom.c(725),WARNING" ID="0xc0e82d53" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="oal_pkt_restore::pkt not inited or is_rsvd[%d] not true. @oal_pkt_netbuf_rom.c(770),ERROR" ID="0xc0e83022" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="oal_pkt_restore::success, first_id[%d]. @oal_pkt_netbuf_rom.c(791),WARNING" ID="0xc0e83173" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="oal_pkt_free_pool_safty::rsv mem is not restore. @oal_pkt_netbuf_rom.c(858),ERROR" ID="0xc0e835a2" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="oal_pkt_free_pool_safty::subpool_id[%d] netbuf not all free. @oal_pkt_netbuf_rom.c(864),ERROR" ID="0xc0e83602" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="oal_pkt_free_pool_safty:rx_dscr_queue[0]cnt[%u],queue[1]cnt[%u],queue[2]cnt[%u]. @oal_pkt_netbuf_rom.c(871),WARNING" ID="0xc0e83673" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="oal_pkt_free_pool_safty::free netbuf pool success. @oal_pkt_netbuf_rom.c(881),WARNING" ID="0xc0e83713" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="oal_pkt_free_pool_safty::rsv mem is not restore. @oal_pkt_netbuf_rom.c(859),ERROR" ID="0xc0e835b2" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="oal_pkt_free_pool_safty::subpool_id[%d] netbuf not all free. @oal_pkt_netbuf_rom.c(865),ERROR" ID="0xc0e83612" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="oal_pkt_free_pool_safty:rx_dscr_queue[0]cnt[%u],queue[1]cnt[%u],queue[2]cnt[%u]. @oal_pkt_netbuf_rom.c(872),WARNING" ID="0xc0e83683" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="oal_pkt_free_pool_safty::free netbuf pool success. @oal_pkt_netbuf_rom.c(882),WARNING" ID="0xc0e83723" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="diag_cmd_mocked_shell cmd_id[%d] param_size[%d]\r\n @diag_cmd_shell.c(35),ERROR" ID="0xc0ec0232" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="diag_cmd_mocked_shell cmd_id[%d] param_size[%d]\r\n @diag_cmd_shell.c(70),ERROR" ID="0xc0ec0462" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="vap_id[%d] vap mode wrong. @dmac_keep_alive_rom.c(41),ERROR" ID="0xc0f80292" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="keepalive info: @dmac_keep_alive_rom.c(44),WARNING" ID="0xc0f802c3" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="powersave mode : [%d](1 active  2 powersave) @dmac_keep_alive_rom.c(46),WARNING" ID="0xc0f802e3" />
@@ -1809,29 +1812,33 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="pm_fsm_callback_register_rom::SUCC! \n @pm_fsm_rom.c(596),ERROR" ID="0xc1002542" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="pm_fsm_callback_register_rom::status invalid, src[%u], dst[%u] \n @pm_fsm_rom.c(605),ERROR" ID="0xc10025d2" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="pm_fsm_callback_unregister_rom::SUCC! \n @pm_fsm_rom.c(609),ERROR" ID="0xc1002612" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="pm_init_cfg_process_callback::data is null, return! \n @pm_ram.c(234),ERROR" ID="0xc1080ea2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="pm_init_cfg_process_callback::len is 0, return! \n @pm_ram.c(238),ERROR" ID="0xc1080ee2" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="pm_init_cfg_process_callback::get ini plt_pm_enable[%u], gpio_idx[%u], gpio_lvl[%u] \n @pm_ram.c(244),WARNING" ID="0xc1080f43" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_vap_clear_tx_queue::vap_id %d, succ.} @dmac_forward_main.c(199),INFO" ID="0xc1100c75" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_fcs_start_send_one_packet::param null.} @dmac_forward_main.c(266),ERROR" ID="0xc11010a2" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="{vap_id[%d] dmac_vap[%p] send one_pkt fail, start retransmit!} @dmac_forward_main.c(276),WARNING" ID="0xc1101143" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_config_frame_pn_enable:: hmac_vap/param is null ptr!} @dmac_forward_main.c(367),ERROR" ID="0xc11016f2" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_forward_init:: register_netbuf_hooks error! ret = 0x%x @dmac_forward_main.c(425),ERROR" ID="0xc1101a92" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_forward_init:: msg_hook_register error! ret = 0x%x @dmac_forward_main.c(437),ERROR" ID="0xc1101b52" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="pm_init_cfg_process_callback::data is null or len %d, return! \n @pm_ram.c(272),ERROR" ID="0xc1081102" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="pm_init_cfg_process_callback::get ini plt_pm_enable[%u], gpio_idx[%u], gpio_lvl[%u] \n @pm_ram.c(278),WARNING" ID="0xc1081163" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_vap_clear_tx_queue::vap_id %d, succ.} @dmac_forward_main.c(201),INFO" ID="0xc1100c95" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_fcs_start_send_one_packet::param null.} @dmac_forward_main.c(268),ERROR" ID="0xc11010c2" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="{vap_id[%d] dmac_vap[%p] send one_pkt fail, start retransmit!} @dmac_forward_main.c(278),WARNING" ID="0xc1101163" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_config_frame_pn_enable:: hmac_vap/param is null ptr!} @dmac_forward_main.c(369),ERROR" ID="0xc1101712" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_forward_init:: register_netbuf_hooks error! ret = 0x%x @dmac_forward_main.c(471),ERROR" ID="0xc1101d72" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_forward_init:: msg_hook_register error! ret = 0x%x @dmac_forward_main.c(484),ERROR" ID="0xc1101e42" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="froce move ba window @dmac_forward_main.c(711),WARNING" ID="0xc1102c73" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="{dmac_smooth_phase_intr_hook::callback failed[%d]} @dmac_smooth_phase_rom.c(184),WARNING" ID="0xc1240b83" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="h2d hcc len invalid %d!\r\n @misc_drv.c(54),ERROR" ID="0xc1380362" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="d2h size exceed %d!\r\n @misc_drv.c(58),WARNING" ID="0xc13803a3" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="plat_msg_hcc_send trng_get_random_size fail %d!\r\n @misc_drv.c(70),ERROR" ID="0xc1380462" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="trng_get_random_size: [%d]x4 bytes!\r\n @misc_drv.c(73),INFO" ID="0xc1380495" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="host_write_efuse_callback hcc_data invalid %d!\r\n @misc_drv.c(97),ERROR" ID="0xc1380612" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="host_write_efuse_callback len invalid %d!\r\n @misc_drv.c(103),ERROR" ID="0xc1380672" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="D2H_PLAT_CFG_MSG_WRITE_EFUSE_COMPLETE fail %d!\r\n @misc_drv.c(113),ERROR" ID="0xc1380712" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="host_read_efuse_callback hcc_data invalid %d!\r\n @misc_drv.c(127),ERROR" ID="0xc13807f2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="host_read_efuse_callback data_len invalid %d!\r\n @misc_drv.c(133),ERROR" ID="0xc1380852" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="plat_msg_hcc_send D2H_PLAT_CFG_MSG_READ_EFUSE_COMPLETE fail %d!\r\n @misc_drv.c(141),ERROR" ID="0xc13808d2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="{plat_check_gpio_callback::check type error stage.} @misc_drv.c(194),ERROR" ID="0xc1380c22" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="plat_check_gpio_callback D2H_PLAT_CFG_MSG_GPIO_TEST_COMPLETE fail %d!\r\n @misc_drv.c(203),ERROR" ID="0xc1380cb2" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="plat_msg_hcc_send D2H_PLAT_CFG_MSG_GET_VERSION_COMPLETE fail %d!\r\n @misc_drv.c(220),ERROR" ID="0xc1380dc2" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="h2d hcc len invalid %d!\r\n @misc_drv.c(57),ERROR" ID="0xc1380392" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="d2h size exceed %d!\r\n @misc_drv.c(61),WARNING" ID="0xc13803d3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="plat_msg_hcc_send trng_get_random_size fail %d!\r\n @misc_drv.c(73),ERROR" ID="0xc1380492" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="trng_get_random_size: [%d]x4 bytes!\r\n @misc_drv.c(76),INFO" ID="0xc13804c5" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="host_write_efuse_callback hcc_data invalid %d!\r\n @misc_drv.c(99),ERROR" ID="0xc1380632" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="host_write_efuse_callback len invalid %d!\r\n @misc_drv.c(105),ERROR" ID="0xc1380692" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="D2H_PLAT_CFG_MSG_WRITE_EFUSE_COMPLETE fail %d!\r\n @misc_drv.c(115),ERROR" ID="0xc1380732" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="host_read_efuse_callback hcc_data invalid %d!\r\n @misc_drv.c(129),ERROR" ID="0xc1380812" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="host_read_efuse_callback data_len invalid %d!\r\n @misc_drv.c(135),ERROR" ID="0xc1380872" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="plat_msg_hcc_send D2H_PLAT_CFG_MSG_READ_EFUSE_COMPLETE fail %d!\r\n @misc_drv.c(143),ERROR" ID="0xc13808f2" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="{plat_check_gpio_callback::check type error stage.} @misc_drv.c(196),ERROR" ID="0xc1380c42" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="plat_check_gpio_callback D2H_PLAT_CFG_MSG_GPIO_TEST_COMPLETE fail %d!\r\n @misc_drv.c(205),ERROR" ID="0xc1380cd2" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="plat_msg_hcc_send D2H_PLAT_CFG_MSG_GET_VERSION_COMPLETE fail %d!\r\n @misc_drv.c(222),ERROR" ID="0xc1380de2" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="plat_msg_hcc_send D2H_PLAT_CFG_MSG_GET_CHIP_TYPE_COMPLETE fail %d!\r\n @misc_drv.c(243),ERROR" ID="0xc1380f32" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="plat_msg_hcc_send D2H_PLAT_CFG_MSG_GET_UNIQUE_CODE fail %d!\r\n @misc_drv.c(261),ERROR" ID="0xc1381052" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="read temperature fail %d!\r\n @misc_drv.c(278),ERROR" ID="0xc1381162" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="send tsensor data fail %d!\r\n @misc_drv.c(286),ERROR" ID="0xc13811e2" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{cali_rc_comp::pst_device-&gt;uc_trans_chn &gt; 2!} @cali_rc_comp.c(35),ERROR" ID="0xc14c0232" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="{dmac_get_al_rx_rssi:memcpy_s failed.} @dmac_mfg.c(33),WARNING" ID="0xc1680213" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp]fsm_msg_update_saved_msg: fsm_msg msg_id=0x%x src_id=0x%x dst_id=0x%x @fsm.c(534),INFO" ID="0xdac42165" />
@@ -1961,9 +1968,9 @@
 			<MSG STRUCTURE="diag_log_msg2" NAME="[BGTP] evt_task_ble_acl_update_active_tx_octets tx_phy %d, active_tx_octets %d @evt_task_ble_acl.c(1642),INFO" ID="0xdb7466a5" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP]evt_task_ble_acl_update_effective_data_length tx_octets(%d)tx_time(%d)rx_octets(%d)rx_time(%d) @evt_task_ble_acl.c(1662),INFO" ID="0xdb7467e5" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="[BGTP] evt_task_ble_acl_update_active_tx_octets_before_len_req tx_octets %d, active_tx_octets %d @evt_task_ble_acl.c(1726),INFO" ID="0xdb746be5" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[BGTP]evt_task_ble_acl_create env exist, sed_index %d @evt_task_ble_acl_ram.c(228),ERROR" ID="0xdb780e42" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP]evt_task_ble_acl_create env malloc failed @evt_task_ble_acl_ram.c(234),ERROR" ID="0xdb780ea2" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[BGTP]evt_task_ble_acl_create fsm register failed, err %d @evt_task_ble_acl_ram.c(244),ERROR" ID="0xdb780f42" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[BGTP]evt_task_ble_acl_create env exist, sed_index %d @evt_task_ble_acl_ram.c(236),ERROR" ID="0xdb780ec2" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP]evt_task_ble_acl_create env malloc failed @evt_task_ble_acl_ram.c(242),ERROR" ID="0xdb780f22" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[BGTP]evt_task_ble_acl_create fsm register failed, err %d @evt_task_ble_acl_ram.c(252),ERROR" ID="0xdb780fc2" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp]evt_task_ble_adv_config_es task_id(0x%x)task_type(0x%x)interval(%d)duration_min_slots(%d) @evt_task_ble_adv.c(407),INFO" ID="0xdb7c1975" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp]evt_task_ble_adv_check_adv_stop:adv_start_ts(0x%x),cur_time(0x%x),intv(0x%x),                dura(0x%x) @evt_task_ble_adv.c(449),INFO" ID="0xdb7c1c15" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp]ble_adv_idle_event_int:task_type(0x%x),stop_type(0x%x),prog_num(0x%x),cur_clk(0x%x) @evt_task_ble_adv.c(518),INFO" ID="0xdb7c2065" />
@@ -1977,10 +1984,10 @@
 			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][adv]evt_task_ble_adv_recv_isr: rxtype err : %d @evt_task_ble_adv.c(863),WARNING" ID="0xdb7c35f3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[ble][adv]intv_offset_req intv fail! @evt_task_ble_adv.c(1053),INFO" ID="0xdb7c41d5" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[ble][adv]intv_offset_req offset fail! @evt_task_ble_adv.c(1060),INFO" ID="0xdb7c4245" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][legacy adv en]sed_id = 0x%x @evt_task_ble_adv_ram.c(111),INFO" ID="0xdb8006f5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp][ext adv en]sed_id = 0x%x, aux_sed_id = 0x%x @evt_task_ble_adv_ram.c(156),INFO" ID="0xdb8009c5" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[BGTP] evt_task_ble_adv_conn_req_check timeout:0x%x interval:0x%x latency:0x%x @evt_task_ble_adv_ram.c(189),INFO" ID="0xdb800bd5" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP] evt_task_ble_adv_conn_req_check address 0x%x:%x:xx:xx:xx:%x adv_type(%d) @evt_task_ble_adv_ram.c(193),INFO" ID="0xdb800c15" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][legacy adv en]sed_id = 0x%x @evt_task_ble_adv_ram.c(131),INFO" ID="0xdb800835" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp][ext adv en]sed_id = 0x%x, aux_sed_id = 0x%x @evt_task_ble_adv_ram.c(176),INFO" ID="0xdb800b05" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="[BGTP] evt_task_ble_adv_conn_req_check timeout:0x%x interval:0x%x latency:0x%x @evt_task_ble_adv_ram.c(209),INFO" ID="0xdb800d15" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP] evt_task_ble_adv_conn_req_check address 0x%x:%x:xx:xx:xx:%x adv_type(%d) @evt_task_ble_adv_ram.c(213),INFO" ID="0xdb800d55" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][scan]txpd_node alloc fail! @evt_task_ble_scan.c(276),ERROR" ID="0xdb841142" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][scan]txbuff_node alloc fail! @evt_task_ble_scan.c(285),ERROR" ID="0xdb8411d2" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][scan]evt_task_ble_scan_create_desc, env_ptr is NULL @evt_task_ble_scan.c(326),WARNING" ID="0xdb841463" />
@@ -1997,10 +2004,10 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][initiate]txpd_node alloc fail! @evt_task_ble_initiate.c(388),ERROR" ID="0xdb901842" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][initiate]txbuff_node alloc fail! @evt_task_ble_initiate.c(398),ERROR" ID="0xdb9018e2" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP]ble_initiate_set_con_req, initiate_phys=%d, txbuff_idx=%d, acl_offset=%d, acl_intv=%d @evt_task_ble_initiate.c(495),INFO" ID="0xdb901ef5" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][scan]evt_task_ble_initiate_evt_cbk, prog_num=%d @evt_task_ble_initiate_ram.c(65),WARNING" ID="0xdb940413" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP] evt_task_ble_initiate_start, set_txpd fail! @evt_task_ble_initiate_ram.c(141),INFO" ID="0xdb9408d5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP] evt_task_ble_initiate_start, set_con_req fail! @evt_task_ble_initiate_ram.c(148),INFO" ID="0xdb940945" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP] evt_task_ble_initiate_start, task_start fail! @evt_task_ble_initiate_ram.c(161),INFO" ID="0xdb940a15" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][scan]evt_task_ble_initiate_evt_cbk, prog_num=%d @evt_task_ble_initiate_ram.c(68),WARNING" ID="0xdb940443" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP] evt_task_ble_initiate_start, set_txpd fail! @evt_task_ble_initiate_ram.c(162),INFO" ID="0xdb940a25" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP] evt_task_ble_initiate_start, set_con_req fail! @evt_task_ble_initiate_ram.c(169),INFO" ID="0xdb940a95" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP] evt_task_ble_initiate_start, task_start fail! @evt_task_ble_initiate_ram.c(182),INFO" ID="0xdb940b65" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][scan]evt_task_ble_initiate_start_cbk, prog_num=%d @evt_task_ble_initiate_isr.c(148),WARNING" ID="0xdb980943" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[SCINITIATEAN][RX]MSG_ALLOC_FAILED! @evt_task_ble_initiate_isr.c(177),ERROR" ID="0xdb980b12" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][initiate]evt_task_ble_initiate_report_data, clock=0x%x, us_offset=0x%x, window_offset=%d @evt_task_ble_initiate_isr.c(214),INFO" ID="0xdb980d65" />
@@ -2055,47 +2062,47 @@
 			<MSG STRUCTURE="diag_log_msg1" NAME="[BGTP]evt_task_gle_acb_create env exist, sed_index %d @evt_task_gle_acb.c(1784),ERROR" ID="0xdbac6f82" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[BGTP] evt_task_gle_acb_destory con_hdl 0x%x @evt_task_gle_acb.c(1989),INFO" ID="0xdbac7c55" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP]evt_task_gle_acb_update_param_with_instant sed_index(%d)timestamp(0x%x)us_offset(%d)rx_win(%d) @evt_task_gle_acb.c(2043),INFO" ID="0xdbac7fb5" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES warning]evt_sched_get_offset Fail! task_id=0x%x interval=%d duration_slot_min=%d @evt_sched_ram.c(164),WARNING" ID="0xdbb00a43" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][ES info]evt_sched_delete_task: task_id=0x%x @evt_sched_ram.c(249),INFO" ID="0xdbb00f95" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]evt_sched_delete_task:task_id(0x%x)list(%d)timestamp(0x%x)es_sn(%d) @evt_sched_ram.c(259),INFO" ID="0xdbb01035" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp]evt_sched_insert_single_task Fail! task_id=0x%x type=%d timestamp=0x%x cur_priority=%d @evt_sched_ram.c(459),WARNING" ID="0xdbb01cb3" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES warning]evt_sched_update_duration: param invalid! task_id=0x%x, max=%d, min=%d @evt_sched_ram.c(505),WARNING" ID="0xdbb01f93" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp][ES warning]evt_sched_update_eeq_priority: param invalid! task_id=0x%x, eeq_priority=%d @evt_sched_ram.c(528),WARNING" ID="0xdbb02103" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][ES warning]evt_sched_update_acl_timestamp_and_delay: task_id=0x%x not found @evt_sched_ram.c(580),WARNING" ID="0xdbb02443" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES err]evt_sched_update_acl_param_with_instant: task_id=0x%x instant(%d) passed! next_es_sn=%d @evt_sched_ram.c(632),ERROR" ID="0xdbb02782" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][ES warning]evt_sched_scan_update_param: task_id=0x%x not found @evt_sched_ram.c(646),WARNING" ID="0xdbb02863" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES warning]evt_sched_get_offset Fail! task_id=0x%x interval=%d duration_slot_min=%d @evt_sched_ram.c(176),WARNING" ID="0xdbb00b03" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][ES info]evt_sched_delete_task: task_id=0x%x @evt_sched_ram.c(261),INFO" ID="0xdbb01055" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]evt_sched_delete_task:task_id(0x%x)list(%d)timestamp(0x%x)es_sn(%d) @evt_sched_ram.c(271),INFO" ID="0xdbb010f5" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp]evt_sched_insert_single_task Fail! task_id=0x%x type=%d timestamp=0x%x cur_priority=%d @evt_sched_ram.c(502),WARNING" ID="0xdbb01f63" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES warning]evt_sched_update_duration: param invalid! task_id=0x%x, max=%d, min=%d @evt_sched_ram.c(548),WARNING" ID="0xdbb02243" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp][ES warning]evt_sched_update_eeq_priority: param invalid! task_id=0x%x, eeq_priority=%d @evt_sched_ram.c(571),WARNING" ID="0xdbb023b3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][ES warning]evt_sched_update_acl_timestamp_and_delay: task_id=0x%x not found @evt_sched_ram.c(623),WARNING" ID="0xdbb026f3" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES err]evt_sched_update_acl_param_with_instant: task_id=0x%x instant(%d) passed! next_es_sn=%d @evt_sched_ram.c(689),ERROR" ID="0xdbb02b12" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][ES warning]evt_sched_scan_update_param: task_id=0x%x not found @evt_sched_ram.c(704),WARNING" ID="0xdbb02c03" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[ES debug]es_calc_offset_debug_print: input_param task_id=0x%x task_type=0x%x role=%d retx_att=%d @evt_sched_calc.c(21),INFO" ID="0xdbb40155" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[ES debug]es_calc_offset_debug_print: input_param intv_min=%d intv_max=%d duration_min=%d duration_max=%d @evt_sched_calc.c(25),INFO" ID="0xdbb40195" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[ES debug]es_calc_offset_debug_print: input_param interval=%d offset=%d parity_type=%d pref_period=%d @evt_sched_calc.c(28),INFO" ID="0xdbb401c5" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[ES view]evt_task_ble_acl_create_es_task: intv_list task_id=0x%x task_type=0x%x retx_att=%d @evt_sched_calc_ram.c(305),INFO" ID="0xdbb81315" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[ES view]evt_task_ble_acl_create_es_task: intv_list interval=%d duration_min=%d offset=%d @evt_sched_calc_ram.c(307),INFO" ID="0xdbb81335" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][ES warning]es_offset_compute newstart_arr malloc failed @evt_sched_calc_ram.c(318),WARNING" ID="0xdbb813e3" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES info]elt_insert_check_reach_limit_ts fail! task_id=0x%x timestamp=0x%x limit_ts=0x%x @evt_sched_mgr.c(171),INFO" ID="0xdbbc0ab5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp][ES info]elt_insert_check fail! task_id=0x%x timestamp(0x%x) above MAX_SLOT_CLOCK @evt_sched_mgr.c(182),INFO" ID="0xdbbc0b65" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES info]elt_insert_check fail! task_id=0x%x timestamp=0x%x &lt; first_allowed_ts=0x%x @evt_sched_mgr.c(192),INFO" ID="0xdbbc0c05" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]es_elt_cancel task_id=0x%x timestamp=0x%x es_sn=%d cur_priority=%d @evt_sched_mgr.c(214),INFO" ID="0xdbbc0d65" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp]es_task_insert arrangement OK! task_id=0x%x timestamp=0x%x es_sn=%d cur_priority=%d @evt_sched_mgr.c(490),INFO" ID="0xdbbc1ea5" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[ES debug]es_arrangement_periodic_task: task_id=0x%x timestamp=0x%x es_sn=%d cur_priority=%d @evt_sched_mgr.c(516),INFO" ID="0xdbbc2045" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES err]elt in ready list deleted due to late! task_id=0x%x timestamp=0x%x, cur_gle_time=0x%x @evt_sched_mgr.c(543),ERROR" ID="0xdbbc21f2" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES warning]es_resched_task_elt: task_id=0x%x can't find! timestamp=0x%x instant=%d next_es_sn=%d @evt_sched_mgr.c(596),WARNING" ID="0xdbbc2543" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES info]elt_insert_check_reach_limit_ts fail! task_id=0x%x timestamp=0x%x limit_ts=0x%x @evt_sched_mgr.c(172),INFO" ID="0xdbbc0ac5" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp][ES info]elt_insert_check fail! task_id=0x%x timestamp(0x%x) above MAX_SLOT_CLOCK @evt_sched_mgr.c(183),INFO" ID="0xdbbc0b75" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES info]elt_insert_check fail! task_id=0x%x timestamp=0x%x &lt; first_allowed_ts=0x%x @evt_sched_mgr.c(193),INFO" ID="0xdbbc0c15" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]es_elt_cancel task_id=0x%x timestamp=0x%x es_sn=%d cur_priority=%d @evt_sched_mgr.c(216),INFO" ID="0xdbbc0d85" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp]es_task_insert arrangement OK! task_id=0x%x timestamp=0x%x es_sn=%d cur_priority=%d @evt_sched_mgr.c(514),INFO" ID="0xdbbc2025" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[ES debug]es_arrangement_periodic_task: task_id=0x%x timestamp=0x%x es_sn=%d cur_priority=%d @evt_sched_mgr.c(540),INFO" ID="0xdbbc21c5" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES err]elt in ready list deleted due to late! task_id=0x%x timestamp=0x%x, cur_gle_time=0x%x @evt_sched_mgr.c(567),ERROR" ID="0xdbbc2372" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES warning]es_resched_task_elt: task_id=0x%x can't find! timestamp=0x%x instant=%d next_es_sn=%d @evt_sched_mgr.c(620),WARNING" ID="0xdbbc26c3" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]es_dump_intv_list: task_id=0x%x interval=%d offset=%d duration_slot_min=%d @evt_sched_util_ram.c(73),INFO" ID="0xdbc40495" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]es_dump_elt_list: task_id=0x%x timestamp=0x%x es_sn=%d cur_priority=%d @evt_sched_util_ram.c(83),INFO" ID="0xdbc40535" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]es_init_elt_by_param: task_id=0x%x interval=0x%x duration_max_us=%d duration_min_us=%d @evt_sched_util_ram.c(258),INFO" ID="0xdbc41025" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]es_update_elt_by_param: task_id=0x%x es_sn=%d duration_max_us=%d duration_min_us=%d @evt_sched_util_ram.c(276),INFO" ID="0xdbc41145" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES warning]es_finetimer_refresh: task_id=0x%x timestamp=0x%x es_sn=%d not enough for cur_time=0x%x @evt_sched_util_ram.c(352),WARNING" ID="0xdbc41603" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]es_finetimer_refresh: tmp_ts=0x%x, tmp_clkn=0x%x, gle_cur_clk=0x%x, finetarget_time=0x%x @evt_sched_util_ram.c(355),INFO" ID="0xdbc41635" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES info]es_finetimer_refresh: finetarget_msk=%d, last_update_time=0x%x, last_finetarget_time=0x%x @evt_sched_util_ram.c(358),INFO" ID="0xdbc41665" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[ES debug]es_finetimer_refresh: lr=0x%x, current_time=0x%x, finetarget_time=0x%x, ee_type=0x%x @evt_sched_util_ram.c(407),INFO" ID="0xdbc41975" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES err]es_dec_elt_count err! task_id=0x%x timestamp=0x%x es_sn=%d cur_priority=%d @evt_sched_util_ram.c(419),ERROR" ID="0xdbc41a32" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[ES debug]es_move_to_cancel_list: lr=0x%x, task_id=0x%x, timestamp=0x%x, cur_priority=%d @evt_sched_util_ram.c(486),INFO" ID="0xdbc41e65" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[ES view]es_process_cancel_cbk: cancel_list task_id=0x%x timestamp=0x%x duration=%d @evt_sched_util_ram.c(501),INFO" ID="0xdbc41f55" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp][ES warning]es_check_cancel_list fail! task_id=0x%x clkn=0x%x @evt_sched_util_ram.c(515),WARNING" ID="0xdbc42033" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]es_init_elt_by_param: task_id=0x%x interval=0x%x duration_max_us=%d duration_min_us=%d @evt_sched_util_ram.c(263),INFO" ID="0xdbc41075" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]es_update_elt_by_param: task_id=0x%x es_sn=%d duration_max_us=%d duration_min_us=%d @evt_sched_util_ram.c(284),INFO" ID="0xdbc411c5" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES warning]es_finetimer_refresh: task_id=0x%x timestamp=0x%x es_sn=%d not enough for cur_time=0x%x @evt_sched_util_ram.c(360),WARNING" ID="0xdbc41683" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES info]es_finetimer_refresh: tmp_ts=0x%x, tmp_clkn=0x%x, gle_cur_clk=0x%x, finetarget_time=0x%x @evt_sched_util_ram.c(363),INFO" ID="0xdbc416b5" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][ES info]es_finetimer_refresh: finetarget_msk=%d, last_update_time=0x%x, last_finetarget_time=0x%x @evt_sched_util_ram.c(366),INFO" ID="0xdbc416e5" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[ES debug]es_finetimer_refresh: lr=0x%x, current_time=0x%x, finetarget_time=0x%x, ee_type=0x%x @evt_sched_util_ram.c(415),INFO" ID="0xdbc419f5" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][ES err]es_dec_elt_count err! task_id=0x%x timestamp=0x%x es_sn=%d cur_priority=%d @evt_sched_util_ram.c(427),ERROR" ID="0xdbc41ab2" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[ES debug]es_move_to_cancel_list: lr=0x%x, task_id=0x%x, timestamp=0x%x, cur_priority=%d @evt_sched_util_ram.c(498),INFO" ID="0xdbc41f25" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="[ES view]es_process_cancel_cbk: cancel_list task_id=0x%x timestamp=0x%x duration=%d @evt_sched_util_ram.c(513),INFO" ID="0xdbc42015" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp][ES warning]es_check_cancel_list fail! task_id=0x%x clkn=0x%x @evt_sched_util_ram.c(527),WARNING" ID="0xdbc420f3" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[ES view]evt_prog_push_eeq: ready_list task_id=0x%x timestamp=0x%x duration=%d @evt_prog.c(119),INFO" ID="0xdbc80775" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="SLOT ISR curr_clk=%d @evt_prog.c(172),INFO" ID="0xdbc80ac5" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp]link_label(%d) not found in (%d) isr @evt_prog.c(214),ERROR" ID="0xdbc80d62" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][eeq_fullint_urgent]next_free_idx=%d, eeq_offset=0x%x, eeq_size=%d @evt_prog.c(255),ERROR" ID="0xdbc80ff2" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp][eeq_fullint_normal]next_free_idx=%d, eeq_offset=0x%x, eeq_size=%d @evt_prog.c(264),ERROR" ID="0xdbc81082" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp]evt_prog_get_eeq_prog_cnt, eeq_allow_cnt=0 @evt_prog_ram.c(39),INFO" ID="0xdbcc0275" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp]evt_prog_get_eeq_prog_cnt, eeq_allow_cnt=0 @evt_prog_ram.c(40),INFO" ID="0xdbcc0285" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][ble_isr] isr(%d) not registered yet @ble_isr.c(86),INFO" ID="0xdbd00565" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[ERR_INT]ble_errorint_isr status=0x%x,clk=0x%x,fincnt=%d @ble_isr.c(100),ERROR" ID="0xdbd00642" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP]ble_errorint_isr rbuf_rls0(0x%x)bitmap_prt0(0x%x)rxpd_ctrl(0x%x)rxbuf_error_info(0x%x) @ble_isr.c(105),INFO" ID="0xdbd00695" />
@@ -2140,9 +2147,6 @@
 			<MSG STRUCTURE="diag_log_msg3" NAME="ble tx buf dat off:%d,ble tx buf dat cnt:%d,ble tx buf dat siz:%d @hw_em_main.c(97),INFO" ID="0xdbf80615" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="gle tx buf dat off:%d,gle tx buf dat cnt:%d,gle tx buf dat siz:%d @hw_em_main.c(99),INFO" ID="0xdbf80635" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="had buf off:%d @hw_em_main.c(100),INFO" ID="0xdbf80645" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="bt rf table start addr: 0x%x, used 0x%x @bt_rf_table.c(897),INFO" ID="0xdc003815" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[ERROR]bt_hal_get_full_addr: INVALID reg 0x%x @bt_hal_control.c(48),ERROR" ID="0xdc040302" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp]bt_write_rf_reg error address 0x%x, value 0x%x @bt_hal_control.c(90),INFO" ID="0xdc0405a5" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp]BTC Timer memory allocate fail. @btc_timer.c(149),ERROR" ID="0xdc0c0952" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="BTC Timer initialize fail. @btc_timer.c(277),ERROR" ID="0xdc0c1152" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[Timer] btc_timer_check_hw_timer_past current time 0x%X, hardware timer set to 0x%X at 0x%X @btc_timer.c(302),WARNING" ID="0xdc0c12e3" />
@@ -2164,12 +2168,9 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="dfx_bt_cmd_handler get unknown opcode @btdfx_fn.c(246),INFO" ID="0xdc180f65" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="lm_chnl_scan_add_map_assessment_module fsm_id(0x%x) @lm_chnl_scan.c(51),INFO" ID="0xdc200335" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="lm_chnl_scan_remove_map_assessment_module fsm_id(0x%x) fsm_num(%d) @lm_chnl_scan.c(78),INFO" ID="0xdc2004e5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[COEX]coex_if_btstate_set, type[%d]val[%d] @coex_if_ram.c(142),INFO" ID="0xdc2c08e5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[COEX]coex_if_init @coex_if_ram.c(246),INFO" ID="0xdc2c0f65" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[COEX]coex_if_deinit @coex_if_ram.c(256),INFO" ID="0xdc2c1005" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[COEX]coex_if_reset @coex_if_ram.c(264),INFO" ID="0xdc2c1085" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp] selected unsupported key derivation encryption algorithm! @encrypt.c(220),WARNING" ID="0xdc300dc3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp] selected unsupported key exchange encryption algorithm! @encrypt.c(232),WARNING" ID="0xdc300e83" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="[COEX]coex_if_btstate_set, type[%d]val[%d] @coex_if_ram.c(162),INFO" ID="0xdc2c0a25" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp] selected unsupported key derivation encryption algorithm! @encrypt.c(236),WARNING" ID="0xdc300ec3" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp] selected unsupported key exchange encryption algorithm! @encrypt.c(248),WARNING" ID="0xdc300f83" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp]hw_em_rx_desc_free idx(0x%x)current_idx(%d)rxdatabuf_header_idx(%d)BT_GET_LR(0x%x)) @hw_em_rx_desc.c(47),ERROR" ID="0xdc4402f2" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="[CALI] Calibration %d failed! Error code %d! @cali_entrance.c(37),ERROR" ID="0xdc480252" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[CALI] Cali flag = %x @cali_entrance.c(49),INFO" ID="0xdc480315" />
@@ -2200,29 +2201,6 @@
 			<MSG STRUCTURE="diag_log_msg2" NAME="cali_tx_iq_beta_calc numerator:[%d+j%d]\r\n @cali_tx.c(345),INFO" ID="0xdc541595" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="cali_tx_iq_beta_calc denominator:[%d+j%d]\r\n @cali_tx.c(346),INFO" ID="0xdc5415a5" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="[BT CALI][TX IQ] [e:%d p:%d] @cali_tx.c(539),INFO" ID="0xdc5421b5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[CALI][ERROR] NEED CALI! But Wlan is working @cali_list.c(77),WARNING" ID="0xdc5c04d3" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[INFO][CAL] need_cali=%d, down warning uc_cali_flag[0] = 0x%x, wlan_status 0x%x, @cali_list.c(81),INFO" ID="0xdc5c0515" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="rf_dc_reg_addr:0x%x, reg_val:0x%x\r\n @hal_bt_cali.c(112),INFO" ID="0xdc600705" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="avg_dc_i:%d, avg_dc_q:%d\r\n @hal_bt_cali.c(113),INFO" ID="0xdc600715" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="bt_productline_get_curve_params is NULL\r\n @hal_bt_cali.c(537),INFO" ID="0xdc602195" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="g_tx_power_cali_channel_list_default[%d]:%d invalid para @hal_bt_cali.c(720),WARNING" ID="0xdc602d03" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="g_tx_power_cali_channel_target_pwr_list[%d]:%d invalid para @hal_bt_cali.c(748),WARNING" ID="0xdc602ec3" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="g_tx_power_cali_channel_list_part[%d]:%d invalid para @hal_bt_cali.c(774),WARNING" ID="0xdc603063" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="srrc_cali_tx_power_process channel[%d],target_power:%d invalid para @hal_bt_cali.c(860),WARNING" ID="0xdc6035c3" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[TX PWR] Tx power gain index %d, channel %d, gain %d @hal_bt_cali.c(938),INFO" ID="0xdc603aa5" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="bt_set2comp::comp val = %d\r\n @rf_calibration_alg.c(298),WARNING" ID="0xdc6412a3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[ERROR]bt_interp: length = 0 @rf_calibration_alg.c(313),WARNING" ID="0xdc641393" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[ERROR]bt_interp: XARRAY not INC! xarray[%d]=%d, xarray[%d]=%d @rf_calibration_alg.c(337),WARNING" ID="0xdc641513" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[ERROR] bt_rf_interp: Run error! @rf_calibration_alg.c(360),WARNING" ID="0xdc641683" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[SQRT] Negative input @rf_calibration_alg.c(542),WARNING" ID="0xdc6421e3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="\tbt_cali_complex_div: l_power is zero!\n @rf_calibration_alg.c(785),INFO" ID="0xdc643115" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="\tbt_cali_complex_div: l_power is zero!\n @rf_calibration_alg.c(820),INFO" ID="0xdc643345" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="bt_cali_matrix_multiply_with_num overflow @rf_calibration_alg.c(899),WARNING" ID="0xdc643833" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="bt_cali_matrix_dot_product calcu result overflow @rf_calibration_alg.c(916),WARNING" ID="0xdc643943" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="bt_cali_matrix_sqrt overflow The number is less than 0 @rf_calibration_alg.c(941),WARNING" ID="0xdc643ad3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="bt_cali_matrix_plus_with_num overflow @rf_calibration_alg.c(970),WARNING" ID="0xdc643ca3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[CALI] Accumulation timeout! @rf_accumulation.c(133),WARNING" ID="0xdc680853" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[ACCUM]length(%d) exceeds buffer size! @rf_accumulation.c(188),WARNING" ID="0xdc680bc3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]lm_gle_scan_create_fsm, scan_desc is NULL! @lm_gle_scan_fsm.c(68),WARNING" ID="0xdc6c0443" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]lm_gle_scan_create_fsm, create fail, fsm_register fail! @lm_gle_scan_fsm.c(83),WARNING" ID="0xdc6c0533" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[gle][scan]lm_gle_scan_create_fsm, con_hdl=%d @lm_gle_scan_fsm.c(87),INFO" ID="0xdc6c0575" />
@@ -2238,8 +2216,8 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]evt_task_gle_scan_create_desc, fsm register fail! @evt_task_gle_scan.c(334),WARNING" ID="0xdc7414e3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]evt_task_gle_scan_fsm_start, evt task scan fsm switch to idle! @evt_task_gle_scan.c(398),INFO" ID="0xdc7418e5" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]evt_task_gle_scan_end_process! @evt_task_gle_scan.c(443),INFO" ID="0xdc741bb5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]evt_task_gle_scan_start, start fail, env_ptr is NULL! @evt_task_gle_scan_ram.c(85),WARNING" ID="0xdc780553" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]evt_task_gle_scan_start, evt task start fail! @evt_task_gle_scan_ram.c(136),WARNING" ID="0xdc780883" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]evt_task_gle_scan_start, start fail, env_ptr is NULL! @evt_task_gle_scan_ram.c(90),WARNING" ID="0xdc7805a3" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]evt_task_gle_scan_start, evt task start fail! @evt_task_gle_scan_ram.c(141),WARNING" ID="0xdc7808d3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]lm_gle_scan_evt_task_end, send MSG_TASK_END to evt task fsm! @lm_gle_scan.c(106),INFO" ID="0xdc7c06a5" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][initiate]lm_gle_initiate_create_fsm, initiate_desc is NULL! @lm_gle_initiate_fsm.c(74),WARNING" ID="0xdc8004a3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][initiate]lm_gle_initiate_create_fsm, create fail, fsm_register fail! @lm_gle_initiate_fsm.c(89),WARNING" ID="0xdc800593" />
@@ -2250,8 +2228,8 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][initiate]intv_offset_req offset fail! @evt_task_gle_initiate.c(420),INFO" ID="0xdc841a45" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][initiate]evt_task_gle_initiate_fsm_start, evt task initiate fsm switch to idle! @evt_task_gle_initiate.c(505),INFO" ID="0xdc841f95" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]evt_task_gle_initiate_end_process! @evt_task_gle_initiate.c(548),INFO" ID="0xdc842245" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][initiate]evt_task_gle_initiate_start, start fail, env_ptr is NULL! @evt_task_gle_initiate_ram.c(63),WARNING" ID="0xdc8803f3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][initiate]evt_task_gle_initiate_start, evt task start fail! @evt_task_gle_initiate_ram.c(114),WARNING" ID="0xdc880723" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][initiate]evt_task_gle_initiate_start, start fail, env_ptr is NULL! @evt_task_gle_initiate_ram.c(69),WARNING" ID="0xdc880453" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][initiate]evt_task_gle_initiate_start, evt task start fail! @evt_task_gle_initiate_ram.c(123),WARNING" ID="0xdc8807b3" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][initiate]lm_gle_initiate_evt_task_end, send MSG_TASK_END to evt task fsm! @lm_gle_initiate.c(105),INFO" ID="0xdc8c0695" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]set_task_params, gt_role_ind=%d, init_phys=%d, filter_policy=%d, peer_addr_type=%d @lm_gle_initiate_act.c(126),INFO" ID="0xdc9007e5" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][initiate]lm_gle_initiate_off_hci_create_con_act success, switch to INITIATING state @lm_gle_initiate_act.c(175),INFO" ID="0xdc900af5" />
@@ -2313,10 +2291,11 @@
 			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp][gleadv]evt_task_gle_adv_init_txnode:adv_mode(%d), prim_sed(%d), aux_sed(%d), rsp_sed(%d) @evt_task_gle_adv.c(950),INFO" ID="0xdcc03b65" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][gleadv]deinit gle adv_handle = %d @evt_task_gle_adv.c(1046),INFO" ID="0xdcc04165" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][adv]evt_task_gle_adv_pack_con_ind, clkn=0x%x, con_intv=%d, delay=%d, offset=%d @evt_task_gle_adv.c(1088),INFO" ID="0xdcc04405" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][gleadv]evt_task_gle_adv_start @evt_task_gle_adv_ram.c(67),INFO" ID="0xdcc40435" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][gleadv]evt_task_gle_adv_sched_rsp adv_info-&gt;adv_end_reason= %d @evt_task_gle_adv_ram.c(125),INFO" ID="0xdcc407d5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp][gleadv]evt_task_gle_adv_create_task:sed_id(%d),task_type(%d) @evt_task_gle_adv_ram.c(177),INFO" ID="0xdcc40b15" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][gleadv]evt_task_gle_adv_init_txnode get free txnode failed @evt_task_gle_adv_ram.c(227),INFO" ID="0xdcc40e35" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][gleadv]evt_task_gle_adv_start @evt_task_gle_adv_ram.c(68),INFO" ID="0xdcc40445" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][gleadv]evt_task_gle_adv_sched_rsp adv_info-&gt;adv_end_reason= %d @evt_task_gle_adv_ram.c(126),INFO" ID="0xdcc407e5" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp][gleadv]evt_task_gle_adv_create_task:sed_id(%d),task_type(%d) @evt_task_gle_adv_ram.c(178),INFO" ID="0xdcc40b25" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][gleadv]evt_task_gle_adv_init_txnode get free txnode failed @evt_task_gle_adv_ram.c(228),INFO" ID="0xdcc40e45" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="gle reset stop adv complete.(adv_handle=0x%x) @evt_task_gle_adv_ram.c(266),INFO" ID="0xdcc410a5" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[error] ECC memmove error 0x%X, ecc result might be wrong @ecc_p256.c(481),ERROR" ID="0xdcc81e12" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[error] ECC memmove error 0x%X, ecc result might be wrong @ecc_p256.c(518),ERROR" ID="0xdcc82062" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[error] ECC memmove error 0x%X, ecc result might be wrong @ecc_p256.c(529),ERROR" ID="0xdcc82112" />
@@ -2335,10 +2314,6 @@
 			<MSG STRUCTURE="diag_log_msg0" NAME="rx end, prog_num == 0 @evt_task_gle_test_mode.c(871),INFO" ID="0xdccc3675" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="tx end. prog_num == 0 @evt_task_gle_test_mode.c(886),INFO" ID="0xdccc3765" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="rx end prog_num != 0, mac_gle_udc_ctl_gle_udcmas_abort_setf @evt_task_gle_test_mode.c(916),INFO" ID="0xdccc3945" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="test_data_len:%d err @evt_task_gle_test_mode_ram.c(76),WARNING" ID="0xdcd004c3" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="evt_task_gle_test_mode_tx_start @evt_task_gle_test_mode_ram.c(105),INFO" ID="0xdcd00695" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP]gle test mode rx restart fail @evt_task_gle_test_mode_ram.c(166),WARNING" ID="0xdcd00a63" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP]rx recv no ok, restart and open big window! @evt_task_gle_test_mode_ram.c(170),INFO" ID="0xdcd00aa5" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="gle_test_mode rssi_avg=%d, cnt = %d @evt_task_gle_test_mode_isr.c(39),INFO" ID="0xdcd40275" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="evt_task_gle_test_mode_rx_recv_data, status=0x%x, ble_gle_rxlen=%d&#65292; rxpd_index=%d @evt_task_gle_test_mode_isr.c(62),INFO" ID="0xdcd403e5" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP]evt_task_gle_test_mode_rx_recv_data, recv no ok, restart and open big window! @evt_task_gle_test_mode_isr.c(96),INFO" ID="0xdcd40605" />
@@ -2395,100 +2370,90 @@
 			<MSG STRUCTURE="diag_log_msg2" NAME="[BGTP]lm_gle_acb_srv_host_suggest_data_length tx_octets(%d), local_max_tx_octets(%d) @lm_gle_acb_srv_data_length.c(102),INFO" ID="0xdd200665" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP]lm_gle_data_length_update_effective_value remote rx_octets(%d)rx_time(%d)tx_octets(%d)tx_time(%d) @lm_gle_acb_srv_data_length.c(169),INFO" ID="0xdd200a95" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP]lm_gle_data_length_update_effective_value local rx_octets(%d)rx_time(%d)tx_octets(%d)tx_time(%d) @lm_gle_acb_srv_data_length.c(173),INFO" ID="0xdd200ad5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="bt_status_send_to_host:ble status:%d sle_status status:%d @bt_main_ram.c(139),INFO" ID="0xdd2c08b5" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="bt_status_send_to_host:msg_type:%d status:%d ret:0x%x @bt_main_ram.c(140),INFO" ID="0xdd2c08c5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp]bt_init reset only. @bt_main_ram.c(334),INFO" ID="0xdd2c14e5" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp]bt_init em_end(0x%x) @bt_main_ram.c(346),INFO" ID="0xdd2c15a5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp]bt_terminate reset only. @bt_main_ram.c(422),INFO" ID="0xdd2c1a65" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="bt_customize_data_get: cust size = %d, get size = %d, cali_data_ptr = 0x%x @bt_customize.c(53),WARNING" ID="0xdd380353" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[gle][initiate]single_task_start, unexpected task_type: %d @evt_task_gle_initiate_isr_ram.c(49),WARNING" ID="0xdd3c0313" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]start_aux_rx, rx_winsz_us=%d, phy=%d, frame_format=%d, ch_idx=%d @evt_task_gle_initiate_isr_ram.c(92),INFO" ID="0xdd3c05c5" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]parse_rr_ptr fail, req_offset=%d, req_max_len=%d, rsp_offset=%d, req_num=%d @evt_task_gle_initiate_isr_ram.c(123),WARNING" ID="0xdd3c07b3" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[gle][initiate]Init gt_role_ind=%d, adv gt_role_ind=%d @evt_task_gle_initiate_isr_ram.c(131),WARNING" ID="0xdd3c0833" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]start_tx, clock=0x%x, us_offset=%d, anchor_point=0x%x, tx_offset=%d @evt_task_gle_initiate_isr_ram.c(161),INFO" ID="0xdd3c0a15" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]rsp_rx, clock=0x%x, anchor_point=0x%x, us_offset=%d, aux_offset=%d @evt_task_gle_initiate_isr_ram.c(200),INFO" ID="0xdd3c0c85" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]check_adva, local_addr=%d, rxadd=%d, own_addr_type=%d, init_filter_policy=%d @evt_task_gle_initiate_isr_ram.c(261),WARNING" ID="0xdd3c1053" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp]evt_task_gle_initiate_rx_check, whitelist connect!, peer_addr_type=%d @evt_task_gle_initiate_isr_ram.c(271),INFO" ID="0xdd3c10f5" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle]evt_task_gle_initiate_cancel_cbk timestamp=0x%x, current time=0x%x, state=%d, task_id=0x%x @evt_task_gle_initiate_isr_ram.c(302),INFO" ID="0xdd3c12e5" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[gle][initiate]evt_task_gle_initiate_start_cbk, prog_num=%d @evt_task_gle_initiate_isr_ram.c(327),WARNING" ID="0xdd3c1473" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[gle][scan]single_task_start, unexpected task_type: %d @evt_task_gle_scan_isr_ram.c(49),WARNING" ID="0xdd400313" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]start_aux_rx, ble_ch_idx=%d, phy=%d, maxevtime=%d, frame_format=%d @evt_task_gle_scan_isr_ram.c(98),INFO" ID="0xdd400625" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]parse_rr_ptr fail, req_offset=%d, req_max_len=%d, rsp_offset=%d, req_num=%d @evt_task_gle_scan_isr_ram.c(149),WARNING" ID="0xdd400953" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]start_tx, clock=0x%x, anchor_point=0x%x, us_offset=%d, tx_offset=%d @evt_task_gle_scan_isr_ram.c(173),INFO" ID="0xdd400ad5" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]start_rsp_rx, clock=0x%x, anchor_point=0x%x, us_offset=%d, aux_offset=%d @evt_task_gle_scan_isr_ram.c(204),INFO" ID="0xdd400cc5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[gle][scan] task_type: %d unexpected state: %d @evt_task_gle_scan_isr_ram.c(231),WARNING" ID="0xdd400e73" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]cancel_cbk, timestamp=0x%x, current time=0x%x, state=%d, task_id=0x%x @evt_task_gle_scan_isr_ram.c(289),INFO" ID="0xdd401215" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[gle][scan]evt_task_gle_scan_start_cbk, prog_num=%d @evt_task_gle_scan_isr_ram.c(314),WARNING" ID="0xdd4013a3" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="bt_status_send_to_host:msg_type:%d status:%d ble status:%d sle_status status:%d @bt_main_ram.c(145),INFO" ID="0xdd2c0915" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp]bt_init reset only. @bt_main_ram.c(348),INFO" ID="0xdd2c15c5" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp]bt_terminate reset only. @bt_main_ram.c(433),INFO" ID="0xdd2c1b15" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[gle][initiate]single_task_start, unexpected task_type: %d @evt_task_gle_initiate_isr_ram.c(51),WARNING" ID="0xdd3c0333" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]start_aux_rx, rx_winsz_us=%d, phy=%d, frame_format=%d, ch_idx=%d @evt_task_gle_initiate_isr_ram.c(94),INFO" ID="0xdd3c05e5" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]parse_rr_ptr fail, req_offset=%d, req_max_len=%d, rsp_offset=%d, req_num=%d @evt_task_gle_initiate_isr_ram.c(125),WARNING" ID="0xdd3c07d3" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="[gle][initiate]Init gt_role_ind=%d, adv gt_role_ind=%d @evt_task_gle_initiate_isr_ram.c(133),WARNING" ID="0xdd3c0853" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]start_tx, clock=0x%x, us_offset=%d, anchor_point=0x%x, tx_offset=%d @evt_task_gle_initiate_isr_ram.c(163),INFO" ID="0xdd3c0a35" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]rsp_rx, clock=0x%x, anchor_point=0x%x, us_offset=%d, aux_offset=%d @evt_task_gle_initiate_isr_ram.c(202),INFO" ID="0xdd3c0ca5" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]received address %02x:%02x:xx:xx:xx:%02x addr_type(%d) @evt_task_gle_initiate_isr_ram.c(261),INFO" ID="0xdd3c1055" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]check_adva, local_addr=%d, rxadd=%d, own_addr_type=%d, init_filter_policy=%d @evt_task_gle_initiate_isr_ram.c(270),WARNING" ID="0xdd3c10e3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp]evt_task_gle_initiate_rx_check, whitelist connect!, peer_addr_type=%d @evt_task_gle_initiate_isr_ram.c(280),INFO" ID="0xdd3c1185" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle]evt_task_gle_initiate_cancel_cbk timestamp=0x%x, current time=0x%x, state=%d, task_id=0x%x @evt_task_gle_initiate_isr_ram.c(311),INFO" ID="0xdd3c1375" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[gle][initiate]evt_task_gle_initiate_start_cbk, prog_num=%d @evt_task_gle_initiate_isr_ram.c(336),WARNING" ID="0xdd3c1503" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[gle][scan]single_task_start, unexpected task_type: %d @evt_task_gle_scan_isr_ram.c(51),WARNING" ID="0xdd400333" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]start_aux_rx, ble_ch_idx=%d, phy=%d, maxevtime=%d, frame_format=%d @evt_task_gle_scan_isr_ram.c(100),INFO" ID="0xdd400645" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]parse_rr_ptr fail, req_offset=%d, req_max_len=%d, rsp_offset=%d, req_num=%d @evt_task_gle_scan_isr_ram.c(151),WARNING" ID="0xdd400973" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]start_tx, clock=0x%x, anchor_point=0x%x, us_offset=%d, tx_offset=%d @evt_task_gle_scan_isr_ram.c(175),INFO" ID="0xdd400af5" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]start_rsp_rx, clock=0x%x, anchor_point=0x%x, us_offset=%d, aux_offset=%d @evt_task_gle_scan_isr_ram.c(206),INFO" ID="0xdd400ce5" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="[gle][scan] task_type: %d unexpected state: %d @evt_task_gle_scan_isr_ram.c(233),WARNING" ID="0xdd400e93" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]cancel_cbk, timestamp=0x%x, current time=0x%x, state=%d, task_id=0x%x @evt_task_gle_scan_isr_ram.c(291),INFO" ID="0xdd401235" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[gle][scan]evt_task_gle_scan_start_cbk, prog_num=%d @evt_task_gle_scan_isr_ram.c(316),WARNING" ID="0xdd4013c3" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[BGTP]lm_gle_acb_start fsm create failed, error %d @lm_gle_acb_ram.c(88),ERROR" ID="0xdd440582" />
 			<MSG STRUCTURE="diag_log_msg2" NAME="[BGTP]lm_gle_acb_start con_hdl 0x%x, role %d @lm_gle_acb_ram.c(124),INFO" ID="0xdd4407c5" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[BGTP] lm_gle_acb_pwr_ctrl_ind_act, delta=%d, rssi_avg_rssi=%d, local txpower=%d @lm_gle_acb_srv_pwr_ctrl.c(162),INFO" ID="0xdd480a25" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp]EM BUFFER OVERFLOW!em_end %d, em_rf_used_size %d, em_size %d @hw_em_main_ram.c(96),ERROR" ID="0xdd500602" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp]CBB init em timeout! @hw_em_main_ram.c(109),INFO" ID="0xdd5006d5" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gleadv]evt_task_gle_adv_rx_handle:receive an unexcepted req @evt_task_gle_adv_isr_ram.c(39),WARNING" ID="0xdd540273" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[gle][adv]evt_task_gle_adv_rx_handle, invalid pdu_type:%d @evt_task_gle_adv_isr_ram.c(52),WARNING" ID="0xdd540343" />
 			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][adv]rsp_tx_abnormal_cbk, timestamp=0x%x, current time=0x%x, task_id=0x%x, adv_end_reason=%d @evt_task_gle_adv_isr_ram.c(103),INFO" ID="0xdd540675" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[ADV]prog_num is 0 @evt_task_gle_adv_isr_ram.c(142),ERROR" ID="0xdd5408e2" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][adv]rsp_tx_sket_cbk, timestamp=0x%x, current time=0x%x, task_id=0x%x, adv_end_reason=%d @evt_task_gle_adv_isr_ram.c(171),INFO" ID="0xdd540ab5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[ADV]prog_num is 0 @evt_task_gle_adv_isr_ram.c(173),ERROR" ID="0xdd540ad2" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="get rx isr in adv rsp @evt_task_gle_adv_isr_ram.c(209),ERROR" ID="0xdd540d12" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][gleadv]req rx status err, status=0x%x @evt_task_gle_adv_isr_ram.c(220),INFO" ID="0xdd540dc5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[BGTP]lm_gle_adv_connect_req_received time, clkn=0x%x, interval=%d @lm_gle_adv_act_ram.c(89),INFO" ID="0xdd600595" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[BGTP] lm_gle_adv_connect_req_received clock 0x%x, us_offset %d @lm_gle_adv_act_ram.c(91),INFO" ID="0xdd6005b5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[BGTP] lm_gle_adv_advertising_hci_enable_act adv_handle 0x%x, enable %d @lm_gle_adv_act_ram.c(113),INFO" ID="0xdd600715" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="evt_task_gle_test_mode_rx_recv_data, status=0x%x, ble_gle_rxlen=%d, rxpd_index=%d @patch_evt_task_gle_test_mode_isr.c(34),INFO" ID="0xdd6c0225" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="ble reset acl disconnect start.(conhdl=%d) @dm_co_ram.c(119),INFO" ID="0xdd700775" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="ble reset stop scan start. @dm_co_ram.c(128),INFO" ID="0xdd700805" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="ble reset stop initiate start. @dm_co_ram.c(142),INFO" ID="0xdd7008e5" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]lm_gle_initiate_start_acl_fsm, con_role=%d, clock=0x%x, us_offset=0x%x, clkn=0x%x @lm_gle_initiate_fsm_ram.c(96),INFO" ID="0xdd780605" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[BGTP]evt_task_gle_set_syncword, invalid frame_format:%d @evt_task_gle_comm_ram.c(44),WARNING" ID="0xdd7c02c3" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="evt_prog_pop_elt_match_isr_patch ee_gclkn(0x%x)link_label(%d) not found in (%d) isr @patch_evt_prog.c(77),ERROR" ID="0xdd8004d2" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp]lm_gle_llcp_chnl_map_ind_act pre_instant_clk(%d)instant(%d)curtime(%d) @lm_gle_acb_srv_map_ram.c(98),INFO" ID="0xdd840625" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="The 24 MHz crystal oscillator is used\r\n @bt_rf_config.c(822),INFO" ID="0xdd883365" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="The 40 MHz crystal oscillator is used\r\n @bt_rf_config.c(825),INFO" ID="0xdd883395" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[RF] bank_sel:%d, temp_code_idx:%d\r\n @bt_rf_config.c(927),WARNING" ID="0xdd8839f3" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[ERROR][bt_adpll_start_tx]freq=%d mode=%d @bt_pll.c(71),ERROR" ID="0xdd8c0472" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="freq_khz error:%d\r\n @bt_pll.c(177),WARNING" ID="0xdd8c0b13" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="gain_scale2 error:%d\r\n @bt_pll.c(181),WARNING" ID="0xdd8c0b53" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="bt_adpll_stop_tx_if end\r\n @bt_pll.c(217),INFO" ID="0xdd8c0d95" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[ERROR][bt_adpll_start_tx_if]freq_rf=%d freq_dbb=%d mode=%d @bt_pll.c(224),ERROR" ID="0xdd8c0e02" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="bt_adpll_start_tx_if param-&gt;freq_rf=%d,param-&gt;mode=%d,param-&gt;freq_dbb=%d,param-&gt;gain=%d\r\n @bt_pll.c(229),INFO" ID="0xdd8c0e55" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="bt_adpll_start_tx_if end\r\n @bt_pll.c(232),INFO" ID="0xdd8c0e85" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="[ERROR][bt_rf_start_rx_if]freq_rf=%d @bt_pll.c(242),ERROR" ID="0xdd8c0f22" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="bt_rf_start_rx_if param-&gt;freq_rf=%d\r\n @bt_pll.c(245),INFO" ID="0xdd8c0f55" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="bt_rf_start_rx_if end\r\n @bt_pll.c(248),INFO" ID="0xdd8c0f85" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="bgle_cali_bin_init_bss. start: 0x%x, end: 0x%x, size: 0x%x.\n @cali_bt_data.c(31),INFO" ID="0xdd9001f5" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="gle_msg_gle_test_mode_stopping_act num packets = %d @lm_gle_test_mode_act_ram.c(92),INFO" ID="0xdd9405c5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="gle_hci_gle_test_end_act @lm_gle_test_mode_act_ram.c(114),INFO" ID="0xdd940725" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp]ACB RX DATA MIC ERROR rxccmpktcnt=0x%x, new ble_rxccmpktcnt0=0x%x! @evt_task_gle_acb_ram.c(364),WARNING" ID="0xdda016c3" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP]lm_ble_initiate_off_hci_create_con_act, address 0x%x:0x%x:0x%x:0x%x:xx:xx @lm_ble_initiate_act_ram.c(70),INFO" ID="0xddb00465" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP][initiate]lm_ble_initiate_off_hci_create_con_act, connect exists! @lm_ble_initiate_act_ram.c(72),WARNING" ID="0xddb00483" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][initiate]lm_ble_initiate_off_hci_create_con_act success, switch to INITIATING state @lm_ble_initiate_act_ram.c(103),INFO" ID="0xddb00675" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="ble reset stop initiate complete. @lm_ble_initiate_act_ram.c(113),INFO" ID="0xddb00715" />
-			<MSG STRUCTURE="diag_log_msg3" NAME="[BGTP][SLEEP] bt_ls_count:%d, bt_ds_count:%d, bt_wakeup_delay_count:%d @bgtp_sleep_sw_ram.c(133),INFO" ID="0xddb40855" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP][SLEEP]bgtp_bsub_wakeup_irq_handler timeout BG_DEEP_SLEEP @bgtp_sleep_sw_ram.c(160),WARNING" ID="0xddb40a03" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP][SLEEP]bgtp_bsub_wakeup_irq_handler curclk:0x%x, slpus:%d, btpwron:%d, dtime:%d @bgtp_sleep_sw_ram.c(204),INFO" ID="0xddb40cc5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="[BGTP][SLEEP]bgtp_bsub_wakeup_irq_handler slpclk:0x%x, bsub_wakeup_cost:%d @bgtp_sleep_sw_ram.c(206),INFO" ID="0xddb40ce5" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP][SLEEP]bgtp_bsub_wakeup_irq_handler sleep_time:0x%x, duration:%d, finecnt:%d, btpwron:%d @bgtp_sleep_sw_ram.c(213),INFO" ID="0xddb40d55" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP][SLEEP]bgtp_bsub_wakeup_irq_handler timeout, curclk:0x%x, slpus:%d, uscnt:%d, dtime:%d @bgtp_sleep_sw_ram.c(215),WARNING" ID="0xddb40d73" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp]lm_ble_adv_hci_set_ext_param_act properties(0x%x)ch_map(0x%x)own_type(0x%x)peer_type(0x%x) @lm_ble_adv_ext_act_ram.c(61),INFO" ID="0xddbc03d5" />
-			<MSG STRUCTURE="diag_log_msg4" NAME="[bgtp] policy(0x%x)power(%d)prim_phy(%d)notif(%d) @lm_ble_adv_ext_act_ram.c(63),INFO" ID="0xddbc03f5" />
-			<MSG STRUCTURE="diag_log_msg2" NAME="dts_malloc size(0x%x)LR(0x%x) @patch_dts_mem.c(28),WARNING" ID="0xddc001c3" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="hcc malloc fail size=%d @patch_dts_hci.c(48),WARNING" ID="0xddc40303" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="ble reset stop acl complete.(conhdl=0x%x) @patch_lm_ble_acl_disc.c(22),INFO" ID="0xddc80165" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="ble reset stop scan complete. @patch_lm_ble_scan.c(21),INFO" ID="0xddcc0155" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="coex_gle_acb_sched_del_ba_process del ba level:%d @coex_gle_acb_process.c(191),INFO" ID="0xddd00bf5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP][DM]dm_gle_get_mac_addr_from_efuse fail, mac addr is null or read mac efuse fail! @dm_gle_ram.c(151),WARNING" ID="0xddd40973" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="gle reset acb disconnect.(conhdl=%d) @dm_gle_ram.c(212),INFO" ID="0xddd40d45" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="gle reset stop scan @dm_gle_ram.c(221),INFO" ID="0xddd40dd5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="gle reset stop initiate start. @dm_gle_ram.c(227),INFO" ID="0xddd40e35" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][adv]rsp_tx_sket_cbk, timestamp=0x%x, current time=0x%x, task_id=0x%x, adv_end_reason=%d @evt_task_gle_adv_isr_ram.c(173),INFO" ID="0xdd540ad5" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][gleadv]req rx status err, status=0x%x @evt_task_gle_adv_isr_ram.c(232),INFO" ID="0xdd540e85" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="evt_task_ble_acl_check_time_out last_sync_timestamp &gt; next_time_stamp! @patch_evt_task_ble_acl.c(154),WARNING" ID="0xdd5809a3" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="[BGTP] evt_task_ble_acl_cancel_cbk con_hdl 0x%x, ts 0x%x, es_sn %d @patch_evt_task_ble_acl.c(217),INFO" ID="0xdd580d95" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP]lm_gle_adv_connect_req_received time, clkn=0x%x, interval=%d clock 0x%x, us_offset %d @lm_gle_adv_act_ram.c(91),INFO" ID="0xdd6005b5" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="evt_task_gle_test_mode_rx_recv_data, status=0x%x, ble_gle_rxlen=%d, rxpd_index=%d @patch_evt_task_gle_test_mode_isr.c(39),INFO" ID="0xdd6c0275" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="ble reset acl disconnect start.(conhdl=%d) @dm_co_ram.c(174),INFO" ID="0xdd700ae5" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="ble reset adv.(adv_handle=0x%x,is_legacy=%d) @dm_co_ram.c(193),INFO" ID="0xdd700c15" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="ble reset stop scan start. @dm_co_ram.c(199),INFO" ID="0xdd700c75" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="ble reset stop initiate start. @dm_co_ram.c(213),INFO" ID="0xdd700d55" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[BGTP]evt_task_gle_set_syncword, invalid frame_format:%d @evt_task_gle_comm_ram.c(47),WARNING" ID="0xdd7c02f3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[early version] evt_task_gle_read_auxptr initiate with early version %d remote. @evt_task_gle_comm_ram.c(79),INFO" ID="0xdd7c04f5" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="evt_prog_pop_elt_match_isr_patch ee_gclkn(0x%x)link_label(%d) not found in (%d) isr @patch_evt_prog.c(80),ERROR" ID="0xdd800502" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="[bgtp]ACB RX DATA MIC ERROR rxccmpktcnt=0x%x, new ble_rxccmpktcnt0=0x%x! @evt_task_gle_acb_ram.c(380),WARNING" ID="0xdda017c3" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="lm_gle_acb_retrieve_sk early_version %d for HA%d @lm_gle_acb_srv_enc_ram.c(217),INFO" ID="0xdda40d95" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP]evt_task_gle_acb_set_latency_patch:instant refresh sup_TO,&quot; &quot; con_hdl=0x%x to=%d last_sync_ts=0x%x cur_clk=0x%x @patch_evt_task_gle_acb.c(306),INFO" ID="0xddac1325" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="ble reset stop initiate complete. @lm_ble_initiate_act_ram.c(110),INFO" ID="0xddb006e5" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP][PMU]bgtp_sleep_wait_to_idle extern wakeup timeout @bgtp_sleep_sw_ram.c(89),ERROR" ID="0xddb40592" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="dts_malloc size(0x%x)LR(0x%x) @patch_dts_mem.c(33),WARNING" ID="0xddc00213" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="hcc_bt_tx_datac fail size=%d @patch_dts_hci.c(68),WARNING" ID="0xddc40443" />
+			<MSG STRUCTURE="diag_log_msg3" NAME="hci_if_tx_start_retry if_id[%d] tx_state[%d] buffer[0x%x] check failed @patch_dts_hci.c(97),WARNING" ID="0xddc40613" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp]hci_if_tx_start, tx_func_fail, data_len=0x%x @patch_dts_hci.c(111),WARNING" ID="0xddc406f3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="ble reset stop acl complete.(conhdl=0x%x) @patch_lm_ble_acl_disc.c(24),INFO" ID="0xddc80185" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="ble reset stop scan complete. @patch_lm_ble_scan.c(23),INFO" ID="0xddcc0175" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP][DM]dm_gle_get_mac_addr_from_efuse fail, mac addr is null or read mac efuse fail! @dm_gle_ram.c(167),WARNING" ID="0xddd40a73" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="gle reset acb disconnect.(conhdl=%d) @dm_gle_ram.c(263),INFO" ID="0xddd41075" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="gle reset adv.(adv_handle=0x%x) @dm_gle_ram.c(274),INFO" ID="0xddd41125" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="ble reset stop adv complete.(adv_handle=0x%x) @lm_ble_adv_legacy_act_ram.c(47),INFO" ID="0xddd802f5" />
 			<MSG STRUCTURE="diag_log_msg3" NAME="[bgtp]hci_gle_acb_received: buff_free_list available = %d g_gle_acb_received=%d len=%d @hci_gle_ram.c(183),WARNING" ID="0xdddc0b73" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP][DM]dm_ble_get_mac_addr_from_efuse fail! @dm_ble_ram.c(146),WARNING" ID="0xdde00923" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[BGTP][DM]dm_ble_get_mac_addr_from_efuse fail! @dm_ble_ram.c(158),WARNING" ID="0xdde009e3" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][ble_isr] isr(%d) not registered yet @ble_isr_ram.c(79),INFO" ID="0xdde404f5" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][gle_isr] isr(%d) not registered yet @gle_isr_ram.c(78),INFO" ID="0xdde804e5" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="gle reset stop scan complete @lm_gle_scan_act_ram.c(52),INFO" ID="0xddec0345" />
 			<MSG STRUCTURE="diag_log_msg0" NAME="[gle][scan]lm_gle_scan_event_sched_stop_act, switch to LM_GLE_STATE_SCAN_OFF @lm_gle_scan_act_ram.c(57),INFO" ID="0xddec0395" />
-			<MSG STRUCTURE="diag_log_msg1" NAME="gle reset stop acb complete.(conhdl=0x%x) @patch_lm_gle_acb_disc.c(28),INFO" ID="0xddf001c5" />
-			<MSG STRUCTURE="diag_log_msg0" NAME="gle reset stop initiate complete. @lm_gle_initiate_act_ram.c(44),INFO" ID="0xddf402c5" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="gle reset stop acb complete.(conhdl=0x%x) @patch_lm_gle_acb_disc.c(30),INFO" ID="0xddf001e5" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]lm_gle_initiate_off_hci_create_con_act, address %02x:%02x:xx:xx:xx:%02x addr_type(%d) @lm_gle_initiate_act_ram.c(39),INFO" ID="0xddf40275" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="gle reset stop initiate complete. @lm_gle_initiate_act_ram.c(48),INFO" ID="0xddf40305" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][initiate]lm_gle_initiate_start_acl_fsm, con_role=%d, clock=0x%x, us_offset=0x%x, clkn=0x%x @patch_lm_gle_initiate_act.c(53),INFO" ID="0xddf80355" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="ble reset stop adv complete.(adv_handle=0x%x) @lm_ble_adv_act_ram.c(59),INFO" ID="0xddfc03b5" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][scan]lm_ble_scan_off_check_ext_scan_en_param, disable scan in scan off state! @patch_lm_ble_ext_scan_act.c(284),WARNING" ID="0xde0011c3" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][scan]Address type is static private but no static private address is available! @patch_lm_ble_ext_scan_act.c(303),WARNING" ID="0xde0012f3" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="\tbt_cali_complex_div: l_power is zero!\n @rf_calibration_alg_boot.c(216),INFO" ID="0xde080d85" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="\tbt_cali_complex_div: l_power is zero!\n @rf_calibration_alg_boot.c(251),INFO" ID="0xde080fb5" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="bt_cali_matrix_multiply_with_num overflow @rf_calibration_alg_boot.c(320),WARNING" ID="0xde081403" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="bt_cali_matrix_dot_product calcu result overflow @rf_calibration_alg_boot.c(337),WARNING" ID="0xde081513" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="bt_cali_matrix_sqrt overflow The number is less than 0 @rf_calibration_alg_boot.c(362),WARNING" ID="0xde0816a3" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="bt_cali_matrix_plus_with_num overflow @rf_calibration_alg_boot.c(391),WARNING" ID="0xde081873" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[BGTP]Ext Initiate params, filter_policy=%d, peer_addr_type=%d, own_addr_type=%d, initiate_phys=%d @patch_lm_ble_ext_initiate_act.c(34),INFO" ID="0xde100225" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][initiate]Address type is static private but no static private address is available! @patch_lm_ble_ext_initiate_act.c(39),WARNING" ID="0xde100273" />
+			<MSG STRUCTURE="diag_log_msg0" NAME="[bgtp][initiate]lm_ble_initiate_off_check_ext_params, address params invalid! @patch_lm_ble_ext_initiate_act.c(44),WARNING" ID="0xde1002c3" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="[bgtp][initiate]lm_ble_initiate_off_check_ext_params, invalid phy params, initiate_phys=%d @patch_lm_ble_ext_initiate_act.c(51),WARNING" ID="0xde100333" />
+			<MSG STRUCTURE="diag_log_msg1" NAME="evt_task_chnl_scan_evt_cbk isr_pos(0x%x) @patch_evt_task_chnl_scan.c(22),ERROR" ID="0xde180162" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="rf_dc_reg_addr:0x%x, reg_val:0x%x\r\n @hal_bt_cali_boot.c(37),INFO" ID="0xde1c0255" />
+			<MSG STRUCTURE="diag_log_msg2" NAME="avg_dc_i:%d, avg_dc_q:%d\r\n @hal_bt_cali_boot.c(38),INFO" ID="0xde1c0265" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[ble][scan]received address %02x:%02x:xx:xx:xx:%02x addr_type(%d) @lm_ble_suspend_scan.c(195),INFO" ID="0xde200c35" />
+			<MSG STRUCTURE="diag_log_msg4" NAME="[gle][scan]received address %02x:%02x:xx:xx:xx:%02x addr_type(%d) @lm_gle_suspend_scan.c(151),INFO" ID="0xde240975" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="test_1_log1 @zdiag_dfx.c(46),INFO" ID="0xfeb40645" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="test_1_warning1 @zdiag_dfx.c(47),WARNING" ID="0xfeb40653" />
 			<MSG STRUCTURE="diag_log_msg1" NAME="test_1_error1 @zdiag_dfx.c(48),ERROR" ID="0xfeb40662" />

@@ -285,7 +285,12 @@ typedef osal_u32 (*p_alg_intf_det_cca_notify_func)(hal_to_dmac_device_stru *hal_
 typedef osal_void (*p_alg_intf_det_cca_chk_noise_notify_func)(osal_s8 avg_rssi_20,
     oal_bool_enum_uint8 coch_intf_state_sta, osal_u8 cur_intf);
 typedef osal_u32 (*p_alg_scan_param_func)(const mac_scan_req_stru *scan_req_params);
+#ifdef _PRE_WLAN_INFO_REPORT
+typedef osal_void (*p_alg_get_intf_info_func)(hal_alg_intf_det_mode_enum_uint8 *adjch_intf_type,
+    oal_bool_enum_uint8 *coch_intf_type, osal_s8 *intf_det_avg_rssi_20);
+#endif
 typedef osal_void (*p_alg_intf_det_scan_chn_cb_func)(const osal_void *param);
+typedef osal_void (*p_alg_temp_protect_notify_func)(osal_s16 ave_temp, osal_u8 state);
 /*****************************************************************************
   7 STRUCT定义
 *****************************************************************************/
@@ -331,6 +336,9 @@ typedef struct {
     p_alg_vap_down_notify_func pa_alg_vap_down_notify_func[HMAC_ALG_VAP_DOWN_BUTT];
     p_alg_anti_intf_tbtt_notify_func anti_intf_tbtt_func;
 
+#ifdef _PRE_WLAN_INFO_REPORT
+    p_alg_get_intf_info_func get_intf_info_func;
+#endif
     p_alg_scan_param_func scan_param_func;
     p_alg_intf_det_scan_chn_cb_func scan_comp_cb_func;
     p_alg_bfee_report_pow_adjust_notify bfee_report_pow_adjust_notify;
@@ -343,6 +351,9 @@ typedef struct {
 #endif
     p_alg_para_sync_notify_func alg_para_sync_notify_func[ALG_PARAM_SYNC_NOTIFY_BUTT];
     p_alg_para_cfg_notify_func alg_para_cfg_notify_func[ALG_PARAM_CFG_NOTIFY_BUTT];
+#ifdef _PRE_WLAN_FEATURE_TEMP_PROTECT_ACTION
+    p_alg_temp_protect_notify_func alg_temp_protect_notify_func;
+#endif
 } hmac_alg_stru;
 
 #ifdef __cplusplus

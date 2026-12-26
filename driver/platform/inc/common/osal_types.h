@@ -83,25 +83,14 @@ typedef unsigned long long      uint64_t;
 
 #define hi_tolower(x)          ((x) | 0x20)  /* Works only for digits and letters, but small and fast */
 
-#define hi_makeu16(a, b)       ((osal_u16)(((osal_u8)(a)) | ((osal_u16)((osal_u8)(b))) << 8))
 #define osal_makeu32(a, b)       ((osal_u32)(((osal_u16)(a)) | ((osal_u32)((osal_u16)(b))) << 16))
-#define hi_makeu64(a, b)       ((osal_u64)(((osal_u32)(a)) | ((osal_u64)((osal_u32)(b))) <<32))
-#define hi_joinu32(a, b, c, d) ((a) | ((osal_u32)(b) << 8) | ((osal_u32)(c) << 16) | ((osal_u32)(d) << 24))
-
-#define hi_hiu32(l)            ((osal_u32)(((osal_u64)(l) >> 32) & 0xFFFFFFFF))
-#define hi_lou32(l)            ((osal_u32)(l))
 
 #define osal_hiu16(l)            ((osal_u16)(((osal_u32)(l) >> 16) & 0xFFFF))
 #define osal_lou16(l)            ((osal_u16)(l))
-#define hi_hiu8(l)             ((osal_u8)(((osal_u16)(l) >> 8) & 0xFF))
-#define hi_lou8(l)             ((osal_u8)(l))
 
 #define osal_max(a, b)           (((a) > (b)) ? (a) : (b))
 #define osal_min(a, b)           (((a) < (b)) ? (a) : (b))
-#define hi_sub(a, b)           (((a) > (b)) ? ((a) - (b)) : 0)
-#define hi_abs_sub(a, b)       (((a) > (b)) ? ((a) - (b)) : ((b) - (a)))
 #define osal_byte_align(value, align)            (((value) + (align) - 1) & (~((align) -1)))
-#define hi_is_byte_align(value, align)         (((osal_u32)(value) & ((align) - 1))== 0)
 
 #ifndef bit
 #define bit(x)                         (1UL << (x))
@@ -146,5 +135,5 @@ typedef unsigned long long      uint64_t;
 #define osal_unlikely(x) __builtin_expect(!!(x), 0)
 #endif
 
-#endif /* __HI_TYPES_H__ */
+#endif /* __OSAL_TYPES_H__ */
 

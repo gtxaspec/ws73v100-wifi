@@ -4,6 +4,7 @@
  * Create: 2021-07-16
  */
 
+#if defined (_PRE_WLAN_WIRELESS_EXT)
 #include "wal_linux_iwhandler.h"
 #include "hmac_vap.h"
 #include "wal_linux_util.h"
@@ -87,7 +88,8 @@ OAL_STATIC osal_s32 uapi_iwconfig_get_iwname(oal_net_device_stru *net_dev, oal_i
     }
 
     if (hmac_vap->protocol >= WLAN_PROTOCOL_BUTT) {
-        oam_error_log0(0, OAM_SF_ANY, "{uapi_iwconfig_get_iwname::invalid protocol}");
+        oam_warning_log2(0, OAM_SF_ANY, "{uapi_iwconfig_get_iwname::invalid protocol}id[%d]status[%d]",
+            hmac_vap->vap_id, hmac_vap->vap_state);
         return -OAL_EFAIL;
     }
 
@@ -99,89 +101,6 @@ OAL_STATIC osal_s32 uapi_iwconfig_get_iwname(oal_net_device_stru *net_dev, oal_i
 
     return OAL_SUCC;
 }
-
-/*****************************************************************************
-  协议模式字符串定义
-*****************************************************************************/
-OAL_CONST wal_ioctl_mode_map_stru g_ast_mode_map_etc[] = {
-    /* legacy */
-    {"11a",                 WLAN_LEGACY_11A_MODE,       WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
-    {"11b",                 WLAN_LEGACY_11B_MODE,       WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
-    {"11bg",                WLAN_MIXED_ONE_11G_MODE,    WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
-
-    {"11g2g5",              WLAN_MIXED_TWO_11G_MODE,    WLAN_BAND_2G,   WLAN_BAND_WIDTH_5M},
-    {"11g2g10",             WLAN_MIXED_TWO_11G_MODE,    WLAN_BAND_2G,   WLAN_BAND_WIDTH_10M},
-    {"11g2g20",             WLAN_MIXED_TWO_11G_MODE,    WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
-
-    {"11g5g40plus",         WLAN_MIXED_TWO_11G_MODE,    WLAN_BAND_5G,   WLAN_BAND_WIDTH_40PLUS},
-    {"11g5g80plusplus",     WLAN_MIXED_TWO_11G_MODE,    WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSPLUS},
-
-    /* 11n */
-    {"11n2g5",              WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_5M},
-    {"11n2g10",             WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_10M},
-    {"11n2g20",             WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
-    {"11n2g40",             WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40M},
-    {"11n2g40plus",         WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40PLUS},
-    {"11n2g40minus",        WLAN_HT_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40MINUS},
-
-    {"11n5g5",              WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_5M},
-    {"11n5g10",             WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_10M},
-    {"11n5g20",             WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
-    {"11n5g40",             WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40M},
-    {"11n5g40plus",         WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40PLUS},
-    {"11n5g40minus",        WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40MINUS},
-    {"11n5g80plusplus",     WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSPLUS},
-    {"11n5g80plusminus",    WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSMINUS},
-    {"11n5g80minusplus",    WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSPLUS},
-    {"11n5g80minusminus",   WLAN_HT_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSMINUS},
-
-    /* 11ac */
-    {"11ac5",               WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_5M},
-    {"11ac10",              WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_10M},
-    {"11ac20",              WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
-    {"11ac40",              WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_40M},
-    {"11ac40plus",          WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_40PLUS},
-    {"11ac40minus",         WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_40MINUS},
-    {"11ac80",              WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_80M},
-    {"11ac80plusplus",      WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSPLUS},
-    {"11ac80plusminus",     WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSMINUS},
-    {"11ac80minusplus",     WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSPLUS},
-    {"11ac80minusminus",    WLAN_VHT_MODE,              WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSMINUS},
-
-    /* 协议上不支持11ac 2.4G */
-    {"11ac2g5",             WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_5M},
-    {"11ac2g10",            WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_10M},
-    {"11ac2g20",            WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
-    {"11ac2g40",            WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_40M},
-    {"11ac2g40plus",        WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_40PLUS},
-    {"11ac2g40minus",       WLAN_VHT_MODE,              WLAN_BAND_2G,   WLAN_BAND_WIDTH_40MINUS},
-
-    /* 11n only and 11ac only, 都是20M带宽 */
-    {"11nonly2g",           WLAN_HT_ONLY_MODE,   WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
-    {"11nonly5g",           WLAN_HT_ONLY_MODE,   WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
-    {"11aconly",            WLAN_VHT_ONLY_MODE,  WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
-
-#ifdef _PRE_WLAN_FEATURE_11AX
-    /* 11ax */
-    {"11ax2g20",            WLAN_HE_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_20M},
-    {"11ax2g40",            WLAN_HE_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40M},
-    {"11ax2g40plus",        WLAN_HE_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40PLUS},
-    {"11ax2g40minus",       WLAN_HE_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_40MINUS},
-
-    {"11ax5g20",            WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_20M},
-    {"11ax5g40",            WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40M},
-    {"11ax5g40plus",        WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40PLUS},
-    {"11ax5g40minus",       WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_40MINUS},
-    {"11ax5g80",            WLAN_HE_MODE,               WLAN_BAND_2G,   WLAN_BAND_WIDTH_80M},
-    {"11ax5g80plusplus",    WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSPLUS},
-    {"11ax5g80plusminus",   WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80PLUSMINUS},
-    {"11ax5g80minusplus",   WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSPLUS},
-    {"11ax5g80minusminus",  WLAN_HE_MODE,               WLAN_BAND_5G,   WLAN_BAND_WIDTH_80MINUSMINUS},
-#endif
-
-    {OAL_PTR_NULL}
-};
-
 
 /*****************************************************************************
  功能描述  : 设置模式: 包括协议、频段、带宽
@@ -345,12 +264,8 @@ OAL_STATIC osal_s32  uapi_iwconfig_set_txpower(oal_net_device_stru *net_dev, oal
     修改内容   : 新生成函数
 
 *****************************************************************************/
-#ifdef CONTROLLER_CUSTOMIZATION
 OAL_STATIC osal_s32  uapi_iwconfig_set_essid(oal_net_device_stru *net_dev, oal_iw_request_info_stru *info,
     oal_iwreq_data_union *req_data, osal_char *pc_param)
-#else
-osal_u32  uapi_iwconfig_set_essid(oal_net_device_stru *net_dev, osal_s8 *pc_param)
-#endif
 {
     osal_u8                       ssid_len;
     osal_s32                       l_ret;
@@ -401,17 +316,10 @@ osal_u32  uapi_iwconfig_set_essid(oal_net_device_stru *net_dev, osal_s8 *pc_para
 
     return OAL_SUCC;
 }
-#endif
 
-#if defined (LINUX_VERSION_CODE) && defined (KERNEL_VERSION) && \
-    (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 33))
 /* 不使用iwconfig iwpriv ，采用ccpriv 接口 */
-#ifdef CONTROLLER_CUSTOMIZATION
 OAL_STATIC osal_s32  uapi_iwpriv_get_mode(oal_net_device_stru *net_dev, oal_iw_request_info_stru *info,
     oal_iwreq_data_union *freq, osal_char *pc_extra)
-#else
-OAL_STATIC osal_u32  uapi_iwpriv_get_mode(oal_net_device_stru *net_dev, osal_s8 *pc_param)
-#endif
 {
     return OAL_FAIL;
 }
@@ -423,9 +331,11 @@ OAL_STATIC osal_s32  uapi_iwconfig_get_mode(oal_net_device_stru *net_dev, oal_iw
 	/* 根据iftype确定operation mode */
     switch (net_dev->ieee80211_ptr->iftype) {
         case NL80211_IFTYPE_ADHOC:
+#ifdef _PRE_WLAN_FEATURE_P2P
         case NL80211_IFTYPE_P2P_CLIENT:
         case NL80211_IFTYPE_P2P_DEVICE:
         case NL80211_IFTYPE_P2P_GO:
+#endif
             *iw_mode = IWCONFIG_AD_HOC;  /* 1:Ad-Hoc */
             break;
         case NL80211_IFTYPE_STATION:
@@ -542,7 +452,6 @@ OAL_STATIC osal_s32  uapi_iwconfig_get_iwrate(oal_net_device_stru *net_dev, oal_
     }
 
     rate = sta_info.txrate.legacy;
-    wifi_printf("rate = [%d]\r\n", rate);
     bitrate->fixed = 1;
     bitrate->disabled = 0;
     bitrate->value = rate * 100000; /* bitrate->value的单位是b/s，乘以100000用于将其单位转换为100kb/s */
@@ -1330,7 +1239,7 @@ OAL_STATIC osal_s32  uapi_iwpriv_get_wme_params(oal_net_device_stru *net_dev, oa
 OAL_STATIC osal_s32 uapi_iwpriv_set_param_char(oal_net_device_stru *net_dev, oal_iw_request_info_stru *info,
     oal_iwreq_data_union *p_param, osal_char *pc_extra)
 {
-    return HI_SUCCESS;
+    return EXT_SUCCESS;
 }
 
 /*****************************************************************************
@@ -1678,7 +1587,7 @@ OAL_STATIC osal_s32  uapi_iwpriv_get_assoc_list(oal_net_device_stru *net_dev, oa
 OAL_STATIC osal_s32  uapi_iwpriv_set_mac_filters(oal_net_device_stru *net_dev, oal_iw_request_info_stru *info,
     oal_iwreq_data_union *wrqu, osal_char *pc_extra)
 {
-    return HI_SUCCESS;
+    return EXT_SUCCESS;
 }
 
 /*****************************************************************************
@@ -1696,7 +1605,7 @@ OAL_STATIC osal_s32  uapi_iwpriv_set_mac_filters(oal_net_device_stru *net_dev, o
 OAL_STATIC osal_s32  uapi_iwpriv_set_ap_sta_disassoc(oal_net_device_stru *net_dev,
     oal_iw_request_info_stru *info, oal_iwreq_data_union *wrqu, osal_char *pc_extra)
 {
-    return HI_SUCCESS;
+    return EXT_SUCCESS;
 }
 
 #ifdef _PRE_WLAN_WIRELESS_EXT
@@ -1851,7 +1760,6 @@ static hmac_bss_mgmt_stru *wal_ioctl_scan_get_bss_mgmt(oal_net_device_stru *net_
 {
     hmac_vap_stru *hmac_vap = OSAL_NULL;
     hmac_device_stru *hmac_device = OSAL_NULL;
-    mac_chip_stru *mac_chip = OSAL_NULL;
     hmac_scan_record_stru *record = OSAL_NULL;
 
     if (net_dev == OSAL_NULL) {
@@ -1860,11 +1768,6 @@ static hmac_bss_mgmt_stru *wal_ioctl_scan_get_bss_mgmt(oal_net_device_stru *net_
 
     hmac_vap = (hmac_vap_stru *)net_dev->ml_priv;
     if (hmac_vap == OSAL_NULL) {
-        return OSAL_NULL;
-    }
-
-    mac_chip = mac_res_get_mac_chip(hmac_vap->chip_id);
-    if (mac_chip == OSAL_NULL) {
         return OSAL_NULL;
     }
 
@@ -2020,113 +1923,9 @@ OAL_STATIC OAL_CONST oal_iw_handler g_ast_iw_handlers[] = {
   私有ioctl命令参数定义定义
 *****************************************************************************/
 OAL_STATIC OAL_CONST oal_iw_priv_args_stru g_ast_iw_priv_args[] = {
-    /* 参数类型是char, 个数为24 */
-    {WAL_IOCTL_PRIV_SET_MODE,       OAL_IW_PRIV_TYPE_CHAR | 24, OAL_IW_PRIV_TYPE_CHAR | 24, "mode"},
-    {WAL_IOCTL_PRIV_GET_MODE,       0, OAL_IW_PRIV_TYPE_CHAR | 24, "get_mode"}, /* 参数类型是char, 个数为24 */
     {WAL_IOCTL_PRIV_SET_COUNTRY,    OAL_IW_PRIV_TYPE_CHAR | 3, 0,  "setcountry"},
     {WAL_IOCTL_PRIV_GET_COUNTRY,    0, OAL_IW_PRIV_TYPE_CHAR | 3,  "getcountry"},
-    {WAL_IOCTL_PRIV_SET_AP_CFG, OAL_IW_PRIV_TYPE_CHAR |  256, 0, "AP_SET_CFG"},
-    {WAL_IOCTL_PRIV_AP_MAC_FLTR, OAL_IW_PRIV_TYPE_CHAR | 256, OAL_IW_PRIV_TYPE_CHAR | OAL_IW_PRIV_SIZE_FIXED | 0,
-     "AP_SET_MAC_FLTR"},
-    {WAL_IOCTL_PRIV_AP_GET_STA_LIST, 0, OAL_IW_PRIV_TYPE_CHAR | 1024, "AP_GET_STA_LIST"},
-    {WAL_IOCTL_PRIV_AP_STA_DISASSOC, OAL_IW_PRIV_TYPE_CHAR | 256, OAL_IW_PRIV_TYPE_CHAR | 0, "AP_STA_DISASSOC"},
-
-    /* sub-ioctl函数入口 */
-    {WAL_IOCTL_PRIV_SETPARAM,       OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "setparam"},
-    {
-        WAL_IOCTL_PRIV_GETPARAM,       OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-        OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "getparam"
-    },
-
-    /* sub-ioctl标志，name为'\0', 数字1表示set命令后面跟1个参数, get命令得到1个值 */
-    {WAL_IOCTL_PRIV_SETPARAM,       OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, ""},
-    {WAL_IOCTL_PRIV_SETPARAM,       OAL_IW_PRIV_TYPE_BYTE | OAL_IW_PRIV_SIZE_FIXED | OAL_IW_PRIV_TYPE_ADDR, 0, ""},
-    {WAL_IOCTL_PRIV_GETPARAM,       0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "" },
-    {WAL_IOCTL_PRIV_GETPARAM,       0, OAL_IW_PRIV_TYPE_BYTE | OAL_IW_PRIV_SIZE_FIXED | OAL_IW_PRIV_TYPE_ADDR, ""},
-    {WLAN_MSG_W2H_CFG_SHORTGI,            OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, "shortgi20"},
-    {WLAN_MSG_W2H_CFG_GET_SHORTGI,            0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_shortgi20"},
-    {WLAN_MSG_W2H_CFG_SHORTGI_FORTY,      OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, "shortgi40"},
-    {WLAN_MSG_W2H_CFG_GET_SHORTGI_FORTY,      0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_shortgi40"},
-    {WLAN_MSG_W2H_CFG_SHORTGI_EIGHTY,     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, "shortgi80"},
-    {WLAN_MSG_W2H_CFG_GET_SHORTGI_EIGHTY,     0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_shortgi80"},
-
-    {WLAN_MSG_W2H_CFG_SHORT_PREAMBLE,     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, "shpreamble"},
-    {WLAN_MSG_W2H_CFG_GET_SHORT_PREAMBLE,     0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_shpreamble"},
-    {WLAN_MSG_W2H_CFG_GET_CURRENT_CHANEL,     0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "getchannel"},
-    {WLAN_MSG_W2H_CFG_PROT_MODE,          OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, "protmode"},
-    {WLAN_MSG_W2H_CFG_GET_PROT_MODE,          0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_protmode"},
-    {WLAN_MSG_W2H_CFG_AUTH_MODE,          OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, "authmode"},
-    {WLAN_MSG_W2H_CFG_GET_AUTH_MODE,          0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_authmode"},
-    {WLAN_MSG_W2H_CFG_NO_BEACON,          OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, "nobeacon"},
-    {WLAN_MSG_W2H_CFG_GET_NO_BEACON,          0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_nobeacon"},
-    {WLAN_MSG_W2H_CFG_DTIM_PERIOD,        OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, "dtim_period"},
-    {WLAN_MSG_W2H_CFG_GET_DTIM_PERIOD,        0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_dtim_period"},
-
-    /* EDCA参数配置命令 sub-ioctl入口 */
-    {WAL_IOCTL_PRIV_SET_WMM_PARAM,       OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 3, 0, "setwmmparam"},
-    {
-        WAL_IOCTL_PRIV_GET_WMM_PARAM,       OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2,
-        OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, "getwmmparam"
-    },
-
-    /* sub-ioctl标志，name为'\0', 2表示set命令后跟两个参数 */
-    {WAL_IOCTL_PRIV_SET_WMM_PARAM,       OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, ""},
-    {
-        WAL_IOCTL_PRIV_GET_WMM_PARAM,       OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-        OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, ""
-    },
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_CWMIN,          OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "cwmin"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_CWMIN,          OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_cwmin"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_CWMAX,          OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "cwmax"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_CWMAX,          OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_cwmax"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_AIFSN,          OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "aifsn"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_AIFSN,          OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_aifsn"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_TXOP_LIMIT,     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "txoplimit"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_TXOP_LIMIT,     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_txoplimit"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_MSDU_LIFETIME,  OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "lifetime"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_MSDU_LIFETIME,  OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_lifetime"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_MANDATORY,      OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "mandatory"},
-    {WLAN_MSG_W2H_CFG_GET_EDCA_TABLE_MANDATORY,      OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_mandatory"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_CWMIN,         OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "qcwmin"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_CWMIN,         OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_qcwmin"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_CWMAX,         OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "qcwmax"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_CWMAX,         OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_qcwmax"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_AIFSN,         OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "qaifsn"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_AIFSN,         OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_qaifsn"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_TXOP_LIMIT,   OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "qtxoplimit"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_TXOP_LIMIT,   OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_qtxoplimit"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_MSDU_LIFETIME, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "qlifetime"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_MSDU_LIFETIME, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_qlifetime"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_MANDATORY,    OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 2, 0, "qmandatory"},
-    {WLAN_MSG_W2H_CFG_GET_QEDCA_TABLE_MANDATORY,    OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1,
-     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_qmandatory"},
-#ifdef _PRE_WLAN_FEATURE_PROXY_ARP
-    /* 使能proxy arp */
-    {WLAN_MSG_W2H_CFG_PROXYARP_EN,   OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, "proxyarp_en"},
-#endif
-
-    {WLAN_MSG_W2H_CFG_ADD_BLACK_LIST,     OAL_IW_PRIV_TYPE_CHAR | 40, 0, "blkwhtlst_add"},
-    {WLAN_MSG_W2H_CFG_DEL_BLACK_LIST,     OAL_IW_PRIV_TYPE_CHAR | 40, 0, "blkwhtlst_del"},
-    {WLAN_MSG_W2H_CFG_CLR_BLACK_LIST,     OAL_IW_PRIV_TYPE_CHAR | 40, 0, "blkwhtlst_clr"},
-    /* 配置黑名单模式 */
-    {WLAN_MSG_W2H_CFG_BLACKLIST_MODE,     OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, 0, "blkwhtlst_mode"},
-    /* 黑名单模式打印 */
-    {WLAN_MSG_W2H_CFG_GET_BLACKLIST_MODE,     0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_blkwhtmode"},
-
-#ifdef _PRE_WLAN_FEATURE_20_40_80_COEXIST
-    {WLAN_MSG_W2H_CFG_GET_2040BSS_SW,         0, OAL_IW_PRIV_TYPE_INT | OAL_IW_PRIV_SIZE_FIXED | 1, "get_obss_sw"},
-#endif
+    {WAL_IOCTL_PRIV_AP_GET_STA_LIST, 0, OAL_IW_PRIV_TYPE_CHAR | 1024, "AP_GET_STA_LIST"}
 };
 
 /*****************************************************************************
@@ -2344,5 +2143,6 @@ OAL_STATIC osal_s32  iwpriv_get_dieid(oal_net_device_stru *net_dev, oal_iw_reque
 #ifdef __cplusplus
 #if __cplusplus
 }
+#endif
 #endif
 #endif

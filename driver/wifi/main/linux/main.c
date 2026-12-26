@@ -10,7 +10,6 @@
 *****************************************************************************/
 #define SOC_LOG_TAG "[WIFI_MAIN]"
 #include "main.h"
-#include "wal_linux_psd.h"
 #include "wal_linux_ioctl.h"
 #include "hmac_config.h"
 #ifdef _PRE_FEATURE_USB_ID_TABLE
@@ -162,21 +161,11 @@ static void hwifi_cfg_mac_device_capability_param_init(void)
         mac_device_capability[0].mtid_aggregation_rx_support = (osal_u8)priv_value;
     }
 
-    return;
-}
-
-static void hwifi_cfg_rx_stbc_param_init(void)
-{
-    osal_s32 priv_value = 0;
-    osal_s32 ret;
-    mac_device_capability_stru *mac_device_capability = OSAL_NULL;
-
-    mac_device_capability = mac_device_get_capability();
     ret = hwifi_get_init_priv_value(WLAN_CFG_PRIV_RX_STBC, &priv_value);
-    wifi_printf("hwifi_cfg_host_global_init_param: rx_stbc[%d] ret[%d]\r\n", priv_value, ret);
     if (ret == OAL_SUCC) {
         mac_device_capability[0].rx_stbc_is_supp = (osal_u8)priv_value;
     }
+
     return;
 }
 
@@ -209,6 +198,33 @@ static void hwifi_cfg_frw_param_init(void)
     ret = hwifi_get_init_priv_value(WLAN_CFG_PRIV_TXDATA_QUE_LIMIT, &priv_value);
     if (ret == OAL_SUCC) {
         frw_set_data_queue_limit((osal_u32)priv_value);
+    }
+
+    ret = hwifi_get_init_priv_value(WLAN_CFG_PRIV_UDP_HCC_FC_DROP, &priv_value);
+    if (ret == OAL_SUCC) {
+        hwifi_set_udp_hcc_fc_drop((osal_u8)priv_value);
+    }
+    return;
+}
+
+static void hwifi_cfg_cpu_freq_level_init(void)
+{
+    osal_s32 priv_value = 0;
+    osal_s32 ret;
+
+    ret = hwifi_get_init_priv_value(WLAN_CFG_PRIV_CPU_FREQ_LEVEL, &priv_value);
+    if (ret == OAL_SUCC) {
+        hwifi_set_cpu_freq_level((osal_u8)priv_value);
+    }
+    return;
+}
+
+static void hwifi_cfg_compatibility_er_su_th_init(void)
+{
+    osal_s32 priv_value = 0;
+
+    if (hwifi_get_init_priv_value(WLAN_CFG_PRIV_COMPATIBILITY_ER_SU_TH, &priv_value) == OAL_SUCC) {
+        hwifi_set_compatibility_er_su_th((osal_u8)priv_value);
     }
     return;
 }
@@ -466,7 +482,7 @@ static void  hwifi_cfg_scan_probe_del_wps_ie_cfg_init(void)
 }
 
 /*****************************************************************************
- 功能描述      : 是否开启随机mac扫描
+ 功能描述      : 是否开启随机mac扫描，设置随机mac oui
 *****************************************************************************/
 static void  hwifi_cfg_random_mac_addr_scan_init(void)
 {
@@ -482,16 +498,6 @@ static void  hwifi_cfg_random_mac_addr_scan_init(void)
     }
 
     hwifi_scan_set_random_mac_addr_scan(priv_value);
-    return;
-}
-
-/*****************************************************************************
- 功能描述      : 设置随机mac oui
-*****************************************************************************/
-static void  hwifi_cfg_random_mac_addr_scan_oui_init(void)
-{
-    osal_s32 priv_value = 0;
-    osal_s32 ret;
 
     ret = hwifi_get_init_priv_value(WLAN_CFG_PRIV_RANDOM_SCAN_OUI, &priv_value);
     wifi_printf("hwifi_cfg_random_mac_addr_scan_oui_init ret %d priv_value %d\r\n", ret, priv_value);
@@ -534,7 +540,11 @@ osal_void hwifi_get_configed_ifname(osal_void)
     osal_s8 ifname[OAL_IF_NAME_SIZE] = {0};
 
     memset_s(ifname, sizeof(ifname), 0, sizeof(ifname));
+#ifdef _PRE_WLAN_NO_SUPPORT_INI
+    ret = strcpy_s(ifname, OAL_IF_NAME_SIZE, "wlan0");
+#else
     ret = get_cust_conf_string_etc(INI_MODU_WIFI, "wlan_ifname0", ifname, sizeof(ifname));
+#endif
     if ((ret != INI_SUCC) || (osal_strlen(ifname) == 0)) {
         oam_warning_log1(0, 0, "{hwifi_get_configed_ifname:find ifname0 fail ret %d.}", ret);
         wal_set_wlan_name_default(NETDEV_STA_MAC_INDEX);
@@ -543,7 +553,11 @@ osal_void hwifi_get_configed_ifname(osal_void)
     }
 
     memset_s(ifname, sizeof(ifname), 0, sizeof(ifname));
+#ifdef _PRE_WLAN_NO_SUPPORT_INI
+    ret = strcpy_s(ifname, OAL_IF_NAME_SIZE, "wlan1");
+#else
     ret = get_cust_conf_string_etc(INI_MODU_WIFI, "wlan_ifname1", ifname, sizeof(ifname));
+#endif
     if ((ret != INI_SUCC) || (osal_strlen(ifname) == 0)) {
         oam_warning_log1(0, 0, "{hwifi_get_configed_ifname:find ifname1 fail ret %d.}", ret);
         wal_set_wlan_name_default(NETDEV_AP_MAC_INDEX);
@@ -552,7 +566,11 @@ osal_void hwifi_get_configed_ifname(osal_void)
     }
 
     memset_s(ifname, sizeof(ifname), 0, sizeof(ifname));
+#ifdef _PRE_WLAN_NO_SUPPORT_INI
+    ret = strcpy_s(ifname, OAL_IF_NAME_SIZE, "p2p0");
+#else
     ret = get_cust_conf_string_etc(INI_MODU_WIFI, "wlan_ifname2", ifname, sizeof(ifname));
+#endif
     if ((ret != INI_SUCC) || (osal_strlen(ifname) == 0)) {
         oam_warning_log1(0, 0, "{hwifi_get_configed_ifname:find ifname2 fail ret %d.}", ret);
         wal_set_wlan_name_default(NETDEV_P2P_MAC_INDEX);
@@ -567,7 +585,6 @@ osal_void hwifi_get_configed_ifname(osal_void)
 osal_s32 hwifi_cfg_host_global_init_param(void)
 {
     hwifi_cfg_mac_device_capability_param_init();
-    hwifi_cfg_rx_stbc_param_init();
 
 #ifdef _PRE_WLAN_TCP_OPT
     hwifi_cfg_tcp_ack_param_init();
@@ -587,8 +604,6 @@ osal_s32 hwifi_cfg_host_global_init_param(void)
     hwifi_cfg_scan_probe_del_wps_ie_cfg_init();
 
     hwifi_cfg_random_mac_addr_scan_init();
-
-    hwifi_cfg_random_mac_addr_scan_oui_init();
 
     hwifi_cfg_pcap_file_len_max_cfg_init();
 
@@ -614,7 +629,7 @@ osal_s32 hwifi_cfg_host_global_init_param(void)
     hwifi_cfg_smooth_phase_en_init();
 #endif
 
-#ifdef _PRE_WLAN_DFT_STAT
+#if defined(_PRE_WLAN_DFT_STAT) && !defined(_PRE_WLAN_NO_SUPPORT_INI)
     hwifi_get_external_record_file_name();
 #endif
 
@@ -622,6 +637,8 @@ osal_s32 hwifi_cfg_host_global_init_param(void)
     hwifi_cfg_roam_init();
 #endif
 
+    hwifi_cfg_cpu_freq_level_init();
+    hwifi_cfg_compatibility_er_su_th_init();
     hwifi_get_configed_ifname();
 
     return OAL_SUCC;
@@ -631,12 +648,13 @@ osal_s32 hwifi_cfg_host_global_init_param(void)
 osal_s32 host_module_init_etc(void)
 {
     osal_s32 ret;
-    osal_u16 bitmap;
 
     stat_timer_enable();
 #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
+#ifndef _PRE_WLAN_NO_SUPPORT_INI
     /* 读定制化配置文件&NVRAM */
     hwifi_custom_host_read_cfg_init();
+#endif
     /* 配置host全局变量值 */
     ret = hwifi_cfg_host_global_init_param();
     if (ret != OAL_SUCC) {
@@ -646,6 +664,7 @@ osal_s32 host_module_init_etc(void)
 
     ret = hmac_main_init_etc();
     if (ret != OAL_SUCC) {
+        builder_module_exit(BIT6);
         wifi_printf("host_module_init_etc: hmac_main_init_etc return error code:%d\r\n", ret);
         return ret;
     }
@@ -653,8 +672,7 @@ osal_s32 host_module_init_etc(void)
     ret = wal_main_init_etc();
     if (ret != OAL_SUCC) {
         wifi_printf("host_module_init_etc:wal_main_init_etc return error code:%d\r\n", ret);
-        bitmap = BIT7;
-        builder_module_exit(bitmap);
+        builder_module_exit(BIT6 | BIT7);
         return ret;
     }
 
@@ -663,7 +681,11 @@ osal_s32 host_module_init_etc(void)
 #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
     wlan_cfg_init_cb_reg(hwifi_hcc_customize_h2d_data_cfg);
 #endif
-    wlan_open_ex();
+    ret = wlan_open_ex();
+    if (ret != OAL_SUCC && ret != OAL_ERR_CODE_ALREADY_OPEN) {
+        builder_module_exit(BIT6 | BIT7 | BIT8);
+        return ret;
+    }
 
     wlan_get_addr_from_plat();
     /* 启动完成后，输出打印 */
@@ -687,19 +709,17 @@ osal_s32 mpxx_host_main_init(void)
     wal_insmod_ko_begin();
     ret = frw_main_init_etc();
     if (ret != OAL_SUCC) {
-        wifi_printf("host_main_init: frw_main_init_etc return error code: %d", ret);
-        return ret;
+        wifi_printf("host_main_init: frw_main_init_etc return error code: %d rpt %d\r\n", ret, -EINVAL);
+        return -EINVAL;
     }
     ret = host_module_init_etc();
     if (ret != OAL_SUCC) {
-        wifi_printf("host_main_init: host_module_init_etc return error code: %d", ret);
-        return ret;
+        wifi_printf("host_main_init: host_module_init_etc return error code: %drpt %d\r\n", ret, -EINVAL);
+        return -EINVAL;
     }
 
-#ifdef _PRE_WLAN_FEATURE_WOW_OFFLOAD
     wal_ccpriv_register_inetaddr_notifier_etc();
     wal_ccpriv_register_inet6addr_notifier_etc();
-#endif
 
     /* 此打印输出用于产测自动化启动检测 */
     wifi_printf("WiFi Init OK.\n");
@@ -719,10 +739,9 @@ void mpxx_host_main_exit(void)
 {
     osal_u16 bitmap;
 
-#ifdef _PRE_WLAN_FEATURE_WOW_OFFLOAD
     wal_ccpriv_unregister_inetaddr_notifier_etc();
     wal_ccpriv_unregister_inet6addr_notifier_etc();
-#endif
+
     bitmap = BIT6 | BIT7 | BIT8;
     builder_module_exit(bitmap);
 

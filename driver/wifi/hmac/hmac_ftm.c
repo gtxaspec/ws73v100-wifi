@@ -37,8 +37,8 @@ osal_u32 hmac_ftm_handle_max_power(const ftm_timer_stru *ftm_timer)
     osal_u16 letf1 = ftm_timer->ftm_rpt_reg2.reg2.rpt_ftm_max_pre1_power;
     osal_u16 letf2 = ftm_timer->ftm_rpt_reg3.reg3.rpt_ftm_max_pre2_power;
     osal_u16 letf3  = ftm_timer->ftm_rpt_reg3.reg3.rpt_ftm_max_pre3_power;
-    osal_u16 letf4 = ftm_timer->ftm_rpt_reg4.reg4._wGROtRIOIz8OGwmKOGvqmw_;
-    osal_u16 letf5 = ftm_timer->ftm_rpt_reg4.reg4.__uLwNLSwSGPwu_WxwuiTW__;
+    osal_u16 letf4 = ftm_timer->ftm_rpt_reg4.reg4.xwGROtRIOIz8OGwmKOGvqmw_;
+    osal_u16 letf5 = ftm_timer->ftm_rpt_reg4.reg4.x_uLwNLSwSGPwu_WxwuiTW__;
     osal_u16 max = ftm_timer->ftm_rpt_reg1.reg1.rpt_ftm_max_power;
     osal_char correct;
     /* 8表示max小于该值 */

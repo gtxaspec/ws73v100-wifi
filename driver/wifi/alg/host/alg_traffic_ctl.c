@@ -14,6 +14,7 @@
 #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
 #include "soc_customize_wifi.h"
 #endif
+#include "hal_device.h"
 #include "wlan_spec.h"
 #ifdef __cplusplus
 #if __cplusplus
@@ -291,6 +292,26 @@ OSAL_STATIC osal_u32 alg_traffic_ctl_dscr_busy_thres_modify(hmac_vap_stru *hmac_
     return ret;
 }
 
+#ifdef _PRE_WLAN_COEXIST_RX_RSV_NETBUF
+OSAL_STATIC osal_u32 alg_traffic_ctl_adjust_resv_size(hal_to_dmac_device_stru *hal_device,
+    hmac_vap_stru *hmac_vap, osal_u32 resv_size)
+{
+    frw_msg alg_msg = {0};
+    mac_ioctl_alg_param_stru alg_param = {0};
+    osal_u32 vap_num = hal_device_calc_up_vap_num(hal_device);
+    /* 如果VAP数量小于2，或者总关联用户数量小于2，或者当前VAP的用户数量不为1，则不需要调整 */
+    if ((vap_num < 2) || (hal_device->assoc_user_nums < 2) || (hmac_vap->user_nums != 1)) {
+        return OAL_SUCC;
+    }
+
+    oam_warning_log1(0, OAM_SF_TRAFFIC, "alg_traffic_ctl_adjust_resv_size::resv_size:%d", resv_size);
+    alg_param.alg_cfg = MAC_ALG_CFG_TRAFFIC_CTL_TX_NETBUF_RESV_SIZE;
+    alg_param.value = resv_size;
+    cfg_msg_init((osal_u8 *)&alg_param, sizeof(alg_param), OSAL_NULL, 0, &alg_msg);
+    return alg_traffic_ctl_hmac_config_param(hmac_vap, &alg_msg);
+}
+#endif
+
 /******************************************************************************
  功能描述  : 拥塞控制算法添加用户处理
 ******************************************************************************/
@@ -323,6 +344,9 @@ osal_u32 alg_traffic_ctl_add_user_process(hmac_vap_stru *hmac_vap, hmac_user_str
     /* 下发至device */
     ret = alg_traffic_ctl_dscr_busy_thres_modify(hmac_vap, dec_flag);
 
+#ifdef _PRE_WLAN_COEXIST_RX_RSV_NETBUF
+    ret += alg_traffic_ctl_adjust_resv_size(hal_device, hmac_vap, OAL_NETBUF_HIGH_PRIORITY_COUNT);
+#endif
     return ret;
 }
 
@@ -360,6 +384,9 @@ osal_u32 alg_traffic_ctl_del_user_process(hmac_vap_stru *hmac_vap, hmac_user_str
     /* 下发至device */
     ret = alg_traffic_ctl_dscr_busy_thres_modify(hmac_vap, dec_flag);
 
+#ifdef _PRE_WLAN_COEXIST_RX_RSV_NETBUF
+    ret += alg_traffic_ctl_adjust_resv_size(hal_device, hmac_vap, 0);
+#endif
     return ret;
 }
 

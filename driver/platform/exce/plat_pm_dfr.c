@@ -27,10 +27,14 @@
 
 #if defined(WSCFG_PLAT_DIAG_LOG_OUT)
 #include "last_dump.h"
+#include "zdiag_adapt_os.h"
 #endif
 #if defined(CONFIG_HCC_SUPPORT_UART) && defined(CONFIG_PLAT_UART_IO_CFG)
 #include <linux/gpio.h>
 #include "hcc_uart_host.h"
+#endif
+#if defined(CONFIG_HCC_SUPPORT_USB)
+#include "hcc_usb_host.h"
 #endif
 
 #ifdef __cplusplus
@@ -184,11 +188,6 @@ osal_u32 g_dfr_retry_count = 0;
 
 wifi_driver_event_cb g_wifi_driver_event_callback = NULL;
 
-recovery_complete g_dfr_plat_complete_wifi_cb = NULL;
-recovery_complete g_dfr_plat_complete_bt_cb = NULL;
-
-recovery_complete g_dfr_plat_complete_sle_cb = NULL;
-
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 osal_s32 g_dfr_status = DFR_ATOMIC_STATUS_IDLE;
 osal_bool g_dfr_enable_flag = OSAL_FALSE;
@@ -209,40 +208,6 @@ osal_void wlan_set_dfr_recovery_flag(osal_u8 dfr_flag)
     g_wlan_dfr_recovery_flag = dfr_flag;
 }
 EXPORT_SYMBOL_GPL(wlan_set_dfr_recovery_flag);
-
-
-osal_s32 plat_wifi_exception_rst_register_etc(osal_void *data)
-{
-    if (data == NULL) {
-        oal_print_err("plat_wifi_exception_rst_register_etc data null\n");
-        return -EXCEPTION_FAIL;
-    }
-    g_dfr_plat_complete_wifi_cb = (recovery_complete)data;
-    return EXCEPTION_SUCC;
-}
-EXPORT_SYMBOL_GPL(plat_wifi_exception_rst_register_etc);
-
-osal_s32 plat_bt_exception_rst_register_etc(osal_void *data)
-{
-    if (data == NULL) {
-        oal_print_err("plat_bt_exception_rst_register_etc data null\n");
-        return -EXCEPTION_FAIL;
-    }
-    g_dfr_plat_complete_bt_cb = (recovery_complete)data;
-    return EXCEPTION_SUCC;
-}
-EXPORT_SYMBOL_GPL(plat_bt_exception_rst_register_etc);
-
-osal_s32 plat_sle_exception_rst_register_etc(osal_void *data)
-{
-    if (data == NULL) {
-        oal_print_err("plat_sle_exception_rst_register_etc data null\n");
-        return -EXCEPTION_FAIL;
-    }
-    g_dfr_plat_complete_sle_cb = (recovery_complete)data;
-    return EXCEPTION_SUCC;
-}
-EXPORT_SYMBOL_GPL(plat_sle_exception_rst_register_etc);
 
 oal_void set_wlan_flag_close(oal_void)
 {
@@ -309,7 +274,7 @@ td_void hcc_reg_write_bits(td_u32 reg_addr, td_u8 offset, td_u8 bits, td_u32 reg
     }
 }
 
-td_void plat_dfr_trigger_panic(td_void)
+td_u32 plat_dfr_trigger_panic(td_void)
 {
 #define PLAT_DFR_TRIGGER_HCC_MSG_SIZE 16
     td_u32 size[PLAT_DFR_TRIGGER_HCC_MSG_SIZE] = {0};
@@ -317,6 +282,7 @@ td_void plat_dfr_trigger_panic(td_void)
     oal_print_err("plat_dfr_trigger_panic, id: %u\r\n", H2D_PLAT_CFG_MSG_TRIGGER_PANIC);
     ret = plat_msg_hcc_send((td_u8 *)size, sizeof(size), H2D_PLAT_CFG_MSG_TRIGGER_PANIC);
     oal_print_err("plat_dfr_trigger_panic, ret: %u\r\n", ret);
+    return ret;
 }
 EXPORT_SYMBOL(plat_dfr_trigger_panic);
 
@@ -383,18 +349,7 @@ void plat_exception_reset_work_etc(struct work_struct *work)
     device_panic_msg_record_etc();
 
     // 2.业务清理
-    if (pm_wifi_suspend_cb_host_get() != NULL) {
-        oal_print_warning("dfr: wifi clear. \r\n");
-        pm_wifi_suspend_cb_host_get()();
-    }
-    if (pm_ble_suspend_cb_host_get() != NULL) {
-        oal_print_warning("dfr: ble clear. \r\n");
-        pm_ble_suspend_cb_host_get()();
-    }
-    if (pm_sle_suspend_cb_host_get() != NULL) {
-        oal_print_warning("dfr: sle clear. \r\n");
-        pm_sle_suspend_cb_host_get()();
-    }
+    pm_suspend_service();
 
     // 3.device下电
     ret = pm_svc_power_off();
@@ -403,6 +358,9 @@ void plat_exception_reset_work_etc(struct work_struct *work)
         dfr_fail_flag = OSAL_TRUE;
     }
     hcc_switch_status(HCC_BUS_FORBID);
+#if defined(CONFIG_HCC_SUPPORT_USB)
+    usb_reset_status();
+#endif
 
     // 4.device重新初始化
     ret = pm_svc_power_on();
@@ -410,36 +368,21 @@ void plat_exception_reset_work_etc(struct work_struct *work)
         oal_print_err("dfr: pm_svc_open fail!. \r\n");
         dfr_fail_flag = OSAL_TRUE;
     }
-    hcc_switch_status(HCC_BUS_FORBID);
 
     // 5.业务恢复
-    if (pm_wifi_resume_cb_host_get() != NULL) {
-        ret = pm_wifi_resume_cb_host_get()();
-        oal_print_warning("dfr: wifi recover, ret=[%d].\r\n", ret);
-        if (ret != OAL_SUCC) {
-            dfr_fail_flag = OSAL_TRUE;
-        }
-    }
-    if (pm_ble_resume_cb_host_get() != NULL) {
-        ret = pm_ble_resume_cb_host_get()();
-        oal_print_warning("dfr: ble recover, ret=[%d].\r\n", ret);
-        if (ret != OAL_SUCC) {
-            dfr_fail_flag = OSAL_TRUE;
-        }
-    }
-    if (pm_sle_resume_cb_host_get() != NULL) {
-        ret = pm_sle_resume_cb_host_get()();
-        oal_print_warning("dfr: sle recover, ret=[%d].\r\n", ret);
-        if (ret != OAL_SUCC) {
-            dfr_fail_flag = OSAL_TRUE;
-        }
-    }
-
+    pm_resume_service(&dfr_fail_flag);
+#if defined(WSCFG_PLAT_DIAG_LOG_OUT)
+    zdiag_log_restore_for_dfr();
+#endif
     plat_update_device_recovery_flag(TD_FALSE);
 
     plat_dfr_lock();
     plat_dfr_status_set(DFR_ATOMIC_STATUS_IDLE);
     plat_dfr_unlock();
+
+#ifdef CONFIG_DISABLE_DEVICE_UART_CFG
+    ret = plat_device_uart0_gpio_status_resume();
+#endif
 
     if (dfr_fail_flag != OSAL_TRUE) {
         oal_print_warning("dfr: recover success!\r\n");
@@ -560,6 +503,7 @@ osal_u32 plat_exception_reset_process(osal_bool should_dump_trace)
     set_hcc_bus_close();
     hcc_switch_status(HCC_BUS_FORBID);
     plat_update_device_recovery_flag(TD_TRUE);
+    wlan_set_dfr_recovery_flag(OSAL_TRUE);
 #if defined(CONFIG_HCC_SUPPORT_UART) && defined(CONFIG_PLAT_UART_IO_CFG)
     gpio_state_change_uart2cfg();
     hcc_uart_tx_thread_wakeup();
@@ -789,7 +733,7 @@ osal_s32 wifi_device_mem_dump_get_stat_adapt(osal_char *file_name, struct kstat 
 osal_u32 wifi_device_mem_dump_get_suffix(osal_u8 *file_name)
 {
     osal_char final_filename[FILE_MAX_CNT][FILE_NAME_LEN] = {0};
-    osal_ulong time = INT_MAX;
+    osal_ulong time = (osal_ulong)INT_MAX;
     struct kstat file_stat = {0};
     osal_u32 i;
     osal_u32 suffix = 0;
@@ -807,8 +751,8 @@ osal_u32 wifi_device_mem_dump_get_suffix(osal_u8 *file_name)
             suffix = i;
             break;
         }
-        if (file_stat.mtime.tv_sec < time) {
-            time = file_stat.mtime.tv_sec;
+        if ((osal_ulong)file_stat.mtime.tv_sec < time) {
+            time = (osal_ulong)file_stat.mtime.tv_sec;
             suffix = i;
         }
     }
@@ -848,7 +792,7 @@ osal_s32 wifi_device_mem_dump(struct st_wifi_dump_mem_info *pst_mem_dump_info, o
         return -OAL_FAIL;
     }
 
-    puc_data_buf = (osal_u8 *)osal_kmalloc(sdio_transfer_limit, (GFP_KERNEL | __GFP_NOWARN));
+    puc_data_buf = (osal_u8 *)osal_kmalloc(sdio_transfer_limit, (OSAL_GFP_KERNEL | OSAL_GFP_NOWARN));
     if (NULL == puc_data_buf) {
         oal_print_err("puc_data_buf KMALLOC failed\n");
         return -OAL_FAIL;
@@ -886,7 +830,9 @@ osal_s32 wifi_device_mem_dump(struct st_wifi_dump_mem_info *pst_mem_dump_info, o
 
     return OAL_SUCC;
 }
-
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE > KERNEL_VERSION(5, 3, 0))
+MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
+#endif
 
 static osal_u8 g_panic_info_type = 0;
 osal_void plat_set_panic_info_type(osal_u8 value)
@@ -910,6 +856,7 @@ osal_void dump_panic_msg(osal_void)
     }
 }
 
+osal_module_export(plat_dfr_status_get);
 #endif
 
 #ifdef __cplusplus

@@ -205,7 +205,7 @@ static osal_s32 do_send_file_data(osal_void *fp, osal_s32 len)
 {
     osal_s32 ret = EXT_ERR_FAILURE;
     osal_s32 remain_len = len;
-    osal_u32 send_len;
+    osal_s32 send_len;
     osal_u8 pkt_num = 1;
 
     while (1) {
@@ -340,17 +340,30 @@ osal_s32 uart_send_quit(void)
 osal_s32 pre_download_writem(osal_void)
 {
     osal_u32 cmu_xo_trim_param;
-
+#ifdef CONFIG_NO_SUPPORT_INI
+    cmu_xo_trim_param = CONFIG_INI_CMU_XO_TRIM;
+#else
     cmu_xo_trim_param = ini_get_cmu_xo_trim();
+#endif
+
     return uart_cmd_write_mem(WR_CMU_XO_TRIM_LEN, WR_CMU_XO_TRIM_ADDR, cmu_xo_trim_param);
+}
+
+osal_void uart_check_rx_data_empty(osal_void)
+{
+    char rx_data;
+    while (uart_recv_char(&rx_data) > 0) {
+        oal_print_err("RX:[%02x]\r\n", rx_data);
+    }
 }
 
 osal_s32 uart_download_firmware(osal_void) // firmware_download_etc
 {
-    int i;
+    osal_u32 i;
     osal_u32 count;
 
     oal_print_err("g_pkt_buf[%d].\n", (osal_s32)sizeof(xmodem_pkt_t));
+    uart_check_rx_data_empty();
 
     // malloc pkt buffer
     g_pkt_buf = (xmodem_pkt_t *)osal_kmalloc(sizeof(xmodem_pkt_t), OSAL_GFP_KERNEL);
@@ -408,7 +421,7 @@ fail_one:
 osal_s32 uart_cmd_read_mem(osal_u32 addr, osal_u32 len)
 {
     osal_s32 ret;
-    osal_s32 i;
+    osal_u32 i;
     osal_u8 recv_data;
     osal_char send_data[SEND_DATA_MAX_LEN];
 
@@ -428,7 +441,7 @@ osal_s32 uart_cmd_read_mem(osal_u32 addr, osal_u32 len)
 
     for (i = 0; i < len; i++) {
         uart_recv_char(&recv_data);
-        oal_print_err("recv_data[%d]: 0x%x", i, recv_data);
+        oal_print_err("recv_data[%u]: 0x%x", i, recv_data);
     }
 
     return 0;
@@ -462,5 +475,21 @@ osal_s32 uart_cmd_write_mem(osal_u32 width, osal_u32 addr, osal_u32 val)
     return 0;
 }
 
+osal_s32 uart_device_detect(osal_void)
+{
+    osal_u32 timeout_default = tty_read_timeout_get();
+    tty_read_timeout_set(200); // 默认超时时间太长, 改为200ms
+    uart_check_rx_data_empty();
+
+    if (uart_get_firmware_version() != 0) {
+        tty_read_timeout_set(timeout_default);
+        oal_print_err("uart_get_firmware_version return fail\r\n");
+        return OSAL_FAILURE;
+    }
+
+    tty_read_timeout_set(timeout_default);
+    oal_print_warning("uart_get_firmware_version return ok\r\n");
+    return OSAL_SUCCESS;
+}
 #endif // CONFIG_HCC_SUPPORT_UART
 

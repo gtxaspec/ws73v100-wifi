@@ -116,6 +116,7 @@ extern "C" {
 #define mac_get_cb_mpdu_len(_pst_tx_ctrl)                ((_pst_tx_ctrl)->mpdu_payload_len)
 #define mac_get_cb_frame_type(_pst_tx_ctrl)              ((_pst_tx_ctrl)->frame_type)
 #define mac_get_cb_frame_subtype(_pst_tx_ctrl)           ((_pst_tx_ctrl)->frame_subtype)
+#define mac_get_cb_icmp(_pst_tx_ctrl)                    ((_pst_tx_ctrl)->is_icmp)
 
 /* VIP数据帧 */
 #define mac_get_cb_is_vipframe(_pst_tx_ctrl) \
@@ -473,8 +474,6 @@ typedef struct {
     mac_frame_he_spatial_reuse_parameter_set_ie_stru sr_ie;
 } hmac_ctx_sta_asoc_set_sr_reg_stru;
 #endif
-
-typedef  hal_rx_ctl_stru mac_rx_ctl_stru;
 
 /* hmac to dmac配置同步消息结构体 */
 typedef struct {

@@ -20,7 +20,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_POWER_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 OSAL_STATIC osal_void hmac_pow_set_vap_tx_power_ext(const hmac_vap_stru *hmac_vap, hal_pow_set_type_enum_uint8 type)
 {

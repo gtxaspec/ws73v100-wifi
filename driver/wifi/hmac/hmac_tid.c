@@ -36,7 +36,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_TID_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 /*****************************************************************************
   2 全局变量定义
@@ -56,7 +56,7 @@ OSAL_STATIC osal_void hmac_tid_clear_ba_proc(hmac_tid_stru *tid_queue, osal_u8 d
         if (tid_queue->ba_rx_hdl.ba_conn_status == HMAC_BA_COMPLETE) {
             tid_queue->ba_rx_hdl.ba_conn_status = HMAC_BA_INIT;
         }
-        if (del_user == OSAL_FALSE || tid_queue->ba_rx_lock.lock == OSAL_NULL) {
+        if (del_user == OSAL_FALSE) {
             return;
         }
         osal_spin_lock_destroy(&(tid_queue->ba_rx_lock));
@@ -83,6 +83,10 @@ osal_u32 hmac_tid_clear(hmac_user_stru *hmac_user, hmac_device_stru *hmac_device
         tid_queue = &(hmac_user->tx_tid_queue[tid_idx]);
         irq_status = frw_osal_irq_lock();
         netbuf = tid_queue->buff_head.next;
+        if (netbuf == OSAL_NULL) {
+            frw_osal_irq_restore(irq_status);
+            continue;
+        }
         while (netbuf != (oal_netbuf_stru *)&tid_queue->buff_head) {
             /* 再释放netbuf缓存队列 */
             netbuf = hmac_tx_dequeue_first_mpdu(&tid_queue->buff_head);

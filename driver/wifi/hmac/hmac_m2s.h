@@ -67,8 +67,6 @@ osal_void hmac_m2s_mgr_param_info(const hal_to_dmac_device_stru *hal_device);
 osal_void hmac_m2s_show_blacklist_in_list(const hal_to_dmac_device_stru *hal_device);
 #endif
 osal_void hmac_m2s_update_switch_mgr_param(hal_to_dmac_device_stru *hal_device, hal_m2s_event_tpye_uint16 m2s_event);
-wlan_nss_enum_uint8 hmac_m2s_get_bss_max_nss(const hmac_vap_stru *hmac_vap, const oal_netbuf_stru *netbuf,
-    osal_u16 frame_len, oal_bool_enum_uint8 assoc_status);
 osal_u8 hmac_m2s_scan_get_num_sounding_dim(const oal_netbuf_stru *netbuf, osal_u16 frame_len);
 oal_bool_enum_uint8 hmac_m2s_get_bss_support_opmode(const hmac_vap_stru *hmac_vap, osal_u8 *frame_body,
     osal_u16 frame_len);

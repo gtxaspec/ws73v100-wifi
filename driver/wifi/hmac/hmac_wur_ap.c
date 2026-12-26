@@ -31,7 +31,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_WUR_AP_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 /* 2 全局变量定义 */
 osal_u8 g_wur_twbtt_bcn_en = 0; /* TWBTT发送WUR BEACON帧开关 */

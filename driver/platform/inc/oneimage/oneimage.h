@@ -8,12 +8,13 @@
 #define __ONEIMAGE_H__
 
 #include "platform/platform_linux_osal_oneimage.h"
+#if !defined CONFIG_NO_SECUREC
 #include "platform/platform_security_oneimage.h"
+#endif
 #include "platform/platform_linux_oal_oneimage.h"
 #include "platform/platform_hcc_oneimage.h"
+#include "platform/platform_uapi_oneimage.h"
 
-#ifdef WSCFG_ONEIMAGE
 #define platform_oneimage_rename(NAME)  NAME##_ws73
-#endif
 
 #endif /* #ifndef __ONEIMAGE_H__ */

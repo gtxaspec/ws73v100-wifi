@@ -13,6 +13,7 @@
 #include "alg_edca_opt.h"
 #include "alg_intf_det.h"
 #include "hmac_alg_config.h"
+#include "frw_common.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -30,13 +31,21 @@ extern "C" {
   1 全局变量定义
  *****************************************************************************/
 osal_u8 g_intrf_mode_notch_ch = 0; /* 底噪规避信道 */
+osal_u8 g_descend_11b_on_cnt = 0;
+osal_u8 g_descend_11b_off_cnt = 0;
+osal_u8 g_descend_11b_status = OSAL_FALSE;
+osal_u8 g_descend_11b_config_switch = OSAL_FALSE;
+
+/*****************************************************************************
+  2 宏定义
+****************************************************************************/
+#define DESCEND_11B_SWITCH_ON_RSSI_TH (-50)
+#define DESCEND_11B_SWITCH_OFF_RSSI_TH (-55)
+#define DESCEND_11B_SWITCH_CNT_TH (10)
 
 /*****************************************************************************
   2 函数声明
 ****************************************************************************/
-__attribute__((weak)) osal_void alg_edca_intrf_mode_process(hmac_vap_stru *hmac_vap, osal_u8 edca_switch);
-__attribute__((weak)) osal_void alg_cca_set_intrf_mode_switch(osal_u8 cca_switch);
-
 OAL_STATIC osal_s32 alg_intrf_mode_param(hmac_vap_stru *hmac_vap, frw_msg *msg);
 osal_s32 alg_intrf_mode_config_param(hmac_vap_stru *hmac_vap, frw_msg *msg);
 osal_s32 alg_intrf_mode_todmac_config_param(hmac_vap_stru *hmac_vap, frw_msg *msg);
@@ -45,6 +54,64 @@ OAL_STATIC osal_void alg_intrf_mode_chk_to_do_sgl_tone_notch(hmac_vap_stru *hmac
 /*****************************************************************************
   3 函数实现
 ****************************************************************************/
+OAL_STATIC osal_void alg_intrf_mode_set_11b_switch(osal_u8 descend_11b_switch)
+{
+    g_descend_11b_config_switch = descend_11b_switch;
+}
+
+osal_void alg_intrf_mode_rx_process(const hmac_vap_stru *hmac_vap, osal_s16 mgmt_rssi, osal_s16 data_rssi)
+{
+    osal_s16 rx_rssi;
+    osal_u8 descend_11b_switch = g_descend_11b_status;
+    mac_ioctl_alg_intrf_mode_param_stru intrf_mode_info = {0};
+    frw_msg msg_info = {0};
+    osal_s32 ret;
+
+    if (osal_unlikely(hmac_vap == OSAL_NULL)) {
+        return;
+    }
+
+    if (g_descend_11b_config_switch == OSAL_FALSE) {
+        return;
+    }
+
+    rx_rssi = oal_get_real_rssi(get_rssi_min(mgmt_rssi, data_rssi));
+    if (rx_rssi > DESCEND_11B_SWITCH_ON_RSSI_TH) {
+        g_descend_11b_on_cnt++;
+        g_descend_11b_off_cnt = 0;
+    } else if (rx_rssi < DESCEND_11B_SWITCH_OFF_RSSI_TH) {
+        g_descend_11b_off_cnt++;
+        g_descend_11b_on_cnt = 0;
+    }
+
+    if (g_descend_11b_on_cnt >= DESCEND_11B_SWITCH_CNT_TH) {
+        g_descend_11b_on_cnt = 0;
+        descend_11b_switch = OSAL_TRUE;
+    }
+
+    if (g_descend_11b_off_cnt >= DESCEND_11B_SWITCH_CNT_TH) {
+        g_descend_11b_off_cnt = 0;
+        descend_11b_switch = OSAL_FALSE;
+    }
+
+    if (g_descend_11b_status == descend_11b_switch) {
+        return;
+    }
+
+    intrf_mode_info.alg_intrf_mode_cfg = MAC_ALG_INTRF_MODE_NO_11B_SWITCH;
+    intrf_mode_info.value = descend_11b_switch;
+
+    cfg_msg_init((osal_u8 *)&intrf_mode_info, OAL_SIZEOF(intrf_mode_info), OSAL_NULL, 0, &msg_info);
+    ret = frw_send_msg_to_device(hmac_vap->vap_id, WLAN_MSG_H2D_CFG_ALG_INTRF_MODE_CFG, &msg_info, OSAL_FALSE);
+    if (ret != OAL_SUCC) {
+        oam_warning_log0(0, OAM_SF_ANY, "{alg_intrf_mode_rx_process::frw_send_msg_to_device failed!}");
+        return;
+    }
+
+    g_descend_11b_status = descend_11b_switch;
+    return;
+}
+
 /******************************************************************************
  功能描述  : 干扰场景优化算法参数配置
 ******************************************************************************/
@@ -80,6 +147,9 @@ osal_s32 alg_intrf_mode_param(hmac_vap_stru *hmac_vap, frw_msg *msg)
         alg_intrf_mode_chk_to_do_sgl_tone_notch(hmac_vap, (osal_u8)intrf_mode->value);
     }
 
+    if (intrf_mode->alg_intrf_mode_cfg == MAC_ALG_INTRF_MODE_NO_11B_SWITCH) {
+        alg_intrf_mode_set_11b_switch((osal_u8)intrf_mode->value);
+    }
     return OAL_SUCC;
 }
 
@@ -155,18 +225,6 @@ osal_void alg_intrf_mode_chk_to_do_sgl_tone_notch(hmac_vap_stru *hmac_vap, osal_
     oam_warning_log3(0, OAM_SF_ANY,
         "{alg_intrf_mode_chk_to_do_sgl_tone_notch::switch[%d] need_write[%d] g_intrf_mode_notch_ch[%d]\r\n",
         switch_val, need_write, g_intrf_mode_notch_ch);
-}
-
-__attribute__((weak)) osal_void alg_edca_intrf_mode_process(hmac_vap_stru *hmac_vap, osal_u8 edca_switch)
-{
-    unref_param(hmac_vap);
-    unref_param(edca_switch);
-    return;
-}
-__attribute__((weak)) osal_void alg_cca_set_intrf_mode_switch(osal_u8 cca_switch)
-{
-    unref_param(cca_switch);
-    return;
 }
 
 #ifdef __cplusplus

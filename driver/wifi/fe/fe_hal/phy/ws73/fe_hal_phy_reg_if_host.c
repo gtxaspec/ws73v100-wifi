@@ -22,12 +22,12 @@ extern "C" {
  *  Input       : osal_u32 dyn_tx_power_cali: 1 bits
  *  Return      : void
  */
-osal_void hal_set_dyn_tx_power_cali_dyn_tx_power_cali(osal_u32 _FthwLPwuiTW_w6GoB_)
+osal_void hal_set_dyn_tx_power_cali_dyn_tx_power_cali(osal_u32 xFthwLPwuiTW_w6GoB_)
 {
     osal_u32 tx_dyn_tx_power_cali = hal_reg_read(HH503_PHY_BANK3_BASE_0x11C);
     u_dyn_tx_power_cali val;
     val.u32 = tx_dyn_tx_power_cali;
-    val.bits._FthwLPwuiTW_w6GoB_ = _FthwLPwuiTW_w6GoB_;
+    val.bits.xFthwLPwuiTW_w6GoB_ = xFthwLPwuiTW_w6GoB_;
     hal_reg_write(HH503_PHY_BANK3_BASE_0x11C, val.u32);
 }
 /*
@@ -36,12 +36,12 @@ osal_void hal_set_dyn_tx_power_cali_dyn_tx_power_cali(osal_u32 _FthwLPwuiTW_w6Go
  *  Input       : osal_u32 power_accum_delay: 20 bits
  *  Return      : void
  */
-osal_void hal_set_tx_power_accum_delay_power_accum_delay(osal_u32 _GvqmwOzCCSIO4mxzQ_)
+osal_void hal_set_tx_power_accum_delay_power_accum_delay(osal_u32 xGvqmwOzCCSIO4mxzQ_)
 {
     osal_u32 tx_power_accum_delay = hal_reg_read(HH503_PHY_BANK3_BASE_0x1A4);
     u_tx_power_accum_delay val;
     val.u32 = tx_power_accum_delay;
-    val.bits._GvqmwOzCCSIO4mxzQ_ = _GvqmwOzCCSIO4mxzQ_;
+    val.bits.xGvqmwOzCCSIO4mxzQ_ = xGvqmwOzCCSIO4mxzQ_;
     hal_reg_write(HH503_PHY_BANK3_BASE_0x1A4, val.u32);
 }
 /*
@@ -50,12 +50,12 @@ osal_void hal_set_tx_power_accum_delay_power_accum_delay(osal_u32 _GvqmwOzCCSIO4
  *  Input       : osal_u32 cfg_fb_pwr_calc_prd: 4 bits
  *  Return      : void
  */
-osal_void hal_set_cali_new_add_reg_cfg_fb_pwr_calc_prd(osal_u32 _Ct2OtyOGqwOCzxCOGw4_)
+osal_void hal_set_cali_new_add_reg_cfg_fb_pwr_calc_prd(osal_u32 xCt2OtyOGqwOCzxCOGw4_)
 {
     osal_u32 cali_new_add_reg = hal_reg_read(HH503_PHY_BANK3_BASE_0x350);
     u_cali_new_add_reg val;
     val.u32 = cali_new_add_reg;
-    val.bits._Ct2OtyOGqwOCzxCOGw4_ = _Ct2OtyOGqwOCzxCOGw4_;
+    val.bits.xCt2OtyOGqwOCzxCOGw4_ = xCt2OtyOGqwOCzxCOGw4_;
     hal_reg_write(HH503_PHY_BANK3_BASE_0x350, val.u32);
 }
 #endif
@@ -65,12 +65,12 @@ osal_void hal_set_cali_new_add_reg_cfg_fb_pwr_calc_prd(osal_u32 _Ct2OtyOGqwOCzxC
  *  Input       : osal_u32 cfg_tpc_ram_period: 1 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_ram_access_reg1_cfg_tpc_ram_period(osal_u32 _Ct2ORGCOwzIOGmwlv4_)
+osal_void hal_set_tpc_ram_access_reg1_cfg_tpc_ram_period(osal_u32 xCt2ORGCOwzIOGmwlv4_)
 {
     osal_u32 tpc_ram_access_reg1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1A4);
     u_tpc_ram_access_reg1 val;
     val.u32 = tpc_ram_access_reg1;
-    val.bits._Ct2ORGCOwzIOGmwlv4_ = _Ct2ORGCOwzIOGmwlv4_;
+    val.bits.xCt2ORGCOwzIOGmwlv4_ = xCt2ORGCOwzIOGmwlv4_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1A4, val.u32);
 }
 /*
@@ -79,12 +79,12 @@ osal_void hal_set_tpc_ram_access_reg1_cfg_tpc_ram_period(osal_u32 _Ct2ORGCOwzIOG
  *  Input       : osal_u32 cfg_indirect_rw_mode: 1 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_ram_access_reg1_cfg_indirect_rw_mode(osal_u32 _6NgwBhFB_W6Lw_TwSiFW_)
+osal_void hal_set_tpc_ram_access_reg1_cfg_indirect_rw_mode(osal_u32 x6NgwBhFB_W6Lw_TwSiFW_)
 {
     osal_u32 tpc_ram_access_reg1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1A4);
     u_tpc_ram_access_reg1 val;
     val.u32 = tpc_ram_access_reg1;
-    val.bits._6NgwBhFB_W6Lw_TwSiFW_ = _6NgwBhFB_W6Lw_TwSiFW_;
+    val.bits.x6NgwBhFB_W6Lw_TwSiFW_ = x6NgwBhFB_W6Lw_TwSiFW_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1A4, val.u32);
 }
 /*
@@ -93,12 +93,12 @@ osal_void hal_set_tpc_ram_access_reg1_cfg_indirect_rw_mode(osal_u32 _6NgwBhFB_W6
  *  Input       : osal_u32 cfg_tpc_table_access_addr: 8 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_ram_access_reg1_cfg_tpc_table_access_addr(osal_u32 _Ct2ORGCORzyxmOzCCmssOz44w_)
+osal_void hal_set_tpc_ram_access_reg1_cfg_tpc_table_access_addr(osal_u32 xCt2ORGCORzyxmOzCCmssOz44w_)
 {
     osal_u32 tpc_ram_access_reg1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1A4);
     u_tpc_ram_access_reg1 val;
     val.u32 = tpc_ram_access_reg1;
-    val.bits._Ct2ORGCORzyxmOzCCmssOz44w_ = _Ct2ORGCORzyxmOzCCmssOz44w_;
+    val.bits.xCt2ORGCORzyxmOzCCmssOz44w_ = xCt2ORGCORzyxmOzCCmssOz44w_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1A4, val.u32);
 }
 #endif
@@ -108,12 +108,12 @@ osal_void hal_set_tpc_ram_access_reg1_cfg_tpc_table_access_addr(osal_u32 _Ct2ORG
  *  Input       : osal_u32 cfg_tpc_table_wr_data: 26 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_ram_access_reg2_cfg_tpc_table_wr_data(osal_u32 _6NgwLu6wLGjoWwT_wFGLG_)
+osal_void hal_set_tpc_ram_access_reg2_cfg_tpc_table_wr_data(osal_u32 x6NgwLu6wLGjoWwT_wFGLG_)
 {
     osal_u32 tpc_ram_access_reg2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1A8);
     u_tpc_ram_access_reg2 val;
     val.u32 = tpc_ram_access_reg2;
-    val.bits._6NgwLu6wLGjoWwT_wFGLG_ = _6NgwLu6wLGjoWwT_wFGLG_;
+    val.bits.x6NgwLu6wLGjoWwT_wFGLG_ = x6NgwLu6wLGjoWwT_wFGLG_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1A8, val.u32);
 }
 #if !(defined(_PRE_WLAN_ATE) || defined(_PRE_WIFI_EDA))
@@ -123,12 +123,12 @@ osal_void hal_set_tpc_ram_access_reg2_cfg_tpc_table_wr_data(osal_u32 _6NgwLu6wLG
  *  Input       : osal_u32 cfg_rf_ppa_code_lut0: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut0_cfg_rf_ppa_code_lut0(osal_u32 _Ct2OwtOGGzOCv4mOxSR3_)
+osal_void hal_set_rf_ppa_code_lut0_cfg_rf_ppa_code_lut0(osal_u32 xCt2OwtOGGzOCv4mOxSR3_)
 {
     osal_u32 rf_ppa_code_lut0 = hal_reg_read(HH503_PHY_BANK2_BASE_0x254);
     u_rf_ppa_code_lut0 val;
     val.u32 = rf_ppa_code_lut0;
-    val.bits._Ct2OwtOGGzOCv4mOxSR3_ = _Ct2OwtOGGzOCv4mOxSR3_;
+    val.bits.xCt2OwtOGGzOCv4mOxSR3_ = xCt2OwtOGGzOCv4mOxSR3_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x254, val.u32);
 }
 /*
@@ -142,7 +142,7 @@ osal_u32 hal_get_rf_ppa_code_lut0_cfg_rf_ppa_code_lut0(osal_void)
     osal_u32 rf_ppa_code_lut0 = hal_reg_read(HH503_PHY_BANK2_BASE_0x254);
     u_rf_ppa_code_lut0 val;
     val.u32 = rf_ppa_code_lut0;
-    return val.bits._Ct2OwtOGGzOCv4mOxSR3_;
+    return val.bits.xCt2OwtOGGzOCv4mOxSR3_;
 }
 /*
  *  Function    : rf_ppa_code_lut0_cfg_rf_ppa_code_lut1
@@ -150,12 +150,12 @@ osal_u32 hal_get_rf_ppa_code_lut0_cfg_rf_ppa_code_lut0(osal_void)
  *  Input       : osal_u32 cfg_rf_ppa_code_lut1: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut0_cfg_rf_ppa_code_lut1(osal_u32 _6Ngw_NwuuGw6iFWwodL0_)
+osal_void hal_set_rf_ppa_code_lut0_cfg_rf_ppa_code_lut1(osal_u32 x6Ngw_NwuuGw6iFWwodL0_)
 {
     osal_u32 rf_ppa_code_lut0 = hal_reg_read(HH503_PHY_BANK2_BASE_0x254);
     u_rf_ppa_code_lut0 val;
     val.u32 = rf_ppa_code_lut0;
-    val.bits._6Ngw_NwuuGw6iFWwodL0_ = _6Ngw_NwuuGw6iFWwodL0_;
+    val.bits.x6Ngw_NwuuGw6iFWwodL0_ = x6Ngw_NwuuGw6iFWwodL0_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x254, val.u32);
 }
 /*
@@ -169,7 +169,7 @@ osal_u32 hal_get_rf_ppa_code_lut0_cfg_rf_ppa_code_lut1(osal_void)
     osal_u32 rf_ppa_code_lut0 = hal_reg_read(HH503_PHY_BANK2_BASE_0x254);
     u_rf_ppa_code_lut0 val;
     val.u32 = rf_ppa_code_lut0;
-    return val.bits._6Ngw_NwuuGw6iFWwodL0_;
+    return val.bits.x6Ngw_NwuuGw6iFWwodL0_;
 }
 /*
  *  Function    : rf_ppa_code_lut1_cfg_rf_ppa_code_lut2
@@ -177,12 +177,12 @@ osal_u32 hal_get_rf_ppa_code_lut0_cfg_rf_ppa_code_lut1(osal_void)
  *  Input       : osal_u32 cfg_rf_ppa_code_lut2: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut1_cfg_rf_ppa_code_lut2(osal_u32 _Ct2OwtOGGzOCv4mOxSRZ_)
+osal_void hal_set_rf_ppa_code_lut1_cfg_rf_ppa_code_lut2(osal_u32 xCt2OwtOGGzOCv4mOxSRZ_)
 {
     osal_u32 rf_ppa_code_lut1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x258);
     u_rf_ppa_code_lut1 val;
     val.u32 = rf_ppa_code_lut1;
-    val.bits._Ct2OwtOGGzOCv4mOxSRZ_ = _Ct2OwtOGGzOCv4mOxSRZ_;
+    val.bits.xCt2OwtOGGzOCv4mOxSRZ_ = xCt2OwtOGGzOCv4mOxSRZ_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x258, val.u32);
 }
 /*
@@ -196,7 +196,7 @@ osal_u32 hal_get_rf_ppa_code_lut1_cfg_rf_ppa_code_lut2(osal_void)
     osal_u32 rf_ppa_code_lut1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x258);
     u_rf_ppa_code_lut1 val;
     val.u32 = rf_ppa_code_lut1;
-    return val.bits._Ct2OwtOGGzOCv4mOxSRZ_;
+    return val.bits.xCt2OwtOGGzOCv4mOxSRZ_;
 }
 /*
  *  Function    : rf_ppa_code_lut1_cfg_rf_ppa_code_lut3
@@ -204,12 +204,12 @@ osal_u32 hal_get_rf_ppa_code_lut1_cfg_rf_ppa_code_lut2(osal_void)
  *  Input       : osal_u32 cfg_rf_ppa_code_lut3: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut1_cfg_rf_ppa_code_lut3(osal_u32 _Ct2OwtOGGzOCv4mOxSRi_)
+osal_void hal_set_rf_ppa_code_lut1_cfg_rf_ppa_code_lut3(osal_u32 xCt2OwtOGGzOCv4mOxSRi_)
 {
     osal_u32 rf_ppa_code_lut1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x258);
     u_rf_ppa_code_lut1 val;
     val.u32 = rf_ppa_code_lut1;
-    val.bits._Ct2OwtOGGzOCv4mOxSRi_ = _Ct2OwtOGGzOCv4mOxSRi_;
+    val.bits.xCt2OwtOGGzOCv4mOxSRi_ = xCt2OwtOGGzOCv4mOxSRi_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x258, val.u32);
 }
 /*
@@ -223,7 +223,7 @@ osal_u32 hal_get_rf_ppa_code_lut1_cfg_rf_ppa_code_lut3(osal_void)
     osal_u32 rf_ppa_code_lut1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x258);
     u_rf_ppa_code_lut1 val;
     val.u32 = rf_ppa_code_lut1;
-    return val.bits._Ct2OwtOGGzOCv4mOxSRi_;
+    return val.bits.xCt2OwtOGGzOCv4mOxSRi_;
 }
 /*
  *  Function    : rf_ppa_code_lut2_cfg_rf_ppa_code_lut4
@@ -231,12 +231,12 @@ osal_u32 hal_get_rf_ppa_code_lut1_cfg_rf_ppa_code_lut3(osal_void)
  *  Input       : osal_u32 cfg_rf_ppa_code_lut4: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut2_cfg_rf_ppa_code_lut4(osal_u32 _6Ngw_NwuuGw6iFWwodLD_)
+osal_void hal_set_rf_ppa_code_lut2_cfg_rf_ppa_code_lut4(osal_u32 x6Ngw_NwuuGw6iFWwodLD_)
 {
     osal_u32 rf_ppa_code_lut2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x25C);
     u_rf_ppa_code_lut2 val;
     val.u32 = rf_ppa_code_lut2;
-    val.bits._6Ngw_NwuuGw6iFWwodLD_ = _6Ngw_NwuuGw6iFWwodLD_;
+    val.bits.x6Ngw_NwuuGw6iFWwodLD_ = x6Ngw_NwuuGw6iFWwodLD_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x25C, val.u32);
 }
 /*
@@ -250,7 +250,7 @@ osal_u32 hal_get_rf_ppa_code_lut2_cfg_rf_ppa_code_lut4(osal_void)
     osal_u32 rf_ppa_code_lut2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x25C);
     u_rf_ppa_code_lut2 val;
     val.u32 = rf_ppa_code_lut2;
-    return val.bits._6Ngw_NwuuGw6iFWwodLD_;
+    return val.bits.x6Ngw_NwuuGw6iFWwodLD_;
 }
 /*
  *  Function    : rf_ppa_code_lut2_cfg_rf_ppa_code_lut5
@@ -258,12 +258,12 @@ osal_u32 hal_get_rf_ppa_code_lut2_cfg_rf_ppa_code_lut4(osal_void)
  *  Input       : osal_u32 cfg_rf_ppa_code_lut5: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut2_cfg_rf_ppa_code_lut5(osal_u32 _Ct2OwtOGGzOCv4mOxSRa_)
+osal_void hal_set_rf_ppa_code_lut2_cfg_rf_ppa_code_lut5(osal_u32 xCt2OwtOGGzOCv4mOxSRa_)
 {
     osal_u32 rf_ppa_code_lut2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x25C);
     u_rf_ppa_code_lut2 val;
     val.u32 = rf_ppa_code_lut2;
-    val.bits._Ct2OwtOGGzOCv4mOxSRa_ = _Ct2OwtOGGzOCv4mOxSRa_;
+    val.bits.xCt2OwtOGGzOCv4mOxSRa_ = xCt2OwtOGGzOCv4mOxSRa_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x25C, val.u32);
 }
 /*
@@ -277,7 +277,7 @@ osal_u32 hal_get_rf_ppa_code_lut2_cfg_rf_ppa_code_lut5(osal_void)
     osal_u32 rf_ppa_code_lut2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x25C);
     u_rf_ppa_code_lut2 val;
     val.u32 = rf_ppa_code_lut2;
-    return val.bits._Ct2OwtOGGzOCv4mOxSRa_;
+    return val.bits.xCt2OwtOGGzOCv4mOxSRa_;
 }
 /*
  *  Function    : rf_ppa_code_lut3_cfg_rf_ppa_code_lut6
@@ -285,12 +285,12 @@ osal_u32 hal_get_rf_ppa_code_lut2_cfg_rf_ppa_code_lut5(osal_void)
  *  Input       : osal_u32 cfg_rf_ppa_code_lut6: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut3_cfg_rf_ppa_code_lut6(osal_u32 _6Ngw_NwuuGw6iFWwodLX_)
+osal_void hal_set_rf_ppa_code_lut3_cfg_rf_ppa_code_lut6(osal_u32 x6Ngw_NwuuGw6iFWwodLX_)
 {
     osal_u32 rf_ppa_code_lut3 = hal_reg_read(HH503_PHY_BANK2_BASE_0x260);
     u_rf_ppa_code_lut3 val;
     val.u32 = rf_ppa_code_lut3;
-    val.bits._6Ngw_NwuuGw6iFWwodLX_ = _6Ngw_NwuuGw6iFWwodLX_;
+    val.bits.x6Ngw_NwuuGw6iFWwodLX_ = x6Ngw_NwuuGw6iFWwodLX_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x260, val.u32);
 }
 /*
@@ -304,7 +304,7 @@ osal_u32 hal_get_rf_ppa_code_lut3_cfg_rf_ppa_code_lut6(osal_void)
     osal_u32 rf_ppa_code_lut3 = hal_reg_read(HH503_PHY_BANK2_BASE_0x260);
     u_rf_ppa_code_lut3 val;
     val.u32 = rf_ppa_code_lut3;
-    return val.bits._6Ngw_NwuuGw6iFWwodLX_;
+    return val.bits.x6Ngw_NwuuGw6iFWwodLX_;
 }
 /*
  *  Function    : rf_ppa_code_lut3_cfg_rf_ppa_code_lut7
@@ -312,12 +312,12 @@ osal_u32 hal_get_rf_ppa_code_lut3_cfg_rf_ppa_code_lut6(osal_void)
  *  Input       : osal_u32 cfg_rf_ppa_code_lut7: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut3_cfg_rf_ppa_code_lut7(osal_u32 _Ct2OwtOGGzOCv4mOxSR9_)
+osal_void hal_set_rf_ppa_code_lut3_cfg_rf_ppa_code_lut7(osal_u32 xCt2OwtOGGzOCv4mOxSR9_)
 {
     osal_u32 rf_ppa_code_lut3 = hal_reg_read(HH503_PHY_BANK2_BASE_0x260);
     u_rf_ppa_code_lut3 val;
     val.u32 = rf_ppa_code_lut3;
-    val.bits._Ct2OwtOGGzOCv4mOxSR9_ = _Ct2OwtOGGzOCv4mOxSR9_;
+    val.bits.xCt2OwtOGGzOCv4mOxSR9_ = xCt2OwtOGGzOCv4mOxSR9_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x260, val.u32);
 }
 /*
@@ -331,7 +331,7 @@ osal_u32 hal_get_rf_ppa_code_lut3_cfg_rf_ppa_code_lut7(osal_void)
     osal_u32 rf_ppa_code_lut3 = hal_reg_read(HH503_PHY_BANK2_BASE_0x260);
     u_rf_ppa_code_lut3 val;
     val.u32 = rf_ppa_code_lut3;
-    return val.bits._Ct2OwtOGGzOCv4mOxSR9_;
+    return val.bits.xCt2OwtOGGzOCv4mOxSR9_;
 }
 /*
  *  Function    : rf_ppa_code_lut4_cfg_rf_ppa_code_lut8
@@ -339,12 +339,12 @@ osal_u32 hal_get_rf_ppa_code_lut3_cfg_rf_ppa_code_lut7(osal_void)
  *  Input       : osal_u32 cfg_rf_ppa_code_lut8: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut4_cfg_rf_ppa_code_lut8(osal_u32 _6Ngw_NwuuGw6iFWwodLU_)
+osal_void hal_set_rf_ppa_code_lut4_cfg_rf_ppa_code_lut8(osal_u32 x6Ngw_NwuuGw6iFWwodLU_)
 {
     osal_u32 rf_ppa_code_lut4 = hal_reg_read(HH503_PHY_BANK2_BASE_0x264);
     u_rf_ppa_code_lut4 val;
     val.u32 = rf_ppa_code_lut4;
-    val.bits._6Ngw_NwuuGw6iFWwodLU_ = _6Ngw_NwuuGw6iFWwodLU_;
+    val.bits.x6Ngw_NwuuGw6iFWwodLU_ = x6Ngw_NwuuGw6iFWwodLU_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x264, val.u32);
 }
 /*
@@ -358,7 +358,7 @@ osal_u32 hal_get_rf_ppa_code_lut4_cfg_rf_ppa_code_lut8(osal_void)
     osal_u32 rf_ppa_code_lut4 = hal_reg_read(HH503_PHY_BANK2_BASE_0x264);
     u_rf_ppa_code_lut4 val;
     val.u32 = rf_ppa_code_lut4;
-    return val.bits._6Ngw_NwuuGw6iFWwodLU_;
+    return val.bits.x6Ngw_NwuuGw6iFWwodLU_;
 }
 /*
  *  Function    : rf_ppa_code_lut4_cfg_rf_ppa_code_lut9
@@ -366,12 +366,12 @@ osal_u32 hal_get_rf_ppa_code_lut4_cfg_rf_ppa_code_lut8(osal_void)
  *  Input       : osal_u32 cfg_rf_ppa_code_lut9: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut4_cfg_rf_ppa_code_lut9(osal_u32 _Ct2OwtOGGzOCv4mOxSRc_)
+osal_void hal_set_rf_ppa_code_lut4_cfg_rf_ppa_code_lut9(osal_u32 xCt2OwtOGGzOCv4mOxSRc_)
 {
     osal_u32 rf_ppa_code_lut4 = hal_reg_read(HH503_PHY_BANK2_BASE_0x264);
     u_rf_ppa_code_lut4 val;
     val.u32 = rf_ppa_code_lut4;
-    val.bits._Ct2OwtOGGzOCv4mOxSRc_ = _Ct2OwtOGGzOCv4mOxSRc_;
+    val.bits.xCt2OwtOGGzOCv4mOxSRc_ = xCt2OwtOGGzOCv4mOxSRc_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x264, val.u32);
 }
 /*
@@ -385,7 +385,7 @@ osal_u32 hal_get_rf_ppa_code_lut4_cfg_rf_ppa_code_lut9(osal_void)
     osal_u32 rf_ppa_code_lut4 = hal_reg_read(HH503_PHY_BANK2_BASE_0x264);
     u_rf_ppa_code_lut4 val;
     val.u32 = rf_ppa_code_lut4;
-    return val.bits._Ct2OwtOGGzOCv4mOxSRc_;
+    return val.bits.xCt2OwtOGGzOCv4mOxSRc_;
 }
 /*
  *  Function    : rf_ppa_code_lut5_cfg_rf_ppa_code_lut10
@@ -393,12 +393,12 @@ osal_u32 hal_get_rf_ppa_code_lut4_cfg_rf_ppa_code_lut9(osal_void)
  *  Input       : osal_u32 cfg_rf_ppa_code_lut10: 16 bits
  *  Return      : void
  */
-osal_void hal_set_rf_ppa_code_lut5_cfg_rf_ppa_code_lut10(osal_u32 _Ct2OwtOGGzOCv4mOxSRr3_)
+osal_void hal_set_rf_ppa_code_lut5_cfg_rf_ppa_code_lut10(osal_u32 xCt2OwtOGGzOCv4mOxSRr3_)
 {
     osal_u32 rf_ppa_code_lut5 = hal_reg_read(HH503_PHY_BANK2_BASE_0x268);
     u_rf_ppa_code_lut5 val;
     val.u32 = rf_ppa_code_lut5;
-    val.bits._Ct2OwtOGGzOCv4mOxSRr3_ = _Ct2OwtOGGzOCv4mOxSRr3_;
+    val.bits.xCt2OwtOGGzOCv4mOxSRr3_ = xCt2OwtOGGzOCv4mOxSRr3_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x268, val.u32);
 }
 /*
@@ -412,7 +412,7 @@ osal_u32 hal_get_rf_ppa_code_lut5_cfg_rf_ppa_code_lut10(osal_void)
     osal_u32 rf_ppa_code_lut5 = hal_reg_read(HH503_PHY_BANK2_BASE_0x268);
     u_rf_ppa_code_lut5 val;
     val.u32 = rf_ppa_code_lut5;
-    return val.bits._Ct2OwtOGGzOCv4mOxSRr3_;
+    return val.bits.xCt2OwtOGGzOCv4mOxSRr3_;
 }
 #endif
 /*
@@ -421,12 +421,12 @@ osal_u32 hal_get_rf_ppa_code_lut5_cfg_rf_ppa_code_lut10(osal_void)
  *  Input       : osal_u32 cfg_rf_pa_code_lut0: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut0(osal_u32 _Ct2OwtOGzOCv4mOxSR3_)
+osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut0(osal_u32 xCt2OwtOGzOCv4mOxSR3_)
 {
     osal_u32 rf_pa_code_lut0 = hal_reg_read(HH503_PHY_BANK2_BASE_0x274);
     u_rf_pa_code_lut0 val;
     val.u32 = rf_pa_code_lut0;
-    val.bits._Ct2OwtOGzOCv4mOxSR3_ = _Ct2OwtOGzOCv4mOxSR3_;
+    val.bits.xCt2OwtOGzOCv4mOxSR3_ = xCt2OwtOGzOCv4mOxSR3_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x274, val.u32);
 }
 /*
@@ -435,12 +435,12 @@ osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut0(osal_u32 _Ct2OwtOGzOCv4mOx
  *  Input       : osal_u32 cfg_rf_pa_code_lut1: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut1(osal_u32 _6Ngw_NwuGw6iFWwodL0_)
+osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut1(osal_u32 x6Ngw_NwuGw6iFWwodL0_)
 {
     osal_u32 rf_pa_code_lut0 = hal_reg_read(HH503_PHY_BANK2_BASE_0x274);
     u_rf_pa_code_lut0 val;
     val.u32 = rf_pa_code_lut0;
-    val.bits._6Ngw_NwuGw6iFWwodL0_ = _6Ngw_NwuGw6iFWwodL0_;
+    val.bits.x6Ngw_NwuGw6iFWwodL0_ = x6Ngw_NwuGw6iFWwodL0_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x274, val.u32);
 }
 /*
@@ -449,12 +449,12 @@ osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut1(osal_u32 _6Ngw_NwuGw6iFWwo
  *  Input       : osal_u32 cfg_rf_pa_code_lut2: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut2(osal_u32 _Ct2OwtOGzOCv4mOxSRZ_)
+osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut2(osal_u32 xCt2OwtOGzOCv4mOxSRZ_)
 {
     osal_u32 rf_pa_code_lut0 = hal_reg_read(HH503_PHY_BANK2_BASE_0x274);
     u_rf_pa_code_lut0 val;
     val.u32 = rf_pa_code_lut0;
-    val.bits._Ct2OwtOGzOCv4mOxSRZ_ = _Ct2OwtOGzOCv4mOxSRZ_;
+    val.bits.xCt2OwtOGzOCv4mOxSRZ_ = xCt2OwtOGzOCv4mOxSRZ_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x274, val.u32);
 }
 /*
@@ -463,12 +463,12 @@ osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut2(osal_u32 _Ct2OwtOGzOCv4mOx
  *  Input       : osal_u32 cfg_rf_pa_code_lut3: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut3(osal_u32 _Ct2OwtOGzOCv4mOxSRi_)
+osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut3(osal_u32 xCt2OwtOGzOCv4mOxSRi_)
 {
     osal_u32 rf_pa_code_lut0 = hal_reg_read(HH503_PHY_BANK2_BASE_0x274);
     u_rf_pa_code_lut0 val;
     val.u32 = rf_pa_code_lut0;
-    val.bits._Ct2OwtOGzOCv4mOxSRi_ = _Ct2OwtOGzOCv4mOxSRi_;
+    val.bits.xCt2OwtOGzOCv4mOxSRi_ = xCt2OwtOGzOCv4mOxSRi_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x274, val.u32);
 }
 /*
@@ -477,12 +477,12 @@ osal_void hal_set_rf_pa_code_lut0_cfg_rf_pa_code_lut3(osal_u32 _Ct2OwtOGzOCv4mOx
  *  Input       : osal_u32 cfg_rf_pa_code_lut4: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut4(osal_u32 _6Ngw_NwuGw6iFWwodLD_)
+osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut4(osal_u32 x6Ngw_NwuGw6iFWwodLD_)
 {
     osal_u32 rf_pa_code_lut1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x278);
     u_rf_pa_code_lut1 val;
     val.u32 = rf_pa_code_lut1;
-    val.bits._6Ngw_NwuGw6iFWwodLD_ = _6Ngw_NwuGw6iFWwodLD_;
+    val.bits.x6Ngw_NwuGw6iFWwodLD_ = x6Ngw_NwuGw6iFWwodLD_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x278, val.u32);
 }
 /*
@@ -491,12 +491,12 @@ osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut4(osal_u32 _6Ngw_NwuGw6iFWwo
  *  Input       : osal_u32 cfg_rf_pa_code_lut5: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut5(osal_u32 _Ct2OwtOGzOCv4mOxSRa_)
+osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut5(osal_u32 xCt2OwtOGzOCv4mOxSRa_)
 {
     osal_u32 rf_pa_code_lut1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x278);
     u_rf_pa_code_lut1 val;
     val.u32 = rf_pa_code_lut1;
-    val.bits._Ct2OwtOGzOCv4mOxSRa_ = _Ct2OwtOGzOCv4mOxSRa_;
+    val.bits.xCt2OwtOGzOCv4mOxSRa_ = xCt2OwtOGzOCv4mOxSRa_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x278, val.u32);
 }
 /*
@@ -505,12 +505,12 @@ osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut5(osal_u32 _Ct2OwtOGzOCv4mOx
  *  Input       : osal_u32 cfg_rf_pa_code_lut6: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut6(osal_u32 _6Ngw_NwuGw6iFWwodLX_)
+osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut6(osal_u32 x6Ngw_NwuGw6iFWwodLX_)
 {
     osal_u32 rf_pa_code_lut1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x278);
     u_rf_pa_code_lut1 val;
     val.u32 = rf_pa_code_lut1;
-    val.bits._6Ngw_NwuGw6iFWwodLX_ = _6Ngw_NwuGw6iFWwodLX_;
+    val.bits.x6Ngw_NwuGw6iFWwodLX_ = x6Ngw_NwuGw6iFWwodLX_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x278, val.u32);
 }
 /*
@@ -519,12 +519,12 @@ osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut6(osal_u32 _6Ngw_NwuGw6iFWwo
  *  Input       : osal_u32 cfg_rf_pa_code_lut7: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut7(osal_u32 _Ct2OwtOGzOCv4mOxSR9_)
+osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut7(osal_u32 xCt2OwtOGzOCv4mOxSR9_)
 {
     osal_u32 rf_pa_code_lut1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x278);
     u_rf_pa_code_lut1 val;
     val.u32 = rf_pa_code_lut1;
-    val.bits._Ct2OwtOGzOCv4mOxSR9_ = _Ct2OwtOGzOCv4mOxSR9_;
+    val.bits.xCt2OwtOGzOCv4mOxSR9_ = xCt2OwtOGzOCv4mOxSR9_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x278, val.u32);
 }
 /*
@@ -533,12 +533,12 @@ osal_void hal_set_rf_pa_code_lut1_cfg_rf_pa_code_lut7(osal_u32 _Ct2OwtOGzOCv4mOx
  *  Input       : osal_u32 cfg_rf_pa_code_lut8: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut8(osal_u32 _6Ngw_NwuGw6iFWwodLU_)
+osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut8(osal_u32 x6Ngw_NwuGw6iFWwodLU_)
 {
     osal_u32 rf_pa_code_lut2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x27C);
     u_rf_pa_code_lut2 val;
     val.u32 = rf_pa_code_lut2;
-    val.bits._6Ngw_NwuGw6iFWwodLU_ = _6Ngw_NwuGw6iFWwodLU_;
+    val.bits.x6Ngw_NwuGw6iFWwodLU_ = x6Ngw_NwuGw6iFWwodLU_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x27C, val.u32);
 }
 /*
@@ -547,12 +547,12 @@ osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut8(osal_u32 _6Ngw_NwuGw6iFWwo
  *  Input       : osal_u32 cfg_rf_pa_code_lut9: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut9(osal_u32 _Ct2OwtOGzOCv4mOxSRc_)
+osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut9(osal_u32 xCt2OwtOGzOCv4mOxSRc_)
 {
     osal_u32 rf_pa_code_lut2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x27C);
     u_rf_pa_code_lut2 val;
     val.u32 = rf_pa_code_lut2;
-    val.bits._Ct2OwtOGzOCv4mOxSRc_ = _Ct2OwtOGzOCv4mOxSRc_;
+    val.bits.xCt2OwtOGzOCv4mOxSRc_ = xCt2OwtOGzOCv4mOxSRc_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x27C, val.u32);
 }
 /*
@@ -561,12 +561,12 @@ osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut9(osal_u32 _Ct2OwtOGzOCv4mOx
  *  Input       : osal_u32 cfg_rf_pa_code_lut10: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut10(osal_u32 _Ct2OwtOGzOCv4mOxSRr3_)
+osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut10(osal_u32 xCt2OwtOGzOCv4mOxSRr3_)
 {
     osal_u32 rf_pa_code_lut2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x27C);
     u_rf_pa_code_lut2 val;
     val.u32 = rf_pa_code_lut2;
-    val.bits._Ct2OwtOGzOCv4mOxSRr3_ = _Ct2OwtOGzOCv4mOxSRr3_;
+    val.bits.xCt2OwtOGzOCv4mOxSRr3_ = xCt2OwtOGzOCv4mOxSRr3_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x27C, val.u32);
 }
 /*
@@ -575,12 +575,12 @@ osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut10(osal_u32 _Ct2OwtOGzOCv4mO
  *  Input       : osal_u32 cfg_rf_pa_code_lut11: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut11(osal_u32 _6Ngw_NwuGw6iFWwodL00_)
+osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut11(osal_u32 x6Ngw_NwuGw6iFWwodL00_)
 {
     osal_u32 rf_pa_code_lut2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x27C);
     u_rf_pa_code_lut2 val;
     val.u32 = rf_pa_code_lut2;
-    val.bits._6Ngw_NwuGw6iFWwodL00_ = _6Ngw_NwuGw6iFWwodL00_;
+    val.bits.x6Ngw_NwuGw6iFWwodL00_ = x6Ngw_NwuGw6iFWwodL00_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x27C, val.u32);
 }
 /*
@@ -589,12 +589,12 @@ osal_void hal_set_rf_pa_code_lut2_cfg_rf_pa_code_lut11(osal_u32 _6Ngw_NwuGw6iFWw
  *  Input       : osal_u32 cfg_rf_pa_code_lut12: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut12(osal_u32 _Ct2OwtOGzOCv4mOxSRrZ_)
+osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut12(osal_u32 xCt2OwtOGzOCv4mOxSRrZ_)
 {
     osal_u32 rf_pa_code_lut3 = hal_reg_read(HH503_PHY_BANK2_BASE_0x280);
     u_rf_pa_code_lut3 val;
     val.u32 = rf_pa_code_lut3;
-    val.bits._Ct2OwtOGzOCv4mOxSRrZ_ = _Ct2OwtOGzOCv4mOxSRrZ_;
+    val.bits.xCt2OwtOGzOCv4mOxSRrZ_ = xCt2OwtOGzOCv4mOxSRrZ_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x280, val.u32);
 }
 /*
@@ -603,12 +603,12 @@ osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut12(osal_u32 _Ct2OwtOGzOCv4mO
  *  Input       : osal_u32 cfg_rf_pa_code_lut13: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut13(osal_u32 _Ct2OwtOGzOCv4mOxSRri_)
+osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut13(osal_u32 xCt2OwtOGzOCv4mOxSRri_)
 {
     osal_u32 rf_pa_code_lut3 = hal_reg_read(HH503_PHY_BANK2_BASE_0x280);
     u_rf_pa_code_lut3 val;
     val.u32 = rf_pa_code_lut3;
-    val.bits._Ct2OwtOGzOCv4mOxSRri_ = _Ct2OwtOGzOCv4mOxSRri_;
+    val.bits.xCt2OwtOGzOCv4mOxSRri_ = xCt2OwtOGzOCv4mOxSRri_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x280, val.u32);
 }
 /*
@@ -617,12 +617,12 @@ osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut13(osal_u32 _Ct2OwtOGzOCv4mO
  *  Input       : osal_u32 cfg_rf_pa_code_lut14: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut14(osal_u32 _6Ngw_NwuGw6iFWwodL0D_)
+osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut14(osal_u32 x6Ngw_NwuGw6iFWwodL0D_)
 {
     osal_u32 rf_pa_code_lut3 = hal_reg_read(HH503_PHY_BANK2_BASE_0x280);
     u_rf_pa_code_lut3 val;
     val.u32 = rf_pa_code_lut3;
-    val.bits._6Ngw_NwuGw6iFWwodL0D_ = _6Ngw_NwuGw6iFWwodL0D_;
+    val.bits.x6Ngw_NwuGw6iFWwodL0D_ = x6Ngw_NwuGw6iFWwodL0D_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x280, val.u32);
 }
 /*
@@ -631,12 +631,12 @@ osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut14(osal_u32 _6Ngw_NwuGw6iFWw
  *  Input       : osal_u32 cfg_rf_pa_code_lut15: 8 bits
  *  Return      : void
  */
-osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut15(osal_u32 _Ct2OwtOGzOCv4mOxSRra_)
+osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut15(osal_u32 xCt2OwtOGzOCv4mOxSRra_)
 {
     osal_u32 rf_pa_code_lut3 = hal_reg_read(HH503_PHY_BANK2_BASE_0x280);
     u_rf_pa_code_lut3 val;
     val.u32 = rf_pa_code_lut3;
-    val.bits._Ct2OwtOGzOCv4mOxSRra_ = _Ct2OwtOGzOCv4mOxSRra_;
+    val.bits.xCt2OwtOGzOCv4mOxSRra_ = xCt2OwtOGzOCv4mOxSRra_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x280, val.u32);
 }
 
@@ -646,12 +646,12 @@ osal_void hal_set_rf_pa_code_lut3_cfg_rf_pa_code_lut15(osal_u32 _Ct2OwtOGzOCv4mO
  *  Input       : osal_u32 cfg_tpc_boundary_0: 8 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_boundary_threshold1_cfg_tpc_boundary_0(osal_u32 _6NgwLu6wjidhFG_twy_)
+osal_void hal_set_tpc_boundary_threshold1_cfg_tpc_boundary_0(osal_u32 x6NgwLu6wjidhFG_twy_)
 {
     osal_u32 tpc_boundary_threshold1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B0);
     u_tpc_boundary_threshold1 val;
     val.u32 = tpc_boundary_threshold1;
-    val.bits._6NgwLu6wjidhFG_twy_ = _6NgwLu6wjidhFG_twy_;
+    val.bits.x6NgwLu6wjidhFG_twy_ = x6NgwLu6wjidhFG_twy_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B0, val.u32);
 }
 /*
@@ -660,12 +660,12 @@ osal_void hal_set_tpc_boundary_threshold1_cfg_tpc_boundary_0(osal_u32 _6NgwLu6wj
  *  Input       : osal_u32 cfg_tpc_boundary_1: 8 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_boundary_threshold1_cfg_tpc_boundary_1(osal_u32 _Ct2ORGCOyvSo4zwQOr_)
+osal_void hal_set_tpc_boundary_threshold1_cfg_tpc_boundary_1(osal_u32 xCt2ORGCOyvSo4zwQOr_)
 {
     osal_u32 tpc_boundary_threshold1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B0);
     u_tpc_boundary_threshold1 val;
     val.u32 = tpc_boundary_threshold1;
-    val.bits._Ct2ORGCOyvSo4zwQOr_ = _Ct2ORGCOyvSo4zwQOr_;
+    val.bits.xCt2ORGCOyvSo4zwQOr_ = xCt2ORGCOyvSo4zwQOr_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B0, val.u32);
 }
 /*
@@ -674,12 +674,12 @@ osal_void hal_set_tpc_boundary_threshold1_cfg_tpc_boundary_1(osal_u32 _Ct2ORGCOy
  *  Input       : osal_u32 cfg_tpc_boundary_2: 8 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_boundary_threshold1_cfg_tpc_boundary_2(osal_u32 _6NgwLu6wjidhFG_twV_)
+osal_void hal_set_tpc_boundary_threshold1_cfg_tpc_boundary_2(osal_u32 x6NgwLu6wjidhFG_twV_)
 {
     osal_u32 tpc_boundary_threshold1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B0);
     u_tpc_boundary_threshold1 val;
     val.u32 = tpc_boundary_threshold1;
-    val.bits._6NgwLu6wjidhFG_twV_ = _6NgwLu6wjidhFG_twV_;
+    val.bits.x6NgwLu6wjidhFG_twV_ = x6NgwLu6wjidhFG_twV_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B0, val.u32);
 }
 /*
@@ -688,12 +688,12 @@ osal_void hal_set_tpc_boundary_threshold1_cfg_tpc_boundary_2(osal_u32 _6NgwLu6wj
  *  Input       : osal_u32 cfg_tpc_boundary_3: 8 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_3(osal_u32 _6NgwLu6wjidhFG_twk_)
+osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_3(osal_u32 x6NgwLu6wjidhFG_twk_)
 {
     osal_u32 tpc_boundary_threshold2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B4);
     u_tpc_boundary_threshold2 val;
     val.u32 = tpc_boundary_threshold2;
-    val.bits._6NgwLu6wjidhFG_twk_ = _6NgwLu6wjidhFG_twk_;
+    val.bits.x6NgwLu6wjidhFG_twk_ = x6NgwLu6wjidhFG_twk_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B4, val.u32);
 }
 /*
@@ -702,12 +702,12 @@ osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_3(osal_u32 _6NgwLu6wj
  *  Input       : osal_u32 cfg_tpc_boundary_4: 8 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_4(osal_u32 _Ct2ORGCOyvSo4zwQOK_)
+osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_4(osal_u32 xCt2ORGCOyvSo4zwQOK_)
 {
     osal_u32 tpc_boundary_threshold2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B4);
     u_tpc_boundary_threshold2 val;
     val.u32 = tpc_boundary_threshold2;
-    val.bits._Ct2ORGCOyvSo4zwQOK_ = _Ct2ORGCOyvSo4zwQOK_;
+    val.bits.xCt2ORGCOyvSo4zwQOK_ = xCt2ORGCOyvSo4zwQOK_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B4, val.u32);
 }
 /*
@@ -716,12 +716,12 @@ osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_4(osal_u32 _Ct2ORGCOy
  *  Input       : osal_u32 cfg_tpc_boundary_5: 8 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_5(osal_u32 _6NgwLu6wjidhFG_twx_)
+osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_5(osal_u32 x6NgwLu6wjidhFG_twx_)
 {
     osal_u32 tpc_boundary_threshold2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B4);
     u_tpc_boundary_threshold2 val;
     val.u32 = tpc_boundary_threshold2;
-    val.bits._6NgwLu6wjidhFG_twx_ = _6NgwLu6wjidhFG_twx_;
+    val.bits.x6NgwLu6wjidhFG_twx_ = x6NgwLu6wjidhFG_twx_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B4, val.u32);
 }
 /*
@@ -730,12 +730,12 @@ osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_5(osal_u32 _6NgwLu6wj
  *  Input       : osal_u32 cfg_tpc_boundary_6: 8 bits
  *  Return      : void
  */
-osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_6(osal_u32 _Ct2ORGCOyvSo4zwQOY_)
+osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_6(osal_u32 xCt2ORGCOyvSo4zwQOY_)
 {
     osal_u32 tpc_boundary_threshold2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B4);
     u_tpc_boundary_threshold2 val;
     val.u32 = tpc_boundary_threshold2;
-    val.bits._Ct2ORGCOyvSo4zwQOY_ = _Ct2ORGCOyvSo4zwQOY_;
+    val.bits.xCt2ORGCOyvSo4zwQOY_ = xCt2ORGCOyvSo4zwQOY_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B4, val.u32);
 }
 /*
@@ -744,12 +744,12 @@ osal_void hal_set_tpc_boundary_threshold2_cfg_tpc_boundary_6(osal_u32 _Ct2ORGCOy
  *  Input       : osal_u32 cfg_dbb_scale_shadow_0: 8 bits
  *  Return      : void
  */
-osal_void hal_set_dbb_scale_shadow1_cfg_dbb_scale_shadow_0(osal_u32 _6NgwFjjwC6GoWwCQGFiTwy_)
+osal_void hal_set_dbb_scale_shadow1_cfg_dbb_scale_shadow_0(osal_u32 x6NgwFjjwC6GoWwCQGFiTwy_)
 {
     osal_u32 dbb_scale_shadow1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B8);
     u_dbb_scale_shadow1 val;
     val.u32 = dbb_scale_shadow1;
-    val.bits._6NgwFjjwC6GoWwCQGFiTwy_ = _6NgwFjjwC6GoWwCQGFiTwy_;
+    val.bits.x6NgwFjjwC6GoWwCQGFiTwy_ = x6NgwFjjwC6GoWwCQGFiTwy_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B8, val.u32);
 }
 /*
@@ -763,7 +763,7 @@ osal_u32 hal_get_dbb_scale_shadow1_cfg_dbb_scale_shadow_0(osal_void)
     osal_u32 dbb_scale_shadow1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B8);
     u_dbb_scale_shadow1 val;
     val.u32 = dbb_scale_shadow1;
-    return val.bits._6NgwFjjwC6GoWwCQGFiTwy_;
+    return val.bits.x6NgwFjjwC6GoWwCQGFiTwy_;
 }
 /*
  *  Function    : dbb_scale_shadow1_cfg_dbb_scale_shadow_1
@@ -771,12 +771,12 @@ osal_u32 hal_get_dbb_scale_shadow1_cfg_dbb_scale_shadow_0(osal_void)
  *  Input       : osal_u32 cfg_dbb_scale_shadow_1: 8 bits
  *  Return      : void
  */
-osal_void hal_set_dbb_scale_shadow1_cfg_dbb_scale_shadow_1(osal_u32 _Ct2O4yyOsCzxmOsAz4vqOr_)
+osal_void hal_set_dbb_scale_shadow1_cfg_dbb_scale_shadow_1(osal_u32 xCt2O4yyOsCzxmOsAz4vqOr_)
 {
     osal_u32 dbb_scale_shadow1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B8);
     u_dbb_scale_shadow1 val;
     val.u32 = dbb_scale_shadow1;
-    val.bits._Ct2O4yyOsCzxmOsAz4vqOr_ = _Ct2O4yyOsCzxmOsAz4vqOr_;
+    val.bits.xCt2O4yyOsCzxmOsAz4vqOr_ = xCt2O4yyOsCzxmOsAz4vqOr_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B8, val.u32);
 }
 /*
@@ -790,7 +790,7 @@ osal_u32 hal_get_dbb_scale_shadow1_cfg_dbb_scale_shadow_1(osal_void)
     osal_u32 dbb_scale_shadow1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B8);
     u_dbb_scale_shadow1 val;
     val.u32 = dbb_scale_shadow1;
-    return val.bits._Ct2O4yyOsCzxmOsAz4vqOr_;
+    return val.bits.xCt2O4yyOsCzxmOsAz4vqOr_;
 }
 /*
  *  Function    : dbb_scale_shadow1_cfg_dbb_scale_shadow_2
@@ -798,12 +798,12 @@ osal_u32 hal_get_dbb_scale_shadow1_cfg_dbb_scale_shadow_1(osal_void)
  *  Input       : osal_u32 cfg_dbb_scale_shadow_2: 8 bits
  *  Return      : void
  */
-osal_void hal_set_dbb_scale_shadow1_cfg_dbb_scale_shadow_2(osal_u32 _6NgwFjjwC6GoWwCQGFiTwV_)
+osal_void hal_set_dbb_scale_shadow1_cfg_dbb_scale_shadow_2(osal_u32 x6NgwFjjwC6GoWwCQGFiTwV_)
 {
     osal_u32 dbb_scale_shadow1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B8);
     u_dbb_scale_shadow1 val;
     val.u32 = dbb_scale_shadow1;
-    val.bits._6NgwFjjwC6GoWwCQGFiTwV_ = _6NgwFjjwC6GoWwCQGFiTwV_;
+    val.bits.x6NgwFjjwC6GoWwCQGFiTwV_ = x6NgwFjjwC6GoWwCQGFiTwV_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B8, val.u32);
 }
 /*
@@ -817,7 +817,7 @@ osal_u32 hal_get_dbb_scale_shadow1_cfg_dbb_scale_shadow_2(osal_void)
     osal_u32 dbb_scale_shadow1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B8);
     u_dbb_scale_shadow1 val;
     val.u32 = dbb_scale_shadow1;
-    return val.bits._6NgwFjjwC6GoWwCQGFiTwV_;
+    return val.bits.x6NgwFjjwC6GoWwCQGFiTwV_;
 }
 /*
  *  Function    : dbb_scale_shadow1_cfg_dbb_scale_shadow_3
@@ -825,12 +825,12 @@ osal_u32 hal_get_dbb_scale_shadow1_cfg_dbb_scale_shadow_2(osal_void)
  *  Input       : osal_u32 cfg_dbb_scale_shadow_3: 8 bits
  *  Return      : void
  */
-osal_void hal_set_dbb_scale_shadow1_cfg_dbb_scale_shadow_3(osal_u32 _6NgwFjjwC6GoWwCQGFiTwk_)
+osal_void hal_set_dbb_scale_shadow1_cfg_dbb_scale_shadow_3(osal_u32 x6NgwFjjwC6GoWwCQGFiTwk_)
 {
     osal_u32 dbb_scale_shadow1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B8);
     u_dbb_scale_shadow1 val;
     val.u32 = dbb_scale_shadow1;
-    val.bits._6NgwFjjwC6GoWwCQGFiTwk_ = _6NgwFjjwC6GoWwCQGFiTwk_;
+    val.bits.x6NgwFjjwC6GoWwCQGFiTwk_ = x6NgwFjjwC6GoWwCQGFiTwk_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1B8, val.u32);
 }
 /*
@@ -844,7 +844,7 @@ osal_u32 hal_get_dbb_scale_shadow1_cfg_dbb_scale_shadow_3(osal_void)
     osal_u32 dbb_scale_shadow1 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1B8);
     u_dbb_scale_shadow1 val;
     val.u32 = dbb_scale_shadow1;
-    return val.bits._6NgwFjjwC6GoWwCQGFiTwk_;
+    return val.bits.x6NgwFjjwC6GoWwCQGFiTwk_;
 }
 /*
  *  Function    : dbb_scale_shadow2_cfg_dbb_scale_shadow_4
@@ -852,12 +852,12 @@ osal_u32 hal_get_dbb_scale_shadow1_cfg_dbb_scale_shadow_3(osal_void)
  *  Input       : osal_u32 cfg_dbb_scale_shadow_4: 8 bits
  *  Return      : void
  */
-osal_void hal_set_dbb_scale_shadow2_cfg_dbb_scale_shadow_4(osal_u32 _Ct2O4yyOsCzxmOsAz4vqOK_)
+osal_void hal_set_dbb_scale_shadow2_cfg_dbb_scale_shadow_4(osal_u32 xCt2O4yyOsCzxmOsAz4vqOK_)
 {
     osal_u32 dbb_scale_shadow2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1BC);
     u_dbb_scale_shadow2 val;
     val.u32 = dbb_scale_shadow2;
-    val.bits._Ct2O4yyOsCzxmOsAz4vqOK_ = _Ct2O4yyOsCzxmOsAz4vqOK_;
+    val.bits.xCt2O4yyOsCzxmOsAz4vqOK_ = xCt2O4yyOsCzxmOsAz4vqOK_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1BC, val.u32);
 }
 /*
@@ -871,7 +871,7 @@ osal_u32 hal_get_dbb_scale_shadow2_cfg_dbb_scale_shadow_4(osal_void)
     osal_u32 dbb_scale_shadow2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1BC);
     u_dbb_scale_shadow2 val;
     val.u32 = dbb_scale_shadow2;
-    return val.bits._Ct2O4yyOsCzxmOsAz4vqOK_;
+    return val.bits.xCt2O4yyOsCzxmOsAz4vqOK_;
 }
 /*
  *  Function    : dbb_scale_shadow2_cfg_dbb_scale_shadow_5
@@ -879,12 +879,12 @@ osal_u32 hal_get_dbb_scale_shadow2_cfg_dbb_scale_shadow_4(osal_void)
  *  Input       : osal_u32 cfg_dbb_scale_shadow_5: 8 bits
  *  Return      : void
  */
-osal_void hal_set_dbb_scale_shadow2_cfg_dbb_scale_shadow_5(osal_u32 _6NgwFjjwC6GoWwCQGFiTwx_)
+osal_void hal_set_dbb_scale_shadow2_cfg_dbb_scale_shadow_5(osal_u32 x6NgwFjjwC6GoWwCQGFiTwx_)
 {
     osal_u32 dbb_scale_shadow2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1BC);
     u_dbb_scale_shadow2 val;
     val.u32 = dbb_scale_shadow2;
-    val.bits._6NgwFjjwC6GoWwCQGFiTwx_ = _6NgwFjjwC6GoWwCQGFiTwx_;
+    val.bits.x6NgwFjjwC6GoWwCQGFiTwx_ = x6NgwFjjwC6GoWwCQGFiTwx_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1BC, val.u32);
 }
 /*
@@ -898,7 +898,7 @@ osal_u32 hal_get_dbb_scale_shadow2_cfg_dbb_scale_shadow_5(osal_void)
     osal_u32 dbb_scale_shadow2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1BC);
     u_dbb_scale_shadow2 val;
     val.u32 = dbb_scale_shadow2;
-    return val.bits._6NgwFjjwC6GoWwCQGFiTwx_;
+    return val.bits.x6NgwFjjwC6GoWwCQGFiTwx_;
 }
 /*
  *  Function    : dbb_scale_shadow2_cfg_dbb_scale_shadow_6
@@ -906,12 +906,12 @@ osal_u32 hal_get_dbb_scale_shadow2_cfg_dbb_scale_shadow_5(osal_void)
  *  Input       : osal_u32 cfg_dbb_scale_shadow_6: 8 bits
  *  Return      : void
  */
-osal_void hal_set_dbb_scale_shadow2_cfg_dbb_scale_shadow_6(osal_u32 _Ct2O4yyOsCzxmOsAz4vqOY_)
+osal_void hal_set_dbb_scale_shadow2_cfg_dbb_scale_shadow_6(osal_u32 xCt2O4yyOsCzxmOsAz4vqOY_)
 {
     osal_u32 dbb_scale_shadow2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1BC);
     u_dbb_scale_shadow2 val;
     val.u32 = dbb_scale_shadow2;
-    val.bits._Ct2O4yyOsCzxmOsAz4vqOY_ = _Ct2O4yyOsCzxmOsAz4vqOY_;
+    val.bits.xCt2O4yyOsCzxmOsAz4vqOY_ = xCt2O4yyOsCzxmOsAz4vqOY_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1BC, val.u32);
 }
 /*
@@ -925,7 +925,7 @@ osal_u32 hal_get_dbb_scale_shadow2_cfg_dbb_scale_shadow_6(osal_void)
     osal_u32 dbb_scale_shadow2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1BC);
     u_dbb_scale_shadow2 val;
     val.u32 = dbb_scale_shadow2;
-    return val.bits._Ct2O4yyOsCzxmOsAz4vqOY_;
+    return val.bits.xCt2O4yyOsCzxmOsAz4vqOY_;
 }
 /*
  *  Function    : dbb_scale_shadow2_cfg_dbb_scale_shadow_7
@@ -933,12 +933,12 @@ osal_u32 hal_get_dbb_scale_shadow2_cfg_dbb_scale_shadow_6(osal_void)
  *  Input       : osal_u32 cfg_dbb_scale_shadow_7: 8 bits
  *  Return      : void
  */
-osal_void hal_set_dbb_scale_shadow2_cfg_dbb_scale_shadow_7(osal_u32 _6NgwFjjwC6GoWwCQGFiTwp_)
+osal_void hal_set_dbb_scale_shadow2_cfg_dbb_scale_shadow_7(osal_u32 x6NgwFjjwC6GoWwCQGFiTwp_)
 {
     osal_u32 dbb_scale_shadow2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1BC);
     u_dbb_scale_shadow2 val;
     val.u32 = dbb_scale_shadow2;
-    val.bits._6NgwFjjwC6GoWwCQGFiTwp_ = _6NgwFjjwC6GoWwCQGFiTwp_;
+    val.bits.x6NgwFjjwC6GoWwCQGFiTwp_ = x6NgwFjjwC6GoWwCQGFiTwp_;
     hal_reg_write(HH503_PHY_BANK2_BASE_0x1BC, val.u32);
 }
 /*
@@ -952,7 +952,7 @@ osal_u32 hal_get_dbb_scale_shadow2_cfg_dbb_scale_shadow_7(osal_void)
     osal_u32 dbb_scale_shadow2 = hal_reg_read(HH503_PHY_BANK2_BASE_0x1BC);
     u_dbb_scale_shadow2 val;
     val.u32 = dbb_scale_shadow2;
-    return val.bits._6NgwFjjwC6GoWwCQGFiTwp_;
+    return val.bits.x6NgwFjjwC6GoWwCQGFiTwp_;
 }
 /*
  *  Function    : cfg_reserv_1_reg_1_reserv_1_wr_addr
@@ -960,12 +960,12 @@ osal_u32 hal_get_dbb_scale_shadow2_cfg_dbb_scale_shadow_7(osal_void)
  *  Input       : osal_u32 reserv_1_wr_addr: 10 bits
  *  Return      : void
  */
-osal_void hal_set_cfg_reserv_1_reg_1_reserv_1_wr_addr(osal_u32 __WCW_qw0wT_wGFF__)
+osal_void hal_set_cfg_reserv_1_reg_1_reserv_1_wr_addr(osal_u32 x_WCW_qw0wT_wGFF__)
 {
     osal_u32 cfg_reserv_1_reg_1 = hal_reg_read(HH503_PHY_BANK3_BASE_0x2B4);
     u_cfg_reserv_1_reg_1 val;
     val.u32 = cfg_reserv_1_reg_1;
-    val.bits.__WCW_qw0wT_wGFF__ = __WCW_qw0wT_wGFF__;
+    val.bits.x_WCW_qw0wT_wGFF__ = x_WCW_qw0wT_wGFF__;
     hal_reg_write(HH503_PHY_BANK3_BASE_0x2B4, val.u32);
 }
 /*
@@ -974,12 +974,12 @@ osal_void hal_set_cfg_reserv_1_reg_1_reserv_1_wr_addr(osal_u32 __WCW_qw0wT_wGFF_
  *  Input       : osal_u32 cfg_reserv_1_wr_en: 1 bits
  *  Return      : void
  */
-osal_void hal_set_cfg_reserv_1_reg_1_cfg_reserv_1_wr_en(osal_u32 _Ct2OwmsmwPOrOqwOmo_)
+osal_void hal_set_cfg_reserv_1_reg_1_cfg_reserv_1_wr_en(osal_u32 xCt2OwmsmwPOrOqwOmo_)
 {
     osal_u32 cfg_reserv_1_reg_1 = hal_reg_read(HH503_PHY_BANK3_BASE_0x2B4);
     u_cfg_reserv_1_reg_1 val;
     val.u32 = cfg_reserv_1_reg_1;
-    val.bits._Ct2OwmsmwPOrOqwOmo_ = _Ct2OwmsmwPOrOqwOmo_;
+    val.bits.xCt2OwmsmwPOrOqwOmo_ = xCt2OwmsmwPOrOqwOmo_;
     hal_reg_write(HH503_PHY_BANK3_BASE_0x2B4, val.u32);
 }
 /*
@@ -988,12 +988,12 @@ osal_void hal_set_cfg_reserv_1_reg_1_cfg_reserv_1_wr_en(osal_u32 _Ct2OwmsmwPOrOq
  *  Input       : osal_u32 reserv_1_wr_value_0ch: 16 bits
  *  Return      : void
  */
-osal_void hal_set_cfg_reserv_1_reg_2_reserv_1_wr_value_0ch(osal_u32 __WCW_qw0wT_wqGodWwy6Q_)
+osal_void hal_set_cfg_reserv_1_reg_2_reserv_1_wr_value_0ch(osal_u32 x_WCW_qw0wT_wqGodWwy6Q_)
 {
     osal_u32 cfg_reserv_1_reg_2 = hal_reg_read(HH503_PHY_BANK3_BASE_0x2B8);
     u_cfg_reserv_1_reg_2 val;
     val.u32 = cfg_reserv_1_reg_2;
-    val.bits.__WCW_qw0wT_wqGodWwy6Q_ = __WCW_qw0wT_wqGodWwy6Q_;
+    val.bits.x_WCW_qw0wT_wqGodWwy6Q_ = x_WCW_qw0wT_wqGodWwy6Q_;
     hal_reg_write(HH503_PHY_BANK3_BASE_0x2B8, val.u32);
 }
 /*
@@ -1007,7 +1007,7 @@ osal_u32 hal_get_he_tx_foc_power_boost_win_ctrl_cfg_tx_power_boost_bypass(osal_v
     osal_u32 he_tx_foc_power_boost_win_ctrl = hal_reg_read(HH503_PHY_BANK5_BASE_0x64);
     u_he_tx_foc_power_boost_win_ctrl val;
     val.u32 = he_tx_foc_power_boost_win_ctrl;
-    return val.bits._Ct2OR8OGvqmwOyvvsROyQGzss_;
+    return val.bits.xCt2OR8OGvqmwOyvvsROyQGzss_;
 }
 #ifdef _PRE_WLAN_FEATURE_DAQ
 // phy bank1
@@ -1017,12 +1017,12 @@ osal_u32 hal_get_he_tx_foc_power_boost_win_ctrl_cfg_tx_power_boost_bypass(osal_v
  *  Input       : osal_u32 cfg_debug_sample_by_len: 1 bits
  *  Return      : void
  */
-void hal_set_sample_cfg_2_cfg_debug_sample_by_len(osal_u32 _6NgwFWjdgwCGSuoWwjtwoWh_)
+void hal_set_sample_cfg_2_cfg_debug_sample_by_len(osal_u32 x6NgwFWjdgwCGSuoWwjtwoWh_)
 {
     osal_u32 sample_cfg_2 = hal_reg_read(HH503_PHY_BANK1_BASE_0x258);
     u_sample_cfg_2 val;
     val.u32 = sample_cfg_2;
-    val.bits._6NgwFWjdgwCGSuoWwjtwoWh_ = _6NgwFWjdgwCGSuoWwjtwoWh_;
+    val.bits.x6NgwFWjdgwCGSuoWwjtwoWh_ = x6NgwFWjdgwCGSuoWwjtwoWh_;
     hal_reg_write(HH503_PHY_BANK1_BASE_0x258, val.u32);
 }
 /*
@@ -1117,12 +1117,12 @@ void hal_set_sample_cfg_2_cfg_with_mac_info_en(osal_u32 cfg_with_mac_info_en)
  *  Input       : osal_u32 cfg_debug_sample_en: 1 bits
  *  Return      : void
  */
-void hal_set_sample_cfg_0_cfg_debug_sample_en(osal_u32 _Ct2O4myS2OszIGxmOmo_)
+void hal_set_sample_cfg_0_cfg_debug_sample_en(osal_u32 xCt2O4myS2OszIGxmOmo_)
 {
     osal_u32 sample_cfg_0 = hal_reg_read(HH503_PHY_BANK1_BASE_0x250);
     u_sample_cfg_0 val;
     val.u32 = sample_cfg_0;
-    val.bits._Ct2O4myS2OszIGxmOmo_ = _Ct2O4myS2OszIGxmOmo_;
+    val.bits.xCt2O4myS2OszIGxmOmo_ = xCt2O4myS2OszIGxmOmo_;
     hal_reg_write(HH503_PHY_BANK1_BASE_0x250, val.u32);
 }
 // phy0
@@ -1132,12 +1132,12 @@ void hal_set_sample_cfg_0_cfg_debug_sample_en(osal_u32 _Ct2O4myS2OszIGxmOmo_)
  *  Input       : osal_u32 clear_sample_done: 1 bits
  *  Return      : void
  */
-void hal_set_wlbb_clr_sample_clear_sample_done(osal_u32 _CxmzwOszIGxmO4vom_)
+void hal_set_wlbb_clr_sample_clear_sample_done(osal_u32 xCxmzwOszIGxmO4vom_)
 {
     osal_u32 wlbb_clr_sample = hal_reg_read(HH503_PHY0_CTL_BASE_0xC8);
     u_wlbb_clr_sample val;
     val.u32 = wlbb_clr_sample;
-    val.bits._CxmzwOszIGxmO4vom_ = _CxmzwOszIGxmO4vom_;
+    val.bits.xCxmzwOszIGxmO4vom_ = xCxmzwOszIGxmO4vom_;
     hal_reg_write(HH503_PHY0_CTL_BASE_0xC8, val.u32);
 }
 /*
@@ -1146,12 +1146,12 @@ void hal_set_wlbb_clr_sample_clear_sample_done(osal_u32 _CxmzwOszIGxmO4vom_)
  *  Input       : osal_u32 cfg_phy_data_sample_clk_en: 1 bits
  *  Return      : void
  */
-osal_void hal_set_sample_cfg_0_cfg_phy_data_sample_clk_en(osal_u32 _6NgwuQtwFGLGwCGSuoWw6oKwWh_)
+osal_void hal_set_sample_cfg_0_cfg_phy_data_sample_clk_en(osal_u32 x6NgwuQtwFGLGwCGSuoWw6oKwWh_)
 {
     osal_u32 sample_cfg_0 = hal_reg_read(HH503_PHY_BANK1_BASE_0x250);
     u_sample_cfg_0 val;
     val.u32 = sample_cfg_0;
-    val.bits._6NgwuQtwFGLGwCGSuoWw6oKwWh_ = _6NgwuQtwFGLGwCGSuoWw6oKwWh_;
+    val.bits.x6NgwuQtwFGLGwCGSuoWw6oKwWh_ = x6NgwuQtwFGLGwCGSuoWw6oKwWh_;
     hal_reg_write(HH503_PHY_BANK1_BASE_0x250, val.u32);
 }
 /*
@@ -1160,12 +1160,12 @@ osal_void hal_set_sample_cfg_0_cfg_phy_data_sample_clk_en(osal_u32 _6NgwuQtwFGLG
  *  Input       : osal_u32 cfg_phy_data_sample_cg_bps: 1 bits
  *  Return      : void
  */
-osal_void hal_set_sample_cfg_0_cfg_phy_data_sample_cg_bps(osal_u32 _6NgwuQtwFGLGwCGSuoWw6gwjuC_)
+osal_void hal_set_sample_cfg_0_cfg_phy_data_sample_cg_bps(osal_u32 x6NgwuQtwFGLGwCGSuoWw6gwjuC_)
 {
     osal_u32 sample_cfg_0 = hal_reg_read(HH503_PHY_BANK1_BASE_0x250);
     u_sample_cfg_0 val;
     val.u32 = sample_cfg_0;
-    val.bits._6NgwuQtwFGLGwCGSuoWw6gwjuC_ = _6NgwuQtwFGLGwCGSuoWw6gwjuC_;
+    val.bits.x6NgwuQtwFGLGwCGSuoWw6gwjuC_ = x6NgwuQtwFGLGwCGSuoWw6gwjuC_;
     hal_reg_write(HH503_PHY_BANK1_BASE_0x250, val.u32);
 }
 #endif

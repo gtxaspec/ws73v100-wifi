@@ -18,7 +18,12 @@
 #include "hmac_sta_pm.h"
 #include "hmac_11v.h"
 #include "hmac_11r.h"
-
+#ifdef _PRE_WLAN_FEATURE_P2P
+#include "mac_frame.h"
+#endif
+#ifdef _PRE_WLAN_FEATURE_DFR
+#include "wal_linux_dfx.h"
+#endif
 #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
 #include "oal_netbuf.h"
 #include "soc_customize_wifi.h"
@@ -37,7 +42,8 @@
 extern "C" {
 #endif
 #endif
-
+/* _PRE_WLAN_ANDROID_CROP 开启时, 裁剪Android命令 */
+#ifndef _PRE_WLAN_ANDROID_CROP
 #define MAX_PRIV_CMD_SIZE          4096
 
 #define P2P_FRAME_TYPE_OFFSET    2
@@ -87,6 +93,14 @@ typedef struct wal_android_wifi_priv_cmd {
     osal_s32    l_total_len;
 } wal_android_wifi_priv_cmd_stru;
 
+#ifdef CONFIG_COMPAT
+typedef struct wal_compat_android_wifi_priv_cmd {
+    compat_uptr_t buf;
+    int used_len;
+    int total_len;
+} wal_compat_android_wifi_priv_cmd;
+#endif
+
 /*****************************************************************************
  函 数 名  : wal_android_parse_wps_p2p_ie
  功能描述  : 提取WPS p2p信息元素
@@ -121,8 +135,7 @@ STATIC osal_u32 wal_android_parse_wps_p2p_ie(oal_app_ie_stru *app_ie, osal_u8 *s
             if ((ie_len > (WLAN_WPS_IE_MAX_SIZE - app_ie->ie_len)) ||
                 (src_len < ((osal_u16)(ie - src) + ie_len))) {
                 oam_warning_log3(0, OAM_SF_CFG,
-                    "{wal_android_parse_wps_p2p_ie::ie_len=[%d], left buffer sieze=[%d], \
-                        src_end_len=[%d],param invalid!}",
+                    "{wal_android_parse_wps_p2p_ie::ie_len=[%d],left buffer size=[%d],src_end_len=[%d],param invalid!}",
                     ie_len, WLAN_WPS_IE_MAX_SIZE - app_ie->ie_len, ie - src + ie_len);
                 return OAL_FAIL;
             }
@@ -169,6 +182,45 @@ OAL_STATIC osal_s32 wal_android_send_wps_p2p_ie_event(oal_net_device_stru *net_d
     return OAL_SUCC;
 }
 
+#ifdef _PRE_WLAN_FEATURE_P2P
+OSAL_STATIC osal_bool wal_android_is_skip_set_go_probe_rsp_p2p_ie(hmac_vap_stru *hmac_vap, app_ie_type_uint8 type,
+    osal_u8 *buf, osal_u32 len)
+{
+    osal_u8 *p2p_ie = OSAL_NULL;
+    osal_u8 *p2p_cap_ie = OSAL_NULL;
+
+    if (!is_p2p_go(hmac_vap) || (type != OAL_APP_PROBE_RSP_IE)) {
+        return OSAL_FALSE;
+    }
+
+    /* 查找 P2P IE 信息 */
+    p2p_ie = hmac_find_vendor_ie_etc(MAC_WLAN_OUI_WFA, MAC_WLAN_OUI_TYPE_WFA_P2P, buf, len);
+    if ((p2p_ie == OSAL_NULL) || (p2p_ie[1] < MAC_P2P_MIN_IE_LEN)) {
+        return OSAL_FALSE;
+    }
+
+    /* 查找 P2P capbability 信息 */
+    p2p_cap_ie = hmac_find_p2p_attribute_etc(MAC_P2P_ATTRIBUTE_CAP, (p2p_ie + P2P_IE_HDR_LEN),
+        (p2p_ie[1] - MAC_P2P_MIN_IE_LEN));
+    if (p2p_cap_ie == OSAL_NULL) {
+        return OSAL_FALSE;
+    }
+
+    /* p2p cap 长度校验，2 进制高位左移 8 位切换为 10 进制 */
+    if (((p2p_cap_ie[2] << 8) + p2p_cap_ie[1]) != MAC_P2P_CAPABILITY_ATTR_LEN) {
+        return OSAL_FALSE;
+    }
+
+    if (p2p_cap_ie[4] == 0) { /* 第 4 位表示组能力 */
+        /* 如果作为 go , wpa 下发 p2p group cap 为 0，表示在 p2p dev listen，驱动不需要更新 ie ，导致 ie 能力不正确 */
+        /* 沿用 p2p go 之前下发的 ie，跳过 p2p dev 下发的 ie */
+        return OSAL_TRUE;
+    }
+
+    return OSAL_FALSE;
+}
+#endif
+
 osal_s32 uapi_android_set_wps_p2p_ie_inner(oal_net_device_stru *net_dev, app_ie_type_uint8 type,
     osal_u8 *buf, osal_u32 len)
 {
@@ -198,6 +250,13 @@ osal_s32 uapi_android_set_wps_p2p_ie_inner(oal_net_device_stru *net_dev, app_ie_
         oam_error_log1(0, OAM_SF_CFG, "{uapi_android_set_wps_p2p_ie:: wrong type: [%x]!}", type);
         return -OAL_EFAIL;
     }
+
+#ifdef _PRE_WLAN_FEATURE_P2P
+    if (wal_android_is_skip_set_go_probe_rsp_p2p_ie(hmac_vap, type, buf, len) == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_CFG, "{uapi_android_set_wps_p2p_ie::Type=[%d] skip set go probe rsp p2p ie!}", type);
+        return OAL_SUCC;
+    }
+#endif
 
     if (is_legacy_vap(hmac_vap) == OAL_FALSE) {
         /* GO满规格时IE长度过大，导致死机。竟分后只提取221的IE */
@@ -803,8 +862,26 @@ osal_s32 uapi_android_priv_cmd_etc(oal_net_device_stru *net_dev, oal_ifreq_stru 
     if (OAL_PTR_NULL == ifr->ifr_data) {
         return -OAL_EINVAL;
     }
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        return OAL_SUCC;
+    }
+#endif
     (osal_void)memset_s((char *)&priv_cmd, sizeof(wal_android_wifi_priv_cmd_stru), 0,
         sizeof(wal_android_wifi_priv_cmd_stru));
+#ifdef CONFIG_COMPAT
+    if (is_compat_task()) {
+        /* 用户空间为32-bit，内核空间为64-bit时，需要使用兼容性ioctl */
+        wal_compat_android_wifi_priv_cmd compat_priv_cmd;
+
+        if (osal_copy_from_user((osal_u8 *)&compat_priv_cmd, ifr->ifr_data, sizeof(wal_compat_android_wifi_priv_cmd))) {
+            return -OAL_EINVAL;
+        }
+        priv_cmd.buf = compat_ptr(compat_priv_cmd.buf);
+        priv_cmd.l_used_len = compat_priv_cmd.used_len;
+        priv_cmd.l_total_len = compat_priv_cmd.total_len;
+    } else
+#endif
     if (osal_copy_from_user((osal_u8 *)&priv_cmd, ifr->ifr_data, sizeof(wal_android_wifi_priv_cmd_stru))) {
         return -OAL_EINVAL;
     }
@@ -844,6 +921,7 @@ osal_s32 uapi_android_priv_cmd_etc(oal_net_device_stru *net_dev, oal_ifreq_stru 
     oal_free(cmd);
     return l_ret;
 }
+#endif // end of _PRE_WLAN_ANDROID_CROP
 
 #ifdef __cplusplus
 #if __cplusplus

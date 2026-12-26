@@ -243,16 +243,21 @@ osal_void hal_scan_params_prepare(hal_to_dmac_device_stru *hal_device,
  函 数 名  : hal_scan_handle_scan_back
  功能描述  : 扫描切回home channel
 *****************************************************************************/
-osal_void hal_scan_handle_scan_back(hal_to_dmac_device_stru *hal_device, osal_u16 event)
+osal_void hal_scan_handle_scan_back(hal_to_dmac_device_stru *hal_device, osal_u16 event, osal_void *event_data)
 {
     hal_device_state_info new_dev_state;
     hal_scan_params_stru *hal_scan_params = &(hal_device->hal_scan_params);
+    hal_to_dmac_vap_stru *hal_vap = OAL_PTR_NULL;
 
     if (hal_scan_params->need_switch_back_home_channel == OSAL_TRUE) {
         /* 扫描完成不需要再置need_switch_back_home_channel */
         if (event == HAL_DEVICE_EVENT_SCAN_END) {
             hal_scan_params->working_in_home_chan = OSAL_FALSE;
             hal_scan_params->need_switch_back_home_channel = OSAL_FALSE;
+            hal_vap = (hal_to_dmac_vap_stru *)event_data;
+            if (hal_vap != OSAL_NULL) {
+                hal_dev_req_sync_pm_bitmap(hal_vap->vap_id, HAL_DEVICE_WORK_SUB_STATE_ACTIVE);
+            }
         }
 
         new_dev_state = HAL_DEVICE_WORK_STATE;
@@ -280,18 +285,10 @@ osal_void hal_device_add_work_vap_bitmap_bcn_cfg(hal_to_dmac_device_stru *hal_de
     unref_param(hal_device);
     unref_param(hal_vap);
 #ifdef _PRE_WLAN_FEATURE_MAC_PARSE_TIM
-    /* 单sta场景打开,其他场景关闭 */
-    if ((oal_bit_get_num_four_byte(hal_device->work_vap_bitmap) == 1) &&
-        (hal_vap->vap_mode == WLAN_VAP_MODE_BSS_STA) && (hal_vap->p2p_mode == WLAN_LEGACY_VAP_MODE)) {
-        hal_device->mac_parse_tim = OSAL_TRUE;
-        /* unmask tbtt中断,前一个1表示连续1个bit，后一个0表示val */
-        hal_reg_write_bits_by_msg(HH503_MAC_CTRL0_BANK_BASE_0x54, HH503_MAC_RPT_INTR_BCN_NO_FRM_OFFSET, 1, 0, OSAL_TRUE);
-    } else {
-        hal_device->mac_parse_tim = OSAL_FALSE;
-        hal_clear_mac_int_status(HH503_MAC_RPT_INTR_BCN_NO_FRM_MASK);
-        /* mask tbtt中断,前一个1表示连续1个bit，后一个1表示val */
-        hal_reg_write_bits_by_msg(HH503_MAC_CTRL0_BANK_BASE_0x54, HH503_MAC_RPT_INTR_BCN_NO_FRM_OFFSET, 1, 1, OSAL_TRUE);
-    }
+    hal_device->mac_parse_tim = OSAL_FALSE;
+    hal_clear_mac_int_status(HH503_MAC_RPT_INTR_BCN_NO_FRM_MASK);
+    /* mask tbtt中断,前一个1表示连续1个bit，后一个1表示val */
+    hal_reg_write_bits_by_msg(HH503_MAC_CTRL0_BANK_BASE_0x54, HH503_MAC_RPT_INTR_BCN_NO_FRM_OFFSET, 1, 1, OSAL_TRUE);
 #endif
 }
 
@@ -1003,7 +1000,7 @@ osal_u32 hal_device_state_scan_event(osal_void *ctx, osal_u16 event, osal_u16 ev
 
         case HAL_DEVICE_EVENT_SCAN_SWITCH_CHANNEL_BACK:
         case HAL_DEVICE_EVENT_SCAN_END:
-            hal_scan_handle_scan_back(hal_device, event);
+            hal_scan_handle_scan_back(hal_device, event, event_data);
             break;
 
         case HAL_DEVICE_EVENT_SCAN_ABORT:

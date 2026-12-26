@@ -637,11 +637,6 @@ static osal_u32 hmac_save_scan_app_ie(hmac_vap_stru *hmac_vap, mac_cfg80211_scan
         }
     }
 
-    if (app_ie->ie_len == 0) {
-        oal_mem_free(app_ie, OSAL_TRUE);
-        return OAL_SUCC;
-    }
-
     app_ie->app_ie_type = OAL_APP_PROBE_REQ_IE;
     ret = hmac_config_set_app_ie_to_vap_etc(hmac_vap, app_ie, app_ie->app_ie_type);
     if (ret != OAL_SUCC) {
@@ -741,14 +736,14 @@ osal_s32 hmac_cfg80211_start_scan_sta_etc(hmac_vap_stru *hmac_vap, frw_msg *msg)
 
     ret = hmac_cfg80211_scan_app_ie(hmac_vap, scan_param, &scan_params);
     if (ret != OAL_SUCC) {
-        oam_warning_log1(0, OAM_SF_SCAN, "{hmac_cfg80211_start_scan_sta_etc::hmac_cfg80211_scan_app_ie [%d].}", ret);
+        oam_notice_log1(0, OAM_SF_SCAN, "{hmac_cfg80211_start_scan_sta_etc::hmac_cfg80211_scan_app_ie [%d].}", ret);
         return OAL_FAIL;
     }
 
     /* 状态机调用: hmac_scan_proc_scan_req_event_etc，hmac_scan_proc_scan_req_event_exception_etc */
     ret = hmac_fsm_call_func_sta_etc(hmac_vap, HMAC_FSM_INPUT_SCAN_REQ, (osal_void *)(&scan_params));
     if (ret != OAL_SUCC) {
-        oam_warning_log2(0, OAM_SF_SCAN, "vap[%d]hmac_cfg80211_start_scan_sta_etc::fsm err[%d]", hmac_vap->vap_id, ret);
+        oam_notice_log2(0, OAM_SF_SCAN, "vap[%d]hmac_cfg80211_start_scan_sta_etc::fsm err[%d]", hmac_vap->vap_id, ret);
         return (osal_s32)ret;
     }
 
@@ -1016,29 +1011,35 @@ osal_void hmac_handle_join_rsp_sta_etc(hmac_vap_stru *hmac_vap, osal_u8 *msg)
 *****************************************************************************/
 osal_void hmac_report_connect_failed_result_etc(hmac_vap_stru *hmac_vap, mac_status_code_enum_uint16 reason_code)
 {
-    hmac_asoc_rsp_stru asoc_rsp;
+    hmac_asoc_rsp_stru *asoc_rsp = OSAL_NULL;
     hmac_user_stru *hmac_user;
-    osal_s32 ret;
     frw_msg msg_info = {0};
 
-    memset_s(&asoc_rsp, sizeof(hmac_asoc_rsp_stru), 0, sizeof(hmac_asoc_rsp_stru));
-    asoc_rsp.result_code       = HMAC_MGMT_TIMEOUT;
-    asoc_rsp.status_code       = reason_code;
+    asoc_rsp = (hmac_asoc_rsp_stru *)oal_memalloc(sizeof(hmac_asoc_rsp_stru));
+    if (asoc_rsp == OAL_PTR_NULL) {
+        oam_error_log1(0, OAM_SF_ASSOC, "vap_id[%d] {hmac_report_connect_failed_result_etc::asoc_rsp alloc null.}",
+            hmac_vap->vap_id);
+        return;
+    }
+    memset_s(asoc_rsp, sizeof(hmac_asoc_rsp_stru), 0, sizeof(hmac_asoc_rsp_stru));
+
+    asoc_rsp->result_code       = HMAC_MGMT_TIMEOUT;
+    asoc_rsp->status_code       = reason_code;
 
     /* 获取用户指针 */
     hmac_user = mac_res_get_hmac_user_etc(hmac_vap->assoc_vap_id);
     if (hmac_user != OAL_PTR_NULL) {
         /* 扫描超时需要释放对应HMAC VAP下的关联请求buff */
-        asoc_rsp.asoc_req_ie_buff = hmac_user->assoc_req_ie_buff;
+        asoc_rsp->asoc_req_ie_buff = hmac_user->assoc_req_ie_buff;
     }
+    asoc_rsp->asoc_rsp_ie_len = 0;
+    asoc_rsp->asoc_rsp_ie_buff = OSAL_NULL;
 
-    msg_info.data = (osal_u8 *)&asoc_rsp;
+    msg_info.data = (osal_u8 *)asoc_rsp;
     msg_info.data_len = (osal_u16)OAL_SIZEOF(hmac_asoc_rsp_stru);
 
-    ret = frw_asyn_host_post_msg(WLAN_MSG_H2W_ASOC_COMP_STA, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
-    if (ret != OAL_SUCC) {
-        return;
-    }
+    (osal_void)frw_asyn_host_post_msg(WLAN_MSG_H2W_ASOC_COMP_STA, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
+    oal_free(asoc_rsp);
     return;
 }
 
@@ -1061,14 +1062,10 @@ osal_void hmac_handle_auth_rsp_sta_etc(hmac_vap_stru *hmac_vap, osal_u8 *msg)
         return;
     }
 
-    oam_warning_log3(0, OAM_SF_AUTH, "vap_id[%d] hmac_handle_auth_rsp_sta_etc::auth fail[%d],cnt[%d]",
-                     hmac_vap->vap_id, auth_rsp->status_code, mac_mib_get_StaAuthCount(hmac_vap));
-#ifdef _PRE_WLAN_DFT_STAT
-    if ((dfx_get_service_control() & SERVICE_CONTROL_MGMT_FRAME_TX) != 0) {
-        wifi_printf("[service]vap_id[%d] hmac_handle_auth_rsp_sta_etc::auth fail[%d],cnt[%d]\r\n",
-            hmac_vap->vap_id, auth_rsp->status_code, mac_mib_get_StaAuthCount(hmac_vap));
-    }
-#endif
+    oam_notice_log3(0, OAM_SF_AUTH, "vap_id[%d] hmac_handle_auth_rsp_sta_etc::auth fail[%u],cnt[%u]",
+        hmac_vap->vap_id, auth_rsp->status_code, mac_mib_get_StaAuthCount(hmac_vap));
+    wifi_printf_always("wifi:auth fail[%u],cnt[%u]\r\n", auth_rsp->status_code, mac_mib_get_StaAuthCount(hmac_vap));
+
     if ((auth_rsp->status_code == MAC_UNSUPT_ALG || mac_mib_get_StaAuthCount(hmac_vap) >= MAX_AUTH_CNT) &&
         (mac_mib_get_authentication_mode(hmac_vap) == WLAN_WITP_AUTH_AUTOMATIC)) {
         mac_mib_set_authentication_mode(hmac_vap, WLAN_WITP_AUTH_SHARED_KEY);
@@ -1096,7 +1093,7 @@ osal_void hmac_handle_auth_rsp_sta_etc(hmac_vap_stru *hmac_vap, osal_u8 *msg)
 
         return;
     }
-
+    hmac_sta_set_last_reason_code(auth_rsp->status_code);
     /* 上报关联失败到wpa_supplicant */
     hmac_report_connect_failed_result_etc(hmac_vap, auth_rsp->status_code);
     if (fhook != OSAL_NULL) {
@@ -1136,9 +1133,12 @@ OAL_STATIC osal_void hmac_handle_asoc_fail_proc(hmac_vap_stru *hmac_vap, const h
         max_reassoc_count = 1;
     }
 #endif
-    oam_warning_log3(0, OAM_SF_DFT, "hmac_handle_asoc_fail_proc: status_code[%d], max_count[%d], current_count[%d]",
+    oam_warning_log3(0, OAM_SF_DFT, "hmac_handle_asoc_fail_proc: status_code[%u], max_count[%u], current_count[%u]",
+        asoc_rsp->status_code, max_reassoc_count, mac_mib_get_StaAssocCount(hmac_vap));
+    wifi_printf_always("wifi:assoc fail, code[%u], max_cnt[%u], cur_cnt[%u]\r\n",
         asoc_rsp->status_code, max_reassoc_count, mac_mib_get_StaAssocCount(hmac_vap));
     if (mac_mib_get_StaAssocCount(hmac_vap) >= max_reassoc_count) {
+        hmac_sta_set_last_reason_code(asoc_rsp->status_code);
         /* 上报关联失败到wpa_supplicant */
         hmac_report_connect_failed_result_etc(hmac_vap, asoc_rsp->status_code);
     if (fhook != OSAL_NULL) {
@@ -1184,8 +1184,8 @@ OAL_STATIC osal_void hmac_handle_asoc_fail_proc(hmac_vap_stru *hmac_vap, const h
 void hmac_handle_assoc_rsp_succ_sta(const hmac_vap_stru *hmac_vap, hmac_asoc_rsp_stru *asoc_rsp)
 {
     osal_u8 *mgmt_data;
-    osal_s32 ret;
     frw_msg msg_info = {0};
+    hmac_asoc_rsp_stru *asoc_rsp_report = OSAL_NULL;
 
     if (hmac_vap == NULL || asoc_rsp == NULL) {
         return;
@@ -1194,27 +1194,32 @@ void hmac_handle_assoc_rsp_succ_sta(const hmac_vap_stru *hmac_vap, hmac_asoc_rsp
     oam_info_log1(0, OAM_SF_ASSOC, "vap_id[%d] {hmac_handle_asoc_rsp_sta_etc::asoc succ.}",
         hmac_vap->vap_id);
     /* asoc_rsp 帧拷贝一份上报上层,防止帧内容上报wal侧处理后被hmac侧释放 */
-    mgmt_data = (osal_u8 *)oal_memalloc(asoc_rsp->asoc_rsp_ie_len);
-    if (mgmt_data == OAL_PTR_NULL) {
-        oam_error_log1(0, OAM_SF_ASSOC, "vap_id[%d] {hmac_handle_assoc_rsp_succ_sta::mgmt_data alloc null.}",
+    asoc_rsp_report = (hmac_asoc_rsp_stru *)oal_memalloc(asoc_rsp->asoc_rsp_ie_len + sizeof(hmac_asoc_rsp_stru));
+    if (asoc_rsp_report == OAL_PTR_NULL) {
+        oam_error_log1(0, OAM_SF_ASSOC, "vap_id[%d] {hmac_handle_assoc_rsp_succ_sta::asoc_rsp_report alloc null.}",
             hmac_vap->vap_id);
         return;
     }
+    (osal_void)memset_s(asoc_rsp_report, asoc_rsp->asoc_rsp_ie_len + sizeof(hmac_asoc_rsp_stru), 0,
+        asoc_rsp->asoc_rsp_ie_len + sizeof(hmac_asoc_rsp_stru));
+
+    if (memcpy_s((osal_u8 *)asoc_rsp_report, sizeof(hmac_asoc_rsp_stru), (osal_u8 *)asoc_rsp,
+        sizeof(hmac_asoc_rsp_stru)) != EOK) {
+        oam_warning_log0(0, OAM_SF_CFG, "{hmac_handle_assoc_rsp_succ_sta stru::memcpy err.}");
+    }
+
+    mgmt_data = (osal_u8 *)asoc_rsp_report + sizeof(hmac_asoc_rsp_stru);
     if (memcpy_s(mgmt_data, asoc_rsp->asoc_rsp_ie_len, (osal_u8 *)asoc_rsp->asoc_rsp_ie_buff,
         asoc_rsp->asoc_rsp_ie_len) != EOK) {
         oam_warning_log0(0, OAM_SF_CFG, "{hmac_handle_assoc_rsp_succ_sta data::memcpy err.}");
     }
-    asoc_rsp->asoc_rsp_ie_buff = mgmt_data;
+    asoc_rsp_report->asoc_rsp_ie_buff = mgmt_data;
 
-    msg_info.data = (osal_u8 *)asoc_rsp;
-    msg_info.data_len = OAL_SIZEOF(hmac_asoc_rsp_stru);
+    msg_info.data = (osal_u8 *)asoc_rsp_report;
+    msg_info.data_len = OAL_SIZEOF(hmac_asoc_rsp_stru) + asoc_rsp->asoc_rsp_ie_len;
 
-    ret = frw_asyn_host_post_msg(WLAN_MSG_H2W_ASOC_COMP_STA, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
-    if (ret != OAL_SUCC) {
-        oal_free(asoc_rsp->asoc_rsp_ie_buff);
-        asoc_rsp->asoc_rsp_ie_buff = OAL_PTR_NULL;
-        return;
-    }
+    (osal_void)frw_asyn_host_post_msg(WLAN_MSG_H2W_ASOC_COMP_STA, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
+    oal_free(asoc_rsp_report);
     return;
 }
 
@@ -1230,13 +1235,13 @@ osal_void hmac_handle_asoc_rsp_sta_etc(hmac_vap_stru *hmac_vap, osal_u8 *msg)
         hmac_handle_assoc_rsp_succ_sta(hmac_vap, asoc_rsp);
         return;
     } else {
-        oam_warning_log3(0, OAM_SF_AUTH, "vap_id[%d] {hmac_handle_asoc_rsp_sta_etc::asoc fail[%d], assoc_cnt[%d]}",
+        oam_notice_log3(0, OAM_SF_AUTH, "vap_id[%d] {hmac_handle_asoc_rsp_sta_etc::asoc fail[%d], assoc_cnt[%d]}",
             hmac_vap->vap_id,
-            asoc_rsp->result_code, mac_mib_get_StaAssocCount(hmac_vap));
+            asoc_rsp->status_code, mac_mib_get_StaAssocCount(hmac_vap));
 #ifdef _PRE_WLAN_DFT_STAT
         if ((dfx_get_service_control() & SERVICE_CONTROL_MGMT_FRAME_TX) != 0) {
             wifi_printf("[service]vap_id[%d] {hmac_handle_asoc_rsp_sta_etc::asoc fail[%d], assoc_cnt[%d]}\r\n",
-                hmac_vap->vap_id, asoc_rsp->result_code, mac_mib_get_StaAssocCount(hmac_vap));
+                hmac_vap->vap_id, asoc_rsp->status_code, mac_mib_get_StaAssocCount(hmac_vap));
         }
 #endif
         hmac_handle_asoc_fail_proc(hmac_vap, asoc_rsp);
@@ -1408,7 +1413,7 @@ osal_void hmac_set_scan_param(hmac_vap_stru *hmac_vap, osal_u8 channel, mac_scan
 
     scan_param->bssid_num = 1;
     scan_param->vap_id = hmac_vap->vap_id;
-    scan_param->scan_func = MAC_SCAN_FUNC_BSS;
+    scan_param->scan_func = (MAC_SCAN_FUNC_BSS | MAC_SCAN_FUNC_MEAS | MAC_SCAN_FUNC_STATS);
 
     scan_param->max_scan_count_per_channel = 1;
     scan_param->probe_delay = 0;

@@ -28,19 +28,16 @@ typedef enum {
 
 #ifdef BOARD_ASIC_WIFI
 #define HH503_SOC_PHY_WLMAC_CGR 0x4001F128
-
 typedef union {
-    
     struct {
-        osal_u32 _CiNLw_CLwT6udwSWSw6Lowh_: 1; 
-        osal_u32 reserved                : 1; 
-        osal_u32 _SG6wSGBhwFBqwhdS_      : 6; 
-        osal_u32 _SG6wSGBhw6oKWh_        : 1; 
-        osal_u32 _TLiuwFBqwWh_           : 1; 
-        osal_u32 reserved_0              : 22; 
+        osal_u32 xCiNLw_CLwT6udwSWSw6Lowh_ : 1;
+        osal_u32 reserved                : 1;
+        osal_u32 xSG6wSGBhwFBqwhdS_      : 6;
+        osal_u32 xSG6wSGBhw6oKWh_        : 1;
+        osal_u32 xTLiuwFBqwWh_           : 1;
+        osal_u32 reserved_0              : 22;
     } bits;
 
-    
     osal_u32 u32;
 } u_phy_wlmac_cgr;
 #endif
@@ -51,4 +48,4 @@ typedef union {
 #endif
 #endif
 
-#endif 
+#endif

@@ -15,4 +15,7 @@ static inline td_u32 oal_round_up(td_u16 _old_len, td_u16 _align)
 {
     return ((((_old_len) + ((_align)-1)) / (_align)) * (_align));
 }
+
+td_u32 hcc_plat_host_rx_proc(hcc_queue_type queue_id, td_u8 sub_type, td_u8 *buf, td_u32 len, td_u8 *user_param);
+
 #endif

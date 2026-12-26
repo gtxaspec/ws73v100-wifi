@@ -464,9 +464,9 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * @member:    the name of the list_struct within the struct.
  */
 #define osal_list_for_each_entry(pos, head, member)                     \
-    for ((pos) = osal_list_entry((head)->next, __typeof__(*pos), member); \
-         &pos->member != (head);                                        \
-         (pos) = osal_list_entry((pos)->member.next, __typeof__(*pos), member))
+    for ((pos) = osal_list_entry((head)->next, __typeof__(*(pos)), member); \
+         &(pos)->member != (head);                                        \
+         (pos) = osal_list_entry((pos)->member.next, __typeof__(*(pos)), member))
 
 /**
  * list_for_each_entry_reverse - iterate backwards over list of given type.
@@ -475,9 +475,9 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * @member:    the name of the list_struct within the struct.
  */
 #define osal_list_for_each_entry_reverse(pos, head, member)            \
-    for ((pos) = osal_list_entry((head)->prev, __typeof__(*pos), member); \
-         &pos->member != (head);                                        \
-         (pos) = osal_list_entry((pos)->member.prev, __typeof__(*pos), member))
+    for ((pos) = osal_list_entry((head)->prev, __typeof__(*(pos)), member); \
+         &(pos)->member != (head);                                        \
+         (pos) = osal_list_entry((pos)->member.prev, __typeof__(*(pos)), member))
 
 /**
  * list_prepare_entry - prepare a pos entry for use in list_for_each_entry_continue()
@@ -488,7 +488,7 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * Prepares a pos entry for use as a start point in list_for_each_entry_continue().
  */
 #define osal_list_prepare_entry(pos, head, member) \
-    ((pos) ? : osal_list_entry(head, __typeof__(*pos), member))
+    ((pos) ? : osal_list_entry(head, __typeof__(*(pos)), member))
 
 /**
  * list_for_each_entry_continue - continue iteration over list of given type
@@ -500,9 +500,9 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * the current position.
  */
 #define osal_list_for_each_entry_continue(pos, head, member)                \
-    for ((pos) = osal_list_entry((pos)->member.next, __typeof__(*pos), member); \
-         &pos->member != (head);                                            \
-         (pos) = osal_list_entry((pos)->member.next, __typeof__(*pos), member))
+    for ((pos) = osal_list_entry((pos)->member.next, __typeof__(*(pos)), member); \
+         &(pos)->member != (head);                                            \
+         (pos) = osal_list_entry((pos)->member.next, __typeof__(*(pos)), member))
 
 /**
  * list_for_each_entry_continue_reverse - iterate backwards from the given point
@@ -514,9 +514,9 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * the current position.
  */
 #define osal_list_for_each_entry_continue_reverse(pos, head, member)        \
-    for ((pos) = osal_list_entry((pos)->member.prev, __typeof__(*pos), member); \
-         &pos->member != (head);                                            \
-         (pos) = osal_list_entry((pos)->member.prev, __typeof__(*pos), member))
+    for ((pos) = osal_list_entry((pos)->member.prev, __typeof__(*(pos)), member); \
+         &(pos)->member != (head);                                            \
+         (pos) = osal_list_entry((pos)->member.prev, __typeof__(*(pos)), member))
 
 /**
  * list_for_each_entry_from - iterate over list of given type from the current point
@@ -527,8 +527,8 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * Iterate over list of given type, continuing from current position.
  */
 #define osal_list_for_each_entry_from(pos, head, member) \
-    for (; &pos->member != (head);                       \
-        (pos) = osal_list_entry((pos)->member.next, __typeof__(*pos), member))
+    for (; &(pos)->member != (head);                       \
+        (pos) = osal_list_entry((pos)->member.next, __typeof__(*(pos)), member))
 
 /**
  * list_for_each_entry_safe - iterate over list of given type safe against removal of list entry
@@ -538,10 +538,10 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * @member:    the name of the list_struct within the struct.
  */
 #define osal_list_for_each_entry_safe(pos, n, head, member)              \
-    for ((pos) = osal_list_entry((head)->next, __typeof__(*pos), member),  \
-        (n) = osal_list_entry((pos)->member.next, __typeof__(*pos), member); \
-         &pos->member != (head);                                         \
-         (pos) = (n), (n) = osal_list_entry((n)->member.next, __typeof__(*n), member))
+    for ((pos) = osal_list_entry((head)->next, __typeof__(*(pos)), member),  \
+        (n) = osal_list_entry((pos)->member.next, __typeof__(*(pos)), member); \
+         &(pos)->member != (head);                                         \
+         (pos) = (n), (n) = osal_list_entry((n)->member.next, __typeof__(*(n)), member))
 
 /**
  * list_for_each_entry_safe_continue - continue list iteration safe against removal
@@ -554,10 +554,10 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * safe against removal of list entry.
  */
 #define osal_list_for_each_entry_safe_continue(pos, n, head, member)        \
-    for ((pos) = osal_list_entry((pos)->member.next, __typeof__(*pos), member), \
-        (n) = osal_list_entry((pos)->member.next, __typeof__(*pos), member);    \
-         &pos->member != (head);                                            \
-         (pos) = (n), (n) = osal_list_entry((n)->member.next, __typeof__(*n), member))
+    for ((pos) = osal_list_entry((pos)->member.next, __typeof__(*(pos)), member), \
+        (n) = osal_list_entry((pos)->member.next, __typeof__(*(pos)), member);    \
+         &(pos)->member != (head);                                            \
+         (pos) = (n), (n) = osal_list_entry((n)->member.next, __typeof__(*(n)), member))
 
 /**
  * list_for_each_entry_safe_from - iterate over list from current point safe against removal
@@ -570,9 +570,9 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * removal of list entry.
  */
 #define osal_list_for_each_entry_safe_from(pos, n, head, member)          \
-    for ((n) = osal_list_entry((pos)->member.next, __typeof__(*pos), member); \
-         &pos->member != (head);                                          \
-         (pos) = (n), (n) = osal_list_entry((n)->member.next, __typeof__(*n), member))
+    for ((n) = osal_list_entry((pos)->member.next, __typeof__(*(pos)), member); \
+         &(pos)->member != (head);                                          \
+         (pos) = (n), (n) = osal_list_entry((n)->member.next, __typeof__(*(n)), member))
 
 
 /**
@@ -586,10 +586,10 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * of list entry.
  */
 #define osal_list_for_each_entry_safe_reverse(pos, n, head, member)      \
-    for ((pos) = osal_list_entry((head)->prev, __typeof__(*pos), member),  \
-        (n) = osal_list_entry((pos)->member.prev, __typeof__(*pos), member); \
-         &pos->member != (head);                                         \
-         (pos) = (n), (n) = osal_list_entry((n)->member.prev, __typeof__(*n), member))
+    for ((pos) = osal_list_entry((head)->prev, __typeof__(*(pos)), member),  \
+        (n) = osal_list_entry((pos)->member.prev, __typeof__(*(pos)), member); \
+         &(pos)->member != (head);                                         \
+         (pos) = (n), (n) = osal_list_entry((n)->member.prev, __typeof__(*(n)), member))
 
 /**
  * list_safe_reset_next - reset a stale list_for_each_entry_safe loop
@@ -604,7 +604,7 @@ static inline void osal_list_splice_tail_init(struct osal_list_head *list,
  * completing the current iteration of the loop body.
  */
 #define osal_list_safe_reset_next(pos, n, member) \
-    (n) = osal_list_entry((pos)->member.next, __typeof__(*pos), member)
+    (n) = osal_list_entry((pos)->member.next, __typeof__(*(pos)), member)
 
 /*
  * Double linked lists with a single pointer list head.
@@ -738,7 +738,7 @@ static inline void osal_hlist_move_list(struct osal_hlist_head *old,
 #define osal_hlist_for_each_entry(tpos, pos, head, member) \
     for ((pos) = (head)->first;                              \
          (pos) &&                                            \
-         ({ (tpos) = osal_hlist_entry((pos), __typeof__(*tpos), member); 1; });  \
+         ({ (tpos) = osal_hlist_entry((pos), __typeof__(*(tpos)), member); 1; });  \
          (pos) = (pos)->next)
 
 /**
@@ -750,7 +750,7 @@ static inline void osal_hlist_move_list(struct osal_hlist_head *old,
 #define osal_hlist_for_each_entry_continue(tpos, pos, member) \
     for ((pos) = (pos)->next;                                   \
          (pos) &&                                               \
-         ({ (tpos) = osal_hlist_entry((pos), __typeof__(*tpos), member); 1; }); \
+         ({ (tpos) = osal_hlist_entry((pos), __typeof__(*(tpos)), member); 1; }); \
          (pos) = (pos)->next)
 
 /**
@@ -761,7 +761,7 @@ static inline void osal_hlist_move_list(struct osal_hlist_head *old,
  */
 #define osal_hlist_for_each_entry_from(tpos, pos, member) \
     for (; (pos) &&                                         \
-           ({ (tpos) = osal_hlist_entry((pos), __typeof__(*tpos), member); 1; });  \
+           ({ (tpos) = osal_hlist_entry((pos), __typeof__(*(tpos)), member); 1; });  \
          (pos) = (pos)->next)
 
 /**
@@ -775,7 +775,7 @@ static inline void osal_hlist_move_list(struct osal_hlist_head *old,
 #define osal_hlist_for_each_entry_safe(tpos, pos, n, head, member) \
     for ((pos) = (head)->first;                                      \
          (pos) && ({ (n) = (pos)->next; 1; }) &&                                           \
-         ({ (tpos) = osal_hlist_entry((pos), __typeof__(*tpos), member); 1; });          \
+         ({ (tpos) = osal_hlist_entry((pos), __typeof__(*(tpos)), member); 1; });          \
          (pos) = (n))
 
 #define get_first_item(attached, type, member) \

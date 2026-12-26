@@ -100,7 +100,6 @@ struct pm_drv_data
     osal_mutex host_mutex;
     /* flag for firmware cfg file init */
     osal_ulong firmware_cfg_init_flag;
-    struct semaphore sr_wake_sema;     /* android suspend and resume sem */
     oal_wakelock_stru st_wakelock;
     struct completion dev_bsp_ready;
     struct completion dev_wlan_ready;
@@ -130,9 +129,16 @@ typedef struct {
 extern struct pm_drv_data * pm_get_drvdata(void);
 
 int firmware_download_function(void);
+#ifdef CONFIG_NO_SUPPORT_INI
+osal_void hwifi_plat_pm_device_init_custom_param(void);
+#endif
+#if defined(CONFIG_HCC_SUPPORT_UART) && defined(CONFIG_PLAT_UART_IO_CFG)
+osal_s32 pm_device_detect_uart(osal_void);
+#endif
 
 osal_s32 pm_svc_power_on(void);
 osal_s32 pm_svc_power_off(void);
+osal_s32 pm_svc_power_reset(void);
 osal_s32 low_power_init_etc(void);
 void low_power_exit_etc(void);
 

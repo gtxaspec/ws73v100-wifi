@@ -22,7 +22,7 @@
 extern "C" {
 #endif
 #endif
-
+#ifndef CONFIG_NO_SUPPORT_INI
 #undef  THIS_FILE_ID
 #define THIS_FILE_ID OAM_FILE_ID_HMAC_CALI_MGMT_H
 typedef struct {
@@ -45,7 +45,7 @@ typedef struct {
 osal_s32 hmac_save_cali_event_etc(osal_u8 *data, osal_u16 data_len);
 extern osal_u32 hmac_send_cali_data_etc(hmac_vap_stru *hmac_vap);
 osal_void hmac_init_cali_data_buffer_exit(osal_void);
-
+#endif
 #ifdef __cplusplus
 #if __cplusplus
 }

@@ -223,7 +223,7 @@ OAL_STATIC osal_void hmac_roam_renew_privacy_wpa(hmac_vap_stru *hmac_vap, mac_bs
     }
     conn_sec->crypto.pair_suite[1] = 0;
 
-    match_suite = mac_mib_wpa_akm_match_suites(hmac_vap, conn_sec->crypto.pair_suite);
+    match_suite = mac_mib_wpa_akm_match_suites(hmac_vap, conn_sec->crypto.akm_suite);
     if (match_suite != 0) {
         conn_sec->crypto.akm_suite[0] = match_suite;
     }
@@ -259,7 +259,7 @@ OAL_STATIC osal_void hmac_roam_renew_privacy_rsn(hmac_vap_stru *hmac_vap, mac_bs
         conn_sec->crypto.akm_suite[0] = (conn_sec->crypto.akm_suite[0] == MAC_RSN_AKM_SAE_SHA256) ?
             conn_sec->crypto.akm_suite[0] : conn_sec->crypto.akm_suite[1];
     } else {
-        match_suite = mac_mib_rsn_akm_match_suites(hmac_vap, conn_sec->crypto.pair_suite);
+        match_suite = mac_mib_rsn_akm_match_suites(hmac_vap, conn_sec->crypto.akm_suite);
         if (match_suite != 0) {
             conn_sec->crypto.akm_suite[0] = match_suite;
         }
@@ -2241,7 +2241,9 @@ OAL_STATIC osal_void hmac_roam_reset_ba(hmac_vap_stru *hmac_vap, hmac_user_stru 
 
 OAL_STATIC osal_void hmac_config_roam_enable_active(hmac_user_stru *hmac_user, hmac_vap_stru *hmac_vap)
 {
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
     osal_void *fhook = NULL;
+#endif
     hmac_user_pause(hmac_user);
     hmac_roam_reset_ba(hmac_vap, hmac_user);
 
@@ -2254,11 +2256,13 @@ OAL_STATIC osal_void hmac_config_roam_enable_active(hmac_user_stru *hmac_user, h
     /* 漫游开始，需要重新出将legacy速率信息设为初始值 */
     hmac_vap_init_rate_info(&(hmac_vap->vap_curr_rate));
     hmac_vap_init_tx_frame_params(hmac_vap, OSAL_TRUE);
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
     /* 需要临时暂停ps机制 */
     fhook = hmac_get_feature_fhook(HMAC_FHOOK_BTCOEX_SET_WLAN_PRIORITY);
     if (fhook != OSAL_NULL) {
         ((hmac_btcoex_set_wlan_priority_cb)fhook)(hmac_vap, OSAL_TRUE, BTCOEX_PRIO_TIMEOUT_100MS);
     }
+#endif
     frw_util_notifier_notify(WLAN_UTIL_NOTIFIER_EVENT_ROAM_ACTIVE, hmac_vap);
 }
 

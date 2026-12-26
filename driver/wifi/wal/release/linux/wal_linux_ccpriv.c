@@ -3,7 +3,7 @@
  * Description: wal ccpriv api.
  * Create: 2021-07-19
  */
-#ifdef _PRE_WLAN_SUPPORT_CCPRIV_CMD
+
 #include "wal_linux_ccpriv.h"
 #include "oal_kernel_file.h"
 #include "oam_struct.h"
@@ -28,6 +28,11 @@
 extern "C" {
 #endif
 #endif
+
+OAL_STATIC osal_u32  uapi_ccpriv_set_freq(oal_net_device_stru *net_dev, osal_s8 *pc_param);
+osal_u32 uapi_ccpriv_set_monitor_switch(oal_net_device_stru *netdev, osal_s8 *pc_param);
+
+#ifdef _PRE_WLAN_SUPPORT_CCPRIV_CMD
 
 #define SET_APP_IE_CMD_PAYLOAD_LEN (MAC_IE_HDR_LEN + MAC_OUI_LEN + MAC_OUITYPE_LEN)
 OSAL_STATIC osal_u32 uapi_ccpriv_set_soft_retry_num(oal_net_device_stru *net_dev, osal_s8 *param);
@@ -128,7 +133,7 @@ OAL_STATIC osal_u32 uapi_ccpriv_set_duty_ratio(oal_net_device_stru *net_dev, osa
 
     /* 获取常发模式占空比参数 */
     ret = wal_get_cmd_one_arg_digit(param, name, WAL_HIPRIV_CMD_NAME_MAX_LEN, &off_set, &value);
-    if (ret != HI_SUCCESS) {
+    if (ret != EXT_SUCCESS) {
         oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_duty_ratio::wal_get_cmd_one_arg err_code [%d]!}", ret);
         return ret;
     }
@@ -137,7 +142,7 @@ OAL_STATIC osal_u32 uapi_ccpriv_set_duty_ratio(oal_net_device_stru *net_dev, osa
         ratio = WAL_HIPRIV_MAX_DUTY_RATIO;
     }
     g_duty_ratio = ratio;
-    return HI_SUCCESS;
+    return EXT_SUCCESS;
 }
 
 OAL_STATIC osal_u32 uapi_set_al_tx_rate(osal_u32 protocol, osal_u32 mcs)
@@ -249,7 +254,7 @@ STATIC osal_u32  uapi_ccpriv_always_tx(oal_net_device_stru *net_dev, osal_s8 *pa
 
     /* 获取常发模式开关标志 */
     ret = wal_get_cmd_one_arg(param, name, OAL_SIZEOF(name), &off_set);
-    if (ret != HI_SUCCESS) {
+    if (ret != EXT_SUCCESS) {
         oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_always_tx::wal_get_cmd_one_arg err_code [%d]!}", ret);
         return ret;
     }
@@ -285,7 +290,7 @@ STATIC osal_u32  uapi_ccpriv_always_tx(oal_net_device_stru *net_dev, osal_s8 *pa
         oal_mem_free(set_bcast_param->payload, OAL_TRUE);
         set_bcast_param->payload = OSAL_NULL;
     }
-    return HI_SUCCESS;
+    return EXT_SUCCESS;
 }
 #endif
 
@@ -433,45 +438,6 @@ osal_u32 uapi_ccpriv_set_mode(oal_net_device_stru *net_dev, osal_s8 *param)
     return OAL_SUCC;
 }
 
-/*****************************************************************************
- 功能描述  : 设置频点/信道
- 输入参数  : 无
- 输出参数  : 无
-
- 修改历史      :
-  1.日    期   : 2014年12月12日
-    修改内容   : 新生成函数
-
-*****************************************************************************/
-OAL_STATIC osal_u32  uapi_ccpriv_set_freq(oal_net_device_stru *net_dev, osal_s8 *pc_param)
-{
-    osal_s32                   l_freq;
-    osal_u32                  off_set;
-    osal_s8                    ac_freq[WAL_HIPRIV_CMD_NAME_MAX_LEN];
-    osal_u32                  ul_ret;
-    osal_s32                   l_ret;
-
-    /* pc_param指向新创建的net_device的name, 将其取出存放到ac_name中 */
-    ul_ret = wal_get_cmd_one_arg(pc_param, ac_freq, OAL_SIZEOF(ac_freq), &off_set);
-    if (OAL_SUCC != ul_ret) {
-        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_freq::wal_get_cmd_one_arg vap name return err_code %d!}",
-                         ul_ret);
-        return ul_ret;
-    }
-
-    l_freq = oal_atoi((const osal_s8 *)ac_freq);
-    oam_info_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_freq::l_freq = %d!}", l_freq);
-
-    l_ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2H_CFG_CURRENT_CHANEL,
-        (osal_u8 *)&l_freq, OAL_SIZEOF(l_freq));
-    if (OAL_UNLIKELY(OAL_SUCC != l_ret)) {
-        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_freq::return err code %d!}", l_ret);
-        return (osal_u32)l_ret;
-    }
-
-    return OAL_SUCC;
-}
-
 OAL_STATIC oal_net_device_stru *uapi_ccpriv_init_net_dev(oal_net_device_stru *cfg_net_dev, osal_s8 *ac_name,
     oal_wireless_dev_stru *wdev)
 {
@@ -520,7 +486,19 @@ OAL_STATIC oal_net_device_stru *uapi_ccpriv_init_net_dev(oal_net_device_stru *cf
     }
     return net_dev;
 }
-
+#ifdef _PRE_WLAN_FEATURE_STA_CHANNEL_SCORING
+OAL_STATIC osal_u32 uapi_ccpriv_get_channel_score(oal_net_device_stru *cfg_net_dev, osal_s8 *param)
+{
+    osal_s32 ret;
+    ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(cfg_net_dev),
+        WLAN_MSG_W2H_CFG_GET_CHANNEL_SCORING, OSAL_NULL, 0);
+    if (OAL_UNLIKELY(ret != OAL_SUCC)) {
+        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_get_channel_score::return err code %d!}", ret);
+        return (osal_u32)ret;
+    }
+    return OAL_SUCC;
+}
+#endif
 /*****************************************************************************
  功能描述  : 私有命令，创建VAP
  输入参数  : cfg_net_dev: net_device
@@ -586,15 +564,13 @@ OAL_STATIC osal_u32 uapi_ccpriv_add_vap(oal_net_device_stru *cfg_net_dev, osal_s
         return (osal_u32)ret;
     }
 
-    /* 73规格不支持双sta共存、双ap共存 */
+    /* 73规格不支持双sta共存 */
     net_dev = oal_dev_get_by_name(wal_get_wlan_name_config(NETDEV_STA_MAC_INDEX));
     if (net_dev != OAL_PTR_NULL) {
         /* 调用oal_dev_get_by_name后，必须调用oal_dev_put使net_dev的引用计数减一 */
         oal_dev_put(net_dev);
         if ((net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_STATION &&
-            (osal_strcmp("sta", (const osal_s8 *)ac_mode)) == 0) ||
-            (net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_AP &&
-            (osal_strcmp("ap", (const osal_s8 *)ac_mode)) == 0)) {
+            (osal_strcmp("sta", (const osal_s8 *)ac_mode)) == 0)) {
             wifi_printf("uapi_ccpriv_add_vap::the mode param is invalid!\r\n");
             return OAL_FAIL;
         }
@@ -748,112 +724,6 @@ OAL_STATIC osal_u32 uapi_ccpriv_add_vap(oal_net_device_stru *cfg_net_dev, osal_s
     return OAL_SUCC;
 }
 
-OAL_STATIC osal_u32 wal_ccpriv_del_vap_send_event(hmac_cfg_del_vap_param_stru *vap_info, oal_net_device_stru *net_dev)
-{
-    oal_wireless_dev_stru *wdev;
-    osal_s32 ret;
-#ifdef _PRE_WLAN_FEATURE_P2P
-    wlan_p2p_mode_enum_uint8   p2p_mode = WLAN_LEGACY_VAP_MODE;
-#endif
-
-    vap_info->net_dev = net_dev;
-    wdev = net_dev->ieee80211_ptr;
-#ifdef _PRE_WLAN_FEATURE_P2P
-    p2p_mode = wal_wireless_iftype_to_mac_p2p_mode_etc(wdev->iftype);
-    if (p2p_mode == WLAN_P2P_BUTT) {
-        oam_error_log0(0, OAM_SF_ANY, "{uapi_ccpriv_del_vap_etc::wal_wireless_iftype_to_mac_p2p_mode_etc return BUFF}");
-        return OAL_ERR_CODE_INVALID_CONFIG;
-    }
-    vap_info->add_vap.p2p_mode = p2p_mode;
-#endif
-
-    ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2H_CFG_DEL_VAP,
-        (osal_u8 *)vap_info, OAL_SIZEOF(hmac_cfg_del_vap_param_stru));
-    if (OAL_UNLIKELY(ret != OAL_SUCC)) {
-        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_del_vap_etc::return err code %d}", ret);
-        wifi_printf("{uapi_ccpriv_del_vap_etc::return err code %d}\r\n", ret);
-        /* 去注册 */
-        oal_net_unregister_netdev(net_dev);
-        oal_mem_free(wdev, OAL_TRUE);
-        return (osal_u32)ret;
-    }
-    /* 去注册 */
-    oal_net_unregister_netdev(net_dev);
-    oal_mem_free(wdev, OAL_TRUE);
-    return OAL_SUCC;
-}
-
-/*****************************************************************************
- 功能描述  : 删除vap
- 输入参数  : net_dev : net_device
-             pc_param    : 参数
- 输出参数  : 无
- 返 回 值  : 错误码
-
- 修改历史      :
-  1.日    期   : 2013年5月13日
-    修改内容   : 新生成函数
-
-*****************************************************************************/
-osal_u32 uapi_ccpriv_del_vap_etc(oal_net_device_stru *net_dev, osal_s8 *param)
-{
-    osal_u32 ret;
-    hmac_vap_stru *hmac_vap;
-    hmac_cfg_del_vap_param_stru vap_info;
-    (osal_void)memset_s(&vap_info, OAL_SIZEOF(vap_info), 0, OAL_SIZEOF(vap_info));
-
-    if (OAL_UNLIKELY((net_dev == OAL_PTR_NULL) || (param == OAL_PTR_NULL))) {
-        // 访问网络接口的模块可能不止一个,需要上层保证可靠删除
-        oam_warning_log2(0, OAM_SF_ANY, "{uapi_ccpriv_del_vap_etc::null %p %p!}", (uintptr_t)net_dev, (uintptr_t)param);
-        return OAL_ERR_CODE_PTR_NULL;
-    }
-
-    hmac_vap = (hmac_vap_stru *)net_dev->ml_priv;
-    if (OAL_UNLIKELY(NULL == hmac_vap)) {
-        oam_error_log0(0, OAM_SF_CFG, "{uapi_ccpriv_del_vap_etc::can't get mac vap from netdevice priv data!}");
-        return OAL_ERR_CODE_PTR_NULL;
-    }
-    if (WLAN_VAP_MODE_CONFIG == hmac_vap->vap_mode) { /* 配置vap不走命令删除接口 */
-        oam_warning_log1(0, OAM_SF_CFG, "{uapi_ccpriv_del_vap_etc::invalid parameters, mac vap mode: %d}",
-                         hmac_vap->vap_mode);
-        return OAL_ERR_CODE_INVALID_CONFIG;
-    }
-
-    /* 设备在up状态不允许删除，必须先down */
-#ifdef _PRE_WLAN_FEATURE_P2P
-    if ((hmac_vap->vap_state != MAC_VAP_STATE_INIT) && (hmac_vap->p2p_mode != WLAN_P2P_CL_MODE))
-#else
-    if (hmac_vap->vap_state != MAC_VAP_STATE_INIT)
-#endif
-    {
-        oam_error_log1(0, OAM_SF_ANY, "{uapi_ccpriv_del_vap_etc:vap state[%d],down vap}", hmac_vap->vap_state);
-        return OAL_ERR_CODE_CONFIG_BUSY;
-    }
-#if (defined(CONFIG_ATP_FASTIP) && defined(_PRE_WLAN_FASTIP_SUPPORT))
-    fastip_detach_wifi(hmac_vap->fastip_idx);
-#endif  /* (defined(CONFIG_ATP_FASTIP) && defined(_PRE_WLAN_FASTIP_SUPPORT)) */
-
-    /* 删除vap对应的proc文件 */
-#ifdef LINUX_VERSION_CODE
-#if LINUX_VERSION_CODE <= KERNEL_VERSION(2,6,34)
-    wal_del_vap_proc_file(net_dev);
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(3,10,59)
-    wal_del_vap_proc_file_sec(net_dev);
-#endif
-#endif
-
-    /***************************************************************************
-                                抛事件到wal层处理
-    ***************************************************************************/
-    // 删除vap 时需要将参数赋值。
-    ret = wal_ccpriv_del_vap_send_event(&vap_info, net_dev);
-    if (ret != OAL_SUCC) {
-        return ret;
-    }
-
-    return OAL_SUCC;
-}
-
 /* 读管制域最大功率 */
 static osal_u32 uapi_ccpriv_get_regdomain_pwr(oal_net_device_stru *net_dev, osal_s8 *param)
 {
@@ -897,7 +767,7 @@ OAL_STATIC osal_u32 uapi_ccpriv_adjust_tx_power(oal_net_device_stru *net_dev, os
 
     ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2H_CFG_ADJUST_TX_POWER,
         (osal_u8 *)&tx_power, OAL_SIZEOF(tx_power));
-    if (osal_unlikely(ret != HI_SUCCESS)) {
+    if (osal_unlikely(ret != EXT_SUCCESS)) {
         oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_adjust_tx_power::return err code [%d]!}", ret);
         return (osal_u32)ret;
     }
@@ -923,7 +793,7 @@ osal_u32 uapi_ccpriv_tx_power(oal_net_device_stru *net_dev, osal_s8 *param, osal
     value = (osal_u8)oal_atoi((const osal_s8 *)args);
     ret = (osal_u32)wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(net_dev), msg_id, (osal_u8 *)&value,
         OAL_SIZEOF(value));
-    if (osal_unlikely(ret != HI_SUCCESS)) {
+    if (osal_unlikely(ret != EXT_SUCCESS)) {
         oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_tx_power::return err code [%d]!}", ret);
         return ret;
     }
@@ -1075,6 +945,38 @@ static osal_u32 uapi_ccpriv_set_gpio_val(oal_net_device_stru *net_dev, osal_s8 *
 #endif
 #endif
 
+OSAL_STATIC osal_u32 uapi_ccpriv_set_soft_retry_num(oal_net_device_stru *net_dev, osal_s8 *param)
+{
+    osal_u32 offset;
+    osal_s32 ret;
+    osal_s8  cmd[WAL_HIPRIV_CMD_NAME_MAX_LEN];
+    osal_s32 value = 0;
+    mac_cfg_soft_retry_times_stru retry = {0};
+
+    ret = wal_get_cmd_one_arg_digit(param, cmd, WAL_HIPRIV_CMD_NAME_MAX_LEN, &offset, &value);
+    if (ret != OAL_SUCC) {
+        oam_error_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_soft_retry_num::return err_code [%d]!}", ret);
+        return (osal_u32)ret;
+    }
+    retry.data_retry_times = (osal_u8)value;
+
+    param = param + offset;
+    ret = wal_get_cmd_one_arg_digit(param, cmd, WAL_HIPRIV_CMD_NAME_MAX_LEN, &offset, &value);
+    if (ret != OAL_SUCC) {
+        oam_error_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_soft_retry_num::return err_code [%d]!}", ret);
+        return (osal_u32)ret;
+    }
+
+    retry.mgmt_retry_times = (osal_u8)value;
+
+    ret = wal_sync_send2device_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2D_C_CFG_SET_SOFT_RETRY_TIMES,
+        (osal_u8 *)&retry, sizeof(retry));
+    if (ret != EXT_SUCCESS) {
+        oam_warning_log1(0, OAM_SF_PWR, "{uapi_ccpriv_set_soft_retry_num::send msg failed[%d]!}", ret);
+    }
+    return (osal_u32)ret;
+}
+
 OAL_STATIC OAL_CONST wal_ccpriv_cmd_entry_stru g_ast_ccpriv_cmd[] = {
     {"create", uapi_ccpriv_add_vap}, /* 创建vap私有命令为: ccpriv "Featureid0 create vap0 ap|sta" */
     {"destroy", uapi_ccpriv_del_vap_etc}, /* 删除vap私有命令为: ccpriv "vap0 destroy" */
@@ -1105,7 +1007,146 @@ OAL_STATIC OAL_CONST wal_ccpriv_cmd_entry_stru g_ast_ccpriv_cmd[] = {
     {"set_gpio_val",            uapi_ccpriv_set_gpio_val},
 #endif
 #endif
+    {"set_monitor",             uapi_ccpriv_set_monitor_switch}, /* 开关monitor模式:  set_monitor [0|1|2|3|4] */
+#ifdef _PRE_WLAN_FEATURE_STA_CHANNEL_SCORING
+    {"channel_scoring", uapi_ccpriv_get_channel_score},
+#endif
 };
+
+#else // _PRE_WLAN_SUPPORT_CCPRIV_CMD
+OAL_STATIC OAL_CONST wal_ccpriv_cmd_entry_stru g_ast_ccpriv_cmd[] = {
+    {"freq", uapi_ccpriv_set_freq}, /* 设置信道 */
+    {"set_monitor", uapi_ccpriv_set_monitor_switch}, /* 开关monitor模式 */
+};
+#endif // _PRE_WLAN_SUPPORT_CCPRIV_CMD
+
+/*****************************************************************************
+ 功能描述  : 设置频点/信道
+ 输入参数  : 无
+ 输出参数  : 无
+
+ 修改历史      :
+  1.日    期   : 2014年12月12日
+    修改内容   : 新生成函数
+
+*****************************************************************************/
+OAL_STATIC osal_u32  uapi_ccpriv_set_freq(oal_net_device_stru *net_dev, osal_s8 *pc_param)
+{
+    osal_s32                   l_freq;
+    osal_u32                  off_set;
+    osal_s8                    ac_freq[WAL_HIPRIV_CMD_NAME_MAX_LEN];
+    osal_u32                  ul_ret;
+    osal_s32                   l_ret;
+
+    /* pc_param指向新创建的net_device的name, 将其取出存放到ac_name中 */
+    ul_ret = wal_get_cmd_one_arg(pc_param, ac_freq, OAL_SIZEOF(ac_freq), &off_set);
+    if (OAL_SUCC != ul_ret) {
+        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_freq::wal_get_cmd_one_arg vap name return err_code %d!}",
+                         ul_ret);
+        return ul_ret;
+    }
+
+    l_freq = oal_atoi((const osal_s8 *)ac_freq);
+    oam_info_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_freq::l_freq = %d!}", l_freq);
+
+    l_ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2H_CFG_CURRENT_CHANEL,
+        (osal_u8 *)&l_freq, OAL_SIZEOF(l_freq));
+    if (OAL_UNLIKELY(OAL_SUCC != l_ret)) {
+        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_freq::return err code %d!}", l_ret);
+        return (osal_u32)l_ret;
+    }
+
+    return OAL_SUCC;
+}
+
+/*****************************************************************************
+ 功能描述  : 混杂模式命令参数解析
+ 修改历史      :
+  1.日    期   : 2021年4月21日
+    修改内容   : 新生成函数
+*****************************************************************************/
+osal_u32 wal_ccpriv_set_monitor_cmd_proc(osal_s8 *param, osal_u8 *cmd)
+{
+    osal_u8 cur_para;
+    osal_s32 i;
+    osal_u32 ret;
+    osal_u32 off_set = 0;
+    osal_s8 arg_list[4][WAL_HIPRIV_CMD_NAME_MAX_LEN]; /* 4:用于存储四种帧类型的开关参数 */
+
+    for (i = 0; i < 4; ++i) { /* 第1/2/3/4个参数分别是:mdata,udata,mmgmt,umgmt */
+        param += off_set;
+        ret = wal_get_cmd_one_arg(param, &(arg_list[i][0]), OAL_SIZEOF(arg_list[i]), &off_set);
+        if (ret != OAL_SUCC) {
+            oam_warning_log2(0, OAM_SF_ANY, "{wal_ccpriv_set_monitor_cmd_proc::parse cmd err=%d, i=%d}", ret, i);
+            return OAL_CONTINUE;
+        }
+        cur_para = (osal_u8)oal_atoi((const osal_s8 *)arg_list[i]);
+        if ((cur_para == 0) || (cur_para == 1)) {
+            *cmd |= (cur_para << i);
+        } else {
+            oam_error_log2(0, OAM_SF_ANY, "{wal_ccpriv_set_monitor_cmd_proc::invalid cur_para=%d, i=%d}", cur_para, i);
+            return OAL_ERR_CODE_INVALID_CONFIG;
+        }
+    }
+
+    return OAL_SUCC;
+}
+
+/*****************************************************************************
+ 功能描述  : 开启或关闭monitor模式
+
+ 修改历史      :
+  1.日    期   : 2016年3月14日
+    修改内容   : 新生成函数
+*****************************************************************************/
+osal_u32 uapi_ccpriv_set_monitor_switch(oal_net_device_stru *netdev, osal_s8 *pc_param)
+{
+    osal_u32           off_set;
+    osal_char          ac_name[WAL_HIPRIV_CMD_NAME_MAX_LEN] = {0};
+    osal_u8            msg_parma[2] = {0}; /* 2：表示msg参数有两个 */
+    osal_u8            cmd_para = 0;
+    osal_u8            cmd_para_switch = 0;
+    osal_u32           ret;
+
+    ret = wal_get_cmd_one_arg(pc_param, ac_name, OAL_SIZEOF(ac_name), &off_set);
+    if (ret != EXT_SUCCESS) {
+        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_monitor_switch::wal_get_cmd_one_arg fail [%d]}", ret);
+        return ret;
+    }
+
+    cmd_para_switch = (osal_u8)oal_atoi((const osal_s8 *)ac_name);
+    if (cmd_para_switch == 0) {
+        /* 关闭混杂模式 */
+        cmd_para = 0;
+    } else if (cmd_para_switch == 1) {
+        /* 开启混杂模式 */
+        ret = wal_ccpriv_set_monitor_cmd_proc(pc_param + off_set, &cmd_para);
+        if (ret != OAL_SUCC && ret != OAL_CONTINUE) {
+            oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_monitor_switch::cmd proc err [%d]}", ret);
+            return ret;
+        }
+    } else if (cmd_para_switch != 2) { /* 2: 打印混杂统计的帧数据 */
+        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_monitor_switch::invalid switch para[%d]}", cmd_para_switch);
+        return OAL_ERR_CODE_INVALID_CONFIG;
+    }
+
+    oam_warning_log2(0, OAM_SF_ANY, "{uapi_ccpriv_set_monitor_switch::switch=[%d], cmd_para=[%d]}",
+                     cmd_para_switch, cmd_para);
+
+    /***************************************************************************
+                                抛事件到wal层处理
+    ***************************************************************************/
+    msg_parma[0] = cmd_para;
+    msg_parma[1] = cmd_para_switch;
+    ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(netdev), WLAN_MSG_W2H_CFG_MONITOR_EN,
+        (osal_u8 *)&msg_parma, sizeof(msg_parma));
+    if (OAL_UNLIKELY(ret != EXT_SUCCESS)) {
+        oam_warning_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_monitor_switch::return err code [%u]!}", ret);
+        return ret;
+    }
+
+    return EXT_SUCCESS;
+}
 
 /*****************************************************************************
  功能描述  : 查找私有命令表
@@ -1205,6 +1246,9 @@ osal_void wal_unregister_debug_cmd(osal_void)
     g_debug_cmd_func = OSAL_NULL;
 }
 
+EXPORT_SYMBOL(wal_register_debug_cmd);
+EXPORT_SYMBOL(wal_unregister_debug_cmd);
+
 /*****************************************************************************
  功能描述  : 解析私有配置命令
  输入参数  : pc_cmd: 命令
@@ -1260,6 +1304,7 @@ OAL_STATIC osal_u32 wal_ccpriv_parse_cmd_etc(osal_s8 *pc_cmd)
             return ul_ret;
         }
     }
+#ifdef _PRE_WLAN_SUPPORT_CCPRIV_CMD
     /* 执行单个int类型入参命令通用处理函数 */
     ul_ret = uapi_ccpriv_set_one_arg_s32(net_dev, pc_cmd, (const osal_char *)info.name);
     if (ul_ret == OAL_ERR_CODE_CCPRIV_CMD_NOT_FOUND) {
@@ -1270,6 +1315,7 @@ OAL_STATIC osal_u32 wal_ccpriv_parse_cmd_etc(osal_s8 *pc_cmd)
     if (ul_ret != OAL_ERR_CODE_CCPRIV_CMD_NOT_FOUND) {
         wal_record_external_log_by_name(WLAN_WIFI_ONE_INT_ARGS, (osal_u8 *)info.name, ul_ret);
     }
+#endif
     return ul_ret;
 }
 
@@ -1373,45 +1419,9 @@ oal_ssize_t uapi_ccpriv_sys_read(oal_device_stru *dev, oal_device_attribute_stru
 }
 #endif
 
-OSAL_STATIC osal_u32 uapi_ccpriv_set_soft_retry_num(oal_net_device_stru *net_dev, osal_s8 *param)
-{
-    osal_u32 offset;
-    osal_s32 ret;
-    osal_s8  cmd[WAL_HIPRIV_CMD_NAME_MAX_LEN];
-    osal_s32 value = 0;
-    mac_cfg_soft_retry_times_stru retry = {0};
-
-    ret = wal_get_cmd_one_arg_digit(param, cmd, WAL_HIPRIV_CMD_NAME_MAX_LEN, &offset, &value);
-    if (ret != OAL_SUCC) {
-        oam_error_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_soft_retry_num::return err_code [%d]!}", ret);
-        return (osal_u32)ret;
-    }
-    retry.data_retry_times = (osal_u8)value;
-
-    param = param + offset;
-    ret = wal_get_cmd_one_arg_digit(param, cmd, WAL_HIPRIV_CMD_NAME_MAX_LEN, &offset, &value);
-    if (ret != OAL_SUCC) {
-        oam_error_log1(0, OAM_SF_ANY, "{uapi_ccpriv_set_soft_retry_num::return err_code [%d]!}", ret);
-        return (osal_u32)ret;
-    }
-
-    retry.mgmt_retry_times = (osal_u8)value;
-
-    ret = wal_sync_send2device_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2D_C_CFG_SET_SOFT_RETRY_TIMES,
-        (osal_u8 *)&retry, sizeof(retry));
-    if (ret != HI_SUCCESS) {
-        oam_warning_log1(0, OAM_SF_PWR, "{uapi_ccpriv_set_soft_retry_num::send msg failed[%d]!}", ret);
-    }
-    return (osal_u32)ret;
-}
-
-EXPORT_SYMBOL(wal_register_debug_cmd);
-EXPORT_SYMBOL(wal_unregister_debug_cmd);
 
 #ifdef __cplusplus
 #if __cplusplus
 }
 #endif
 #endif
-
-#endif // _PRE_WLAN_SUPPORT_CCPRIV_CMD

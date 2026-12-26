@@ -135,9 +135,5 @@ ext_errno ble_hcc_deinit(void)
     if (ret != EXT_ERR_SUCCESS) {
         hcc_printf_err_log("hcc_service_deinit HCC_ACTION_TYPE_BT failed!");
     }
-    ret = hcc_service_deinit(HCC_CHANNEL_AP, HCC_ACTION_TYPE_BSLE_MSG);
-    if (ret != EXT_ERR_SUCCESS) {
-        hcc_printf_err_log("hcc_service_deinit HCC_ACTION_TYPE_BSLE_MSG failed!");
-    }
     return ret;
 }

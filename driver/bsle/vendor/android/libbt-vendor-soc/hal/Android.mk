@@ -10,14 +10,12 @@ LOCAL_SRC_FILES := \
 
 LOCAL_C_INCLUDES += \
         $(LOCAL_PATH) \
-        $(BT_DIR)/hci/include \
-        $(LOCAL_PATH)/../platform/libc_sec/include
+        $(BT_DIR)/hci/include
 
 LOCAL_SHARED_LIBRARIES := \
         libcutils \
         libutils \
-        liblog \
-        libc_sec_bt
+        liblog
 
 LOCAL_CFLAGS += -Os -pipe
 LOCAL_CFLAGS += -fno-short-enums

@@ -28,6 +28,10 @@ ext_errno hcc_flow_ctrl_pre_proc(hcc_handler *hcc, hcc_transfer_param *param, hc
 td_void hcc_adapt_tx_start_subq(hcc_handler *hcc, hcc_trans_queue *hcc_queue);
 ext_errno hcc_flow_ctrl_module_init(hcc_handler *hcc);
 td_void hcc_flow_ctrl_module_deinit(hcc_handler *hcc);
+td_void hcc_flow_ctrl_set(td_bool en);
+td_void hcc_flow_ctrl_update(td_bool update);
+td_void hcc_flow_ctrl_set_reduce_pkt_num(td_u32 pkt_num);
+td_u32 hcc_flow_ctrl_get_reduce_pkt_num(td_void);
 #endif
 
 #endif /* HCC_FLOW_CTRL_HEADER */

@@ -80,10 +80,10 @@ int osal_wait_timeout_interruptible(osal_wait *wait, osal_wait_condition_func fu
     wq = (wait_queue_head_t *)(wait->wait);
 
     if (func == NULL) {
-        return wait_event_interruptible_timeout((*wq), OSAL_WAIT_CONDITION_TRUE, msecs_to_jiffies(ms));
+        return wait_event_interruptible_timeout((*wq), OSAL_WAIT_CONDITION_TRUE, (long)msecs_to_jiffies(ms));
     }
 
-    return wait_event_interruptible_timeout((*wq), func(param), msecs_to_jiffies(ms));
+    return wait_event_interruptible_timeout((*wq), func(param), (long)msecs_to_jiffies(ms));
 }
 
 EXPORT_SYMBOL(osal_wait_timeout_interruptible);
@@ -102,9 +102,9 @@ int osal_wait_timeout_uninterruptible(osal_wait *wait, osal_wait_condition_func 
     wq = (wait_queue_head_t *)(wait->wait);
 
     if (func == NULL) {
-        timeout = wait_event_timeout((*wq), OSAL_WAIT_CONDITION_TRUE, msecs_to_jiffies(ms));
+        timeout = wait_event_timeout((*wq), OSAL_WAIT_CONDITION_TRUE, (long)msecs_to_jiffies(ms));
     } else {
-        timeout = wait_event_timeout((*wq), func(param), msecs_to_jiffies(ms));
+        timeout = wait_event_timeout((*wq), func(param), (long)msecs_to_jiffies(ms));
     }
 
     return timeout;

@@ -215,6 +215,8 @@ ext_errno hcc_flow_ctrl_get_water_line(hcc_channel_name channel_name, hcc_queue_
                                        td_u8 *low_line, td_u8 *high_line);
 td_void hcc_flow_ctrl_credit_register(td_void *cb);
 td_void hcc_flow_ctrl_credit_unregister(td_void);
+td_void hcc_flow_ctrl_set_reduce_pkt_num(td_u32 pkt_num);
+td_u32 hcc_flow_ctrl_get_reduce_pkt_num(td_void);
 #ifdef __cplusplus
 #if __cplusplus
 }

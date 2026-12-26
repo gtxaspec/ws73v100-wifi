@@ -14,6 +14,7 @@
 #include "wlan_util_common.h"
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 #include <linux/etherdevice.h>
+#include <linux/version.h>
 #endif
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
 #include <sys/time.h>
@@ -348,8 +349,12 @@ static inline void oal_random_ether_addr(osal_u8 *addr, osal_u8 len)
 #endif
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
     unref_param(len);
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0))
     random_ether_addr(addr);
-#endif
+#else
+    eth_random_addr(addr);
+#endif /* end of < 5.16.0 */
+#endif /* end of version_linux */
 }
 
 /*****************************************************************************

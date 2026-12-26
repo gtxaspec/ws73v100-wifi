@@ -9,9 +9,10 @@ ifneq ($(KERNELRELEASE),)
 $(warning defconfig: ================ARCH=$(WSCFG_ARCH_NAME) CROSS_COMPILE=$(WSCFG_CROSS_COMPILE)=======================)
 obj-m := sle_soc.o
 sle_soc-objs := sle_host_register.o
-sle_soc-objs += sle_socket/sle_chan_kernel.o sle_hcc/sle_hcc_proc.o sle_chba/sle_hci_chba_proc.o sle_chba/sle_tm_chba_proc.o
+sle_soc-objs += sle_dev/sle_dev.o sle_dev/sle_dev_random.o sle_hcc/sle_hcc_proc.o  sle_chba/sle_hci_chba_proc.o sle_chba/sle_tm_chba_proc.o
 
 _INCLUDES += -I$(PLATFORM_CFG_DIR)
+_INCLUDES += -I$(PLATFORM_INC_DIR)
 _INCLUDES += -I$(PLATFORM_INC_DIR)/oal
 _INCLUDES += -I$(PLATFORM_INC_DIR)/oal/linux
 _INCLUDES += -I$(PLATFORM_DRV_DIR)/include
@@ -23,7 +24,7 @@ _INCLUDES += -I$(PLATFORM_HCC_DIR)/host
 _INCLUDES += -I$(PLATFORM_HCC_DIR)
 _INCLUDES += -I$(PLATFORM_HCC_DIR)/inc
 _INCLUDES += -I$(PLATFORM_LIBC_SEC_DIR)/include
-_INCLUDES += -I$(CUR_MK_DIR)/sle_socket
+_INCLUDES += -I$(CUR_MK_DIR)/sle_dev
 _INCLUDES += -I$(CUR_MK_DIR)/sle_chba
 _INCLUDES += -I$(CUR_MK_DIR)/sle_hcc
 _INCLUDES += -I$(CUR_MK_DIR)/include
@@ -31,7 +32,7 @@ _INCLUDES += -I$(CUR_MK_DIR)
 
 EXTRA_CFLAGS = $(_INCLUDES)
 # CleanCode Build Option
-# EXTRA_CFLAGS += -Werror
+EXTRA_CFLAGS += -Werror
 
 EXTRA_CFLAGS += -include $(WSCFG_AUTOCONFIG_H) -include $(PLATFORM_INC_DIR)/oneimage/oneimage.h
 
@@ -74,7 +75,7 @@ modules:
 endif
 
 clean:
-	rm -f *.o *.ko *.mod.c *.mod *.cmd .*.*.cmd *.symvers *.order *.tmp_versions
+	rm -f *.o *.ko *.mod.c *.o.cmd .*.o.cmd .*.ko.cmd .*.mod.o.cmd *.symvers *.order *.tmp_versions
 	rm -f sle_socket/*.o
 	rm -f sle_socket/.*.o.cmd
 	rm -f sle_chba/*.o

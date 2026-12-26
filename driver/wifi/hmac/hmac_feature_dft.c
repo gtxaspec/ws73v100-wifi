@@ -178,7 +178,7 @@ osal_s32 hmac_config_vap_stat_enable(dft_vap_statis_command_stru *vap_statis_com
     }
 
     frw_msg_init((osal_u8 *)vap_statis_command, sizeof(dft_vap_statis_command_stru), OAL_PTR_NULL, 0, &msg_to_device);
-    ret = frw_send_msg_to_device(vap_id, WLAN_MSG_H2D_C_CFG_ENABLE_VAT_STAT, &msg_to_device, OSAL_TRUE);
+    ret = frw_send_msg_to_device(vap_id, WLAN_MSG_H2D_C_CFG_ENABLE_VAP_STAT, &msg_to_device, OSAL_TRUE);
     if (ret != OAL_SUCC) {
         oam_warning_log1(0, OAM_SF_CFG, "{hmac_get_vap_stat_new:: send msg to device fail=%d!", ret);
         return OAL_FAIL;
@@ -264,7 +264,7 @@ osal_s32 hmac_get_vap_stat_new(dft_vap_statis_command_stru *vap_statis_command)
 
     frw_msg_init(&vap_id, sizeof(vap_id), (osal_u8 *)device_vap_stat,
         DEVICE_VAP_STAT_NUM * sizeof(osal_u32), &msg_to_device);
-    ret = frw_send_msg_to_device(vap_id, WLAN_MSG_H2D_C_CFG_GET_VAT_STAT, &msg_to_device, OSAL_TRUE);
+    ret = frw_send_msg_to_device(vap_id, WLAN_MSG_H2D_C_CFG_GET_VAP_STAT, &msg_to_device, OSAL_TRUE);
     if (ret != OAL_SUCC) {
         oam_warning_log1(0, OAM_SF_CFG, "{hmac_get_vap_stat_new:: send msg to device fail=%d!", ret);
         return OAL_FAIL;
@@ -315,21 +315,91 @@ OAL_STATIC osal_u32 hmac_rx_vap_stat_etc(hmac_vap_stru *hmac_vap, const oal_netb
     return OAL_SUCC;
 }
 
+#ifdef _PRE_WLAN_DFT_STAT_ICMP
+osal_void hmac_icmp_parse(mac_ip_header_stru *iph, osal_u16 ether_type, icmp_trx_type_enum_u8 pos)
+{
+    mac_icmp_header_stru *icmph = OSAL_NULL;
+    osal_char *pos_str[ICMP_TRX_TYPE_BUTT] = {"RX_D2H", "RX_H2O", "TX_O2H", "TX_H2D"};
+
+    if (ether_type != oal_host2net_short(ETHER_TYPE_IP)) {
+        return;
+    }
+
+    if (iph->protocol != MAC_ICMP_PROTOCAL) {
+        return;
+    }
+
+    icmph = (mac_icmp_header_stru *)(iph + 1);
+    wifi_printf("[%u][%s][%s] icmp_seq[%d]\r\n", (osal_u32)oal_time_get_stamp_ms(), pos_str[pos],
+        ((icmph->icmp_type == MAC_ICMP_RESPONSE) ? "ping reply" : ((icmph->icmp_type == MAC_ICMP_REQUEST) ?
+        "ping request" : "other icmp pkt")),
+        oal_host2net_short(icmph->icmp_seq));
+}
+
+OSAL_STATIC osal_u32 hmac_rx_data_h2o_stat(oal_netbuf_stru **netbuf, hmac_vap_stru *hmac_vap)
+{
+    // 送给协议栈前已经将ETH head剥离，需要偏移回去获取以太头
+    mac_ether_header_stru *ether_hdr =
+        (mac_ether_header_stru *)(oal_netbuf_header(*netbuf) - sizeof(mac_ether_header_stru));
+    mac_ip_header_stru *iph = (mac_ip_header_stru *)(ether_hdr + 1);
+
+    hmac_icmp_parse(iph, ether_hdr->ether_type, RX_ICMP_HMAC_END);
+
+    return OAL_CONTINUE;
+}
+
+OSAL_STATIC osal_u32 hmac_tx_data_o2h_stat(oal_netbuf_stru **netbuf,
+    hmac_vap_stru *hmac_vap)
+{
+    mac_ether_header_stru *ether_hdr = (mac_ether_header_stru *)oal_netbuf_header(*netbuf);
+    mac_ip_header_stru *iph = (mac_ip_header_stru *)(ether_hdr + 1);
+
+    hmac_icmp_parse(iph, ether_hdr->ether_type, TX_ICMP_HMAC_START);
+    return OAL_CONTINUE;
+}
+
+OSAL_STATIC osal_u32 hmac_tx_data_h2d_stat(oal_netbuf_stru **netbuf, hmac_vap_stru *hmac_vap)
+{
+    mac_llc_snap_stru *snap = OSAL_NULL;
+    mac_ip_header_stru *iph = OSAL_NULL;
+
+    if (hmac_vap == OSAL_NULL || netbuf == OSAL_NULL || *netbuf == OSAL_NULL) {
+        return OAL_CONTINUE;
+    }
+
+    snap = (mac_llc_snap_stru *)oal_netbuf_tx_data_const(*netbuf);
+    iph = (mac_ip_header_stru *)(snap + 1);
+    hmac_icmp_parse(iph, snap->ether_type, TX_ICMP_HMAC_END);
+
+    return OAL_CONTINUE;
+}
+#endif
+
 OAL_STATIC osal_u32 hmac_rx_vap_stat(oal_netbuf_stru **netbuf, hmac_vap_stru *hmac_vap)
 {
-    dmac_rx_ctl_stru *rx_cb;
+#ifdef _PRE_WLAN_DFT_STAT_ICMP
+    mac_llc_snap_stru *snap = OSAL_NULL;
+    mac_ip_header_stru *iph = OSAL_NULL;
+#endif
+    dmac_rx_ctl_stru   *rx_cb = OSAL_NULL;
 
     if (hmac_vap == OAL_PTR_NULL || netbuf == OAL_PTR_NULL || *netbuf == OAL_PTR_NULL) {
         oam_warning_log0(0, OAM_SF_DFT, "{hmac_rx_vap_stat:input parameter is null}");
         return OAL_CONTINUE;
     }
 
+    rx_cb = (dmac_rx_ctl_stru *)oal_netbuf_cb(*netbuf);
+#ifdef _PRE_WLAN_DFT_STAT_ICMP
+    snap = (mac_llc_snap_stru *)(oal_netbuf_header(*netbuf) + rx_cb->rx_info.mac_header_len);
+    iph = (mac_ip_header_stru *)(snap + 1);
+    hmac_icmp_parse(iph, snap->ether_type, RX_ICMP_HMAC_START);
+#endif
+
     if (hmac_vap->vap_id >= WLAN_VAP_SUPPORT_MAX_NUM_LIMIT || g_hmac_vap_pkts_stat[hmac_vap->vap_id] == OAL_PTR_NULL) {
         oam_warning_log0(0, OAM_SF_DFT, "{hmac_rx_vap_stat:vap_id error!}");
         return OAL_CONTINUE;
     }
 
-    rx_cb = (dmac_rx_ctl_stru *)oal_netbuf_cb(*netbuf);
     hmac_rx_vap_stat_etc(hmac_vap, *netbuf, rx_cb);
     return OAL_CONTINUE;
 }
@@ -345,6 +415,26 @@ hmac_netbuf_hook_stru g_vapstat_mgmt_netbuf_hook = {
     .priority = HMAC_HOOK_PRI_MIDDLE,
     .hook_func = hmac_rx_vap_stat,
 };
+
+#ifdef _PRE_WLAN_DFT_STAT_ICMP
+hmac_netbuf_hook_stru g_vapstat_data_h2o_netbuf_hook = {
+    .hooknum = HMAC_FRAME_DATA_RX_EVENT_H2O,
+    .priority = HMAC_HOOK_PRI_MIDDLE,
+    .hook_func = hmac_rx_data_h2o_stat,
+};
+
+hmac_netbuf_hook_stru g_vapstat_data_o2h_netbuf_hook = {
+    .hooknum = HMAC_FRAME_DATA_TX_BRIDGE_IN,
+    .priority = HMAC_HOOK_PRI_MIDDLE,
+    .hook_func = hmac_tx_data_o2h_stat,
+};
+
+hmac_netbuf_hook_stru g_vapstat_data_h2d_netbuf_hook = {
+    .hooknum = HMAC_FRAME_DATA_TX_EVENT_H2D,
+    .priority = HMAC_HOOK_PRI_MIDDLE,
+    .hook_func = hmac_tx_data_h2d_stat,
+};
+#endif
 
 osal_u32 hmac_dft_vap_stat_init(osal_u8 vap_id)
 {
@@ -363,6 +453,11 @@ osal_u32 hmac_dft_vap_stat_init(osal_u8 vap_id)
 
     (osal_void)hmac_register_netbuf_hook(&g_vapstat_data_netbuf_hook);
     (osal_void)hmac_register_netbuf_hook(&g_vapstat_mgmt_netbuf_hook);
+#ifdef _PRE_WLAN_DFT_STAT_ICMP
+    (osal_void)hmac_register_netbuf_hook(&g_vapstat_data_h2d_netbuf_hook);
+    (osal_void)hmac_register_netbuf_hook(&g_vapstat_data_o2h_netbuf_hook);
+    (osal_void)hmac_register_netbuf_hook(&g_vapstat_data_h2o_netbuf_hook);
+#endif
 
     oam_warning_log1(0, OAM_SF_CFG,
         "{hmac_dft_vap_stat_init::g_hmac_vap_pkts_stat[%d]init succ.}", vap_id);
@@ -657,16 +752,6 @@ osal_s32 hmac_get_hw_stat(hmac_vap_stru *hmac_vap, frw_msg *msg)
     hmac_hw_stat_display();
 
     return OAL_SUCC;
-}
-#else
-osal_void hmac_dft_print_drop_frame_info(osal_u32 file_id, osal_u16 line_num, osal_u32 pkt_num,
-    oal_netbuf_stru *netbuf)
-{
-    unref_param(file_id);
-    unref_param(line_num);
-    unref_param(pkt_num);
-    unref_param(netbuf);
-    return;
 }
 #endif
 

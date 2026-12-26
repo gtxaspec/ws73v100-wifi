@@ -1,7 +1,6 @@
 /*
  * Copyright (c) @CompanyNameMagicTag 2014-2018. All rights reserved.
  * Description: vsscanf_s  function
- * Author: lishunda
  * Create: 2014-02-25
  */
 

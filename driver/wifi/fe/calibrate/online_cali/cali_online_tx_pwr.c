@@ -564,9 +564,14 @@ OSAL_STATIC osal_u32 online_cali_check_pwr_not_need_calc(osal_u64 old_para, osal
 OSAL_STATIC osal_void online_cali_tx_pow_get_iq_pdet(osal_s32 l_real_pdet, osal_s32 *pl_i_pdet, osal_s32 *pl_q_pdet)
 {
     cali_online_pdet_stru real_pdet = {0};
+    osal_u32 i_value, q_value;
+
     real_pdet.u32 = (osal_u32)l_real_pdet;
-    *pl_i_pdet = real_pdet.bits.i;
-    *pl_q_pdet = real_pdet.bits.q;
+    i_value = real_pdet.bits.i;
+    q_value = real_pdet.bits.q;
+
+    *pl_i_pdet = i_value & 0x1000 ? (osal_s32)(i_value | 0xFFFFE000) : (osal_s32)i_value;
+    *pl_q_pdet = q_value & 0x1000 ? (osal_s32)(q_value | 0xFFFFE000) : (osal_s32)q_value;
 }
 
 /*
@@ -730,6 +735,7 @@ OSAL_STATIC osal_void online_cali_temp_comp(osal_s16 temp, osal_s16 pwr_after_cm
     osal_s16 temp_delta_pwr = 0;
     osal_s32 temp_fac = 0;       /* 温度补偿因子，默认值用10000表示不补偿 */
     osal_s16 temp_curv[] = {0, ONLINE_CALI_TEMP_PRECISION_FAC}; /* 临时值 */
+    osal_u8 temp_code;
 
     /* ipa 温度补偿实现 补偿值=(200*(temp*A+B)/10000)-200 */
     if (temp != ONLINE_CALI_INVALID_TEMP_CODE) {
@@ -737,7 +743,8 @@ OSAL_STATIC osal_void online_cali_temp_comp(osal_s16 temp, osal_s16 pwr_after_cm
         temp_delta_pwr = (osal_s16)(ONLINE_CALI_TEMP_POW_200 * temp_fac / ONLINE_CALI_TEMP_PRECISION_FAC) -
             ONLINE_CALI_TEMP_POW_200;
     }
-
+    temp_code = fe_hal_get_curr_temp_code();
+    temp_delta_pwr = (temp_code < 2) ? (temp_delta_pwr - 10) : temp_delta_pwr;  // 小于温度码2表示低于0度 10表示1dB 补偿电流后功率增大的修正
     *real_pwr = (pwr_after_cmp - temp_delta_pwr);
 #ifdef _PRE_WLAN_RF_CALI_DEBUG
     oam_warning_log3(0, OAM_SF_CALIBRATE, "{online_cali_temp_comp::temp[%d]delta_pwr[%d]real_pwr[%d]}\n",

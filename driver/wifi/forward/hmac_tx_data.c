@@ -57,6 +57,7 @@
 #include "hmac_dfx.h"
 #include "hmac_single_proxysta.h"
 #include "hmac_thruput_test.h"
+#include "hmac_net_diagnosis.h"
 #include "common_log_dbg_rom.h"
 
 #ifdef __cplusplus
@@ -201,7 +202,7 @@ OAL_STATIC oal_bool_enum_uint8 hmac_tid_need_ba_session_check(hmac_vap_stru *hma
  输入参数  : hmac_vap:mac_vap结构
              pst_netbuf :以太网过来的数据帧
 *****************************************************************************/
-WIFI_HMAC_TCM_TEXT osal_void hmac_tx_report_eth_frame_etc(const hmac_vap_stru *hmac_vap, oal_netbuf_stru *pst_netbuf)
+WIFI_HMAC_TCM_TEXT osal_void hmac_tx_report_eth_frame_etc(hmac_vap_stru *hmac_vap, oal_netbuf_stru *pst_netbuf)
 {
     if (OAL_UNLIKELY(hmac_vap == OAL_PTR_NULL) || OAL_UNLIKELY(pst_netbuf == OAL_PTR_NULL)) {
         oam_error_log0(0, OAM_SF_TX, "{hmac_tx_report_eth_frame_etc::input null}");
@@ -212,6 +213,10 @@ WIFI_HMAC_TCM_TEXT osal_void hmac_tx_report_eth_frame_etc(const hmac_vap_stru *h
     /* 修复错误 ，1)变量hmac_vap 在之前是用ifdef 定义的。2)rx_pkt_to_lan 应换成rx_bytes_to_lan，统计字节数 */
     OAM_STAT_VAP_INCR(hmac_vap->vap_id, tx_pkt_num_from_lan, 1);
     OAM_STAT_VAP_INCR(hmac_vap->vap_id, tx_bytes_from_lan, OAL_NETBUF_LEN(pst_netbuf));
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    hmac_vap->station_info.tx_packets++;
+    hmac_vap->station_info.tx_bytes += OAL_NETBUF_LEN(pst_netbuf);
+#endif
 }
 
 /*****************************************************************************
@@ -469,6 +474,9 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC OAL_INLINE osal_void hmac_tx_classify_ether_ip(hma
                 *tid = WLAN_TIDNO_VOICE;
             }
         }
+    } else if (ip_hdr->protocol == MAC_ICMP_PROTOCAL) {
+        /* 标记ICMP帧 */
+        mac_get_cb_icmp(tx_ctl) = OAL_TRUE;
     }
 }
 
@@ -517,6 +525,7 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_void hmac_tx_classify_lan_to_wlan(hmac_vap_st
             oam_warning_log1(0, OAM_SF_TX, "vap_id[%d] {hmac_tx_classify_lan_to_wlan::trace_eapol::PAE.}", vap_id);
             hmac_tx_set_vip_tid(tx_ctl, WLAN_CB_FRAME_TYPE_DATA, MAC_DATA_EAPOL, OAL_TRUE, tid);
             hmac_tx_eapol_key_proc(hmac_vap, ether_header, tx_ctl, *tid);
+            hmac_eapol_key_log((mac_eapol_header_stru *)(ether_header + 1), OAL_FALSE);
             break;
         /* TDLS帧处理，建链保护，入高优先级TID队列 */
         case oal_host2net_short(ETHER_TYPE_TDLS):
@@ -1231,7 +1240,7 @@ WIFI_HMAC_TCM_TEXT osal_u32  hmac_tx_lan_to_wlan_no_tcp_opt_etc(hmac_vap_stru *h
 
     /* 维测，输出一个关键帧打印 */
     if (!mac_pk_mode(netbuf) && data_type <= MAC_DATA_ARP_REQ) {
-        oam_warning_log3(0, OAM_SF_ANY, "vap_id[%d] {send datatype==%u,len==%u}[0:dhcp 1:eapol 2:arp_rsp 3:arp_req]",
+        oam_notice_log3(0, OAM_SF_ANY, "vap_id[%d] {send datatype==%u,len==%u}[0:dhcp 1:eapol 2:arp_rsp 3:arp_req]",
             hmac_vap->vap_id, data_type, OAL_NETBUF_LEN(netbuf));
     }
 
@@ -1423,6 +1432,16 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_void hmac_bridge_vap_xmit_proc(hmac_vap_stru 
     }
 }
 
+OAL_STATIC osal_void hmac_tx_from_lan_pkts_stat(hmac_vap_stru *hmac_vap)
+{
+#ifdef _PRE_WLAN_FEATURE_NET_DIAGNOSIS
+    hmac_net_diagnosis_tx_from_lan_pkts_stat(hmac_vap->vap_id, 1);
+#endif
+#ifdef _PRE_WLAN_DFT_STAT
+    hmac_pkts_tx_stat(hmac_vap->vap_id, 1, TX_D_FROM_LAN_PKTS);
+#endif
+}
+
 /*****************************************************************************
  函 数 名  : hmac_bridge_vap_xmit_etc
  功能描述  : 挂接到VAP对应net_device结构体下的发送函数
@@ -1438,6 +1457,7 @@ WIFI_HMAC_TCM_TEXT osal_s32 hmac_bridge_vap_xmit_etc(hmac_vap_stru *hmac_vap, fr
     hmac_user_stru *hmac_user = OSAL_NULL;
 
     hmac_delay(1); /* 1：发送时延打点 */
+    hmac_tx_from_lan_pkts_stat(hmac_vap);
     netbuf = oal_netbuf_unshare(netbuf, GFP_ATOMIC);
     if (OAL_UNLIKELY(netbuf == OAL_PTR_NULL)) {
         oam_info_log1(0, OAM_SF_TX, "vap_id[%d] {hmac_bridge_vap_xmit_etc::netbuf NULL!}", hmac_vap->vap_id);
@@ -1468,9 +1488,6 @@ WIFI_HMAC_TCM_TEXT osal_s32 hmac_bridge_vap_xmit_etc(hmac_vap_stru *hmac_vap, fr
         goto safe_del_vap;
     }
 
-#ifdef _PRE_WLAN_DFT_STAT
-    hmac_pkts_tx_stat(hmac_vap->vap_id, 1, TX_D_FROM_LAN_PKTS);
-#endif
     /* 统计打点函数入口时延 */
     if (fhook != OSAL_NULL) {
         ((hmac_latency_stat_tx_entry_cb)fhook)(netbuf);

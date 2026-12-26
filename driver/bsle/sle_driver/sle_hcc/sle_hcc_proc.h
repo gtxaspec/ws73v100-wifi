@@ -14,12 +14,10 @@
 #define SLE_OFF 0
 #endif
 
+typedef int (*sle_hcc_rx)(uint8_t *data, uint16_t len);
+
 ext_errno sle_hcc_init(void);
 ext_errno sle_hcc_deinit(void);
-void sle_hci_send_frame(uint8_t *data_buf, uint16_t len);
-void set_sle_state(uint8_t sle_state);
-typedef void (*pm_bsle_enable_reply_cb)(osal_u8);
-extern osal_void pm_sle_enable_reply_cb_host_register(pm_bsle_enable_reply_cb cb);
-extern osal_s32 pm_sle_enable(void);
-extern osal_s32 pm_sle_disable(void);
+int sle_hci_send_frame(uint8_t *data_buf, uint16_t len);
+void sle_dev_rx_register(sle_hcc_rx hcc_rx);
 #endif

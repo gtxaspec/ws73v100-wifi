@@ -242,7 +242,11 @@ static inline osal_u32 oal_ieee80211_is_probe_resp(osal_u16 fc)
     return (fc & (IEEE80211_FCTL_FTYPE | IEEE80211_FCTL_STYPE)) ==
            (IEEE80211_FTYPE_MGMT | IEEE80211_STYPE_PROBE_RESP);
 }
-
+#ifdef _PRE_WLAN_FEATURE_11AX
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4,19,0))
+osal_void wal_cfg_init_sta_he_cap(oal_net_device_stru *net_dev);
+#endif
+#endif // end of _PRE_WLAN_FEATURE_11AX
 extern osal_void  wal_cfg80211_exit_etc(osal_void);
 
 extern osal_u32  wal_cfg80211_init_etc(osal_void);
@@ -282,6 +286,11 @@ osal_s32 wal_cfg80211_report_owe_info(hmac_vap_stru *hmac_vap, frw_msg *msg);
 
 osal_s32 wal_report_csi_msg(hmac_vap_stru *hmac_vap, frw_msg *msg);
 oal_ieee80211_supported_band *wal_cfg80211_get_ieee80211_supported_band(void);
+osal_s32 wal_cfg80211_change_virtual_intf(oal_net_device_stru *net_dev, hmac_cfg_del_vap_param_stru *del_vap_param,
+    hmac_cfg_add_vap_param_stru *add_vap_param, enum nl80211_iftype type);
+#ifdef _PRE_WLAN_FEATURE_P2P
+osal_u32 wal_cfg80211_get_operating_class(hmac_vap_stru *hmac_vap, osal_u8 *op_class);
+#endif
 #ifdef __cplusplus
 #if __cplusplus
 }

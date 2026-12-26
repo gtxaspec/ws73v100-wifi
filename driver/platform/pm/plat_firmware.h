@@ -27,7 +27,7 @@ extern "C" {
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 static inline void *os_kzalloc_gfp(size_t size)
 {
-    return kzalloc(size, (GFP_KERNEL | __GFP_NOWARN));
+    return osal_kzalloc(size, (OSAL_GFP_KERNEL | OSAL_GFP_NOWARN));
 }
 #endif
 
@@ -132,6 +132,17 @@ typedef enum firmware_cfg_cmd_enum {
 #define WR_CMU_XO_TRIM_ADDR 0x40019408
 #define WR_CMU_XO_TRIM_LEN  4
 
+#define GLB_CTL_GP_REG13 0x40019414 /* 第一位bit控制host上报日志，第二bit控制控制device侧功能是否打开 */
+#define PLAT_DEVICE_FUNCTION_REG GLB_CTL_GP_REG13
+#define FUNC_CHIP_TYPE_CHECK 0x1
+#define FUNC_DISABLE_UART_INIT 0x2
+#define GPIO_GROUP0_START_ADDR    0x4001b000
+#define GPIO_GROUP1_START_ADDR    0x4001c000
+#define OUTPUT_REG_OFS    0x14
+#define LOW_LEVEL_REG_OFS    0x4
+#define HIGH_LEVEL_REG_OFS    0x8
+#define UART0_GPIO_IDX        0x8
+
 typedef struct file OS_KERNEL_FILE_STRU;
 typedef struct file os_kernel_file_stru;
 
@@ -159,6 +170,18 @@ osal_void pm_firmware_deinit(osal_void);
 
 #if defined(CONFIG_SUPPORT_HCC_CONN_CHECK) && (CONFIG_SUPPORT_HCC_CONN_CHECK != 0)
 osal_s32 hcc_connect_state_check(osal_void);
+#endif
+
+osal_s32 plat_gp_reg_config(void);
+
+#ifdef CONFIG_DISABLE_DEVICE_UART_CFG
+typedef enum {
+    UART0_TX_GPIO = 3,
+    UART0_RX_GPIO = 11,
+} device_gpio_enum;
+
+osal_s32 uapi_plat_gpio_set_val(device_gpio_enum gpio, uint8_t level);
+osal_s32 plat_device_uart0_gpio_status_resume(td_void);
 #endif
 
 #ifdef __cplusplus

@@ -20,6 +20,7 @@ extern "C" {
 /*****************************************************************************
   10 函数声明
 *****************************************************************************/
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
 osal_void hmac_btcoex_update_ba_size(const hmac_vap_stru *hmac_vap,
     hmac_user_btcoex_delba_stru *btcoex_delba, const hal_btcoex_btble_status_stru *btble_status);
 osal_u32 hmac_btcoex_delba_event_process(const hal_btcoex_btble_status_stru *btble_status,
@@ -28,6 +29,7 @@ osal_void hmac_btcoex_delba_trigger(hmac_vap_stru *hmac_vap, oal_bool_enum_uint8
     hmac_user_btcoex_delba_stru *btcoex_delba);
 osal_s32 hmac_btcoex_action_dela_ba_handler(hmac_vap_stru *hmac_vap);
 osal_void hmac_btcoex_tx_addba_rsp_check(const oal_netbuf_stru *netbuf, hmac_user_stru *hmac_user);
+#endif
 
 typedef osal_u32 (*hmac_btcoex_check_by_ba_size_etc_cb)(hmac_user_stru *hmac_user);
 typedef osal_void (*hmac_btcoex_adjust_addba_rsp_basize_cb)(hmac_vap_stru *hmac_vap,

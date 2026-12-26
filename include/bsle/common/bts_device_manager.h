@@ -123,18 +123,43 @@ typedef void (*bts_ble_disable_callback)(uint8_t status);
 
 /**
  * @if Eng
+ * @brief Callback invoked to send device dfr event to app.
+ * @par device dfr event.
+ * @attention 1.This function is called in dfr context, should not be blocked or do long time waiting.
+ * @param [in] event        device dfr event.
+ * @retval no return value.
+ * @par Dependency:
+ * @li  bts_def.h
+ * @see bts_dev_manager_callbacks_t
+ * @else
+ * @brief  ble 设备 dfr 事件通知回调函数。
+ * @par    设备dfr 事件。
+ * @attention  1. 该回调函数运行于dfr流程，不能阻塞或长时间等待。
+ * @param [in] event        设备dfr事件.
+ * @retval 无返回值。
+ * @par 依赖:
+ * @li  bts_def.h
+ * @see bts_dev_manager_callbacks_t
+ * @endif
+ */
+typedef void (*bts_ble_dfr_callback)(uint8_t event);
+
+/**
+ * @if Eng
  * @brief Struct of BT device manager callback function.
  * @else
  * @brief BT设备管理回调函数定义。
  * @endif
  */
 typedef struct {
-    bts_power_on_callback power_on_cb;                 /*!< @if Eng Device power on callback
-                                                            @else   设备上电回调函数 @endif */
-    bts_ble_enable_callback ble_enable_cb;             /*!< @if Eng Ble enable callback
-                                                            @else   BLE启动回调函数 @endif */
-    bts_ble_disable_callback ble_disable_cb;           /*!< @if Eng Ble disable callback
-                                                            @else   BLE关闭回调函数 @endif */
+    bts_power_on_callback power_on_cb;                        /*!< @if Eng Device power on callback
+                                                                   @else   设备上电回调函数 @endif */
+    bts_ble_enable_callback ble_enable_cb;                    /*!< @if Eng Ble enable callback
+                                                                   @else   BLE启动回调函数 @endif */
+    bts_ble_disable_callback ble_disable_cb;                  /*!< @if Eng Ble disable callback
+                                                                   @else   BLE关闭回调函数 @endif */
+    bts_ble_dfr_callback ble_dfr_cb;                          /*!< @if Eng dfr callback
+                                                                   @else   dfr回调函数 @endif */
 } bts_dev_manager_callbacks_t;
 
 /**
@@ -172,6 +197,23 @@ errcode_t enable_ble(void);
  * @endif
  */
 errcode_t disable_ble(void);
+
+/**
+ * @if Eng
+ * @brief  Registering the Path for Storing BLE Device Persistence Information.
+ * @par    Registering the Path for Storing BLE Device Persistence Information.
+ * @attention Applicable to the Linux system.
+ * @param [in] path file store path, including the endding 0.
+ * @retval error code.
+ * @else
+ * @brief  注册BLE设备持久化信息存储路径。
+ * @par    注册BLE设备持久化信息存储路径。
+ * @attention 适用于linux系统。
+ * @param [in] path 文件持久化路径，包含结束符'\0'。
+ * @retval 执行结果错误码。
+ * @endif
+ */
+errcode_t bts_dev_manager_register_file_path(const uint8_t *path);
 
 /**
  * @if Eng

@@ -34,7 +34,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_HMAC_TX_MPDU_ADAPT_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 OAL_STATIC osal_u32 hmac_alg_tx_notify(hmac_vap_stru *hmac_vap, hmac_user_stru *hmac_user, mac_tx_ctl_stru *cb,
     hal_tx_txop_alg_stru *txop_alg);

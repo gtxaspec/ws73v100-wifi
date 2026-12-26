@@ -41,7 +41,9 @@
 #include "hmac_cali_mgmt.h"
 #endif
 #ifdef _PRE_CONFIG_CONN_EXT_SYSFS_SUPPORT
+#ifndef WIFI_LITE_EXTREME
 #include "oal_kernel_file.h"
+#endif
 #endif
 #if defined(_PRE_PRODUCT_ID_HOST)
 #include "hcc_host_if.h"
@@ -137,6 +139,8 @@
 #include "hmac_obss_sta.h"
 #include "hmac_obss_ap.h"
 #endif
+#include "hmac_net_diagnosis.h"
+#include "hmac_forward_layer.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -189,17 +193,6 @@ osal_void hmac_print_data_wakeup_en_etc(oal_bool_enum_uint8 en)
     g_uc_print_data_wakeup_etc = en;
 }
 #endif
-
-/*****************************************************************************
- 函 数 名  : hmac_board_get_instance_etc
- 功能描述  : 获取HMAC board对象
- 输入参数  : 无
- 输出参数  : HMAC board对象引用
-*****************************************************************************/
-osal_void  hmac_board_get_instance_etc(mac_board_stru **ppst_hmac_board)
-{
-    *ppst_hmac_board = mac_get_pst_mac_board();
-}
 
 /*****************************************************************************
  函 数 名  : hmac_event_fsm_action_subtable_register_new
@@ -259,40 +252,44 @@ osal_u32  hmac_event_fsm_register_etc(osal_void)
 
 static osal_void hmac_event_fsm_action_subtable_register(osal_void)
 {
+    static const msg_hook_array_stru msg_hook_array[] = {
 #ifdef _PRE_WLAN_FEATURE_DFS
-    frw_msg_hook_register(WLAN_MSG_D2H_RADAR_DETECTED, hmac_dfs_radar_detect_event);
+        {WLAN_MSG_D2H_RADAR_DETECTED, hmac_dfs_radar_detect_event},
 #endif
-    frw_msg_hook_register(WLAN_MSG_H2H_C_DISASOC, hmac_mgmt_send_disasoc_event);
-    frw_msg_hook_register(WLAN_MSG_H2H_C_MISC_DISASOC, hmac_handle_disasoc_misc_msg);
+        {WLAN_MSG_H2H_C_DISASOC, hmac_mgmt_send_disasoc_event},
+        {WLAN_MSG_H2H_C_MISC_DISASOC, hmac_handle_disasoc_misc_msg},
 #ifdef _PRE_WLAN_FEATURE_P2P
-    frw_msg_hook_register(WLAN_MSG_D2H_C_P2P_CT_WINDOW_INFO, hmac_p2p_opps_info_event);
+        {WLAN_MSG_D2H_C_P2P_CT_WINDOW_INFO, hmac_p2p_opps_info_event},
 #endif
 #ifdef _PRE_WLAN_FEATURE_WUR_TX
-    frw_msg_hook_register(WLAN_MSG_D2H_WUR_SP_START, hmac_wur_sp_start_event);
-    frw_msg_hook_register(WLAN_MSG_D2H_WUR_SP_END, hmac_wur_sp_end_event);
+        {WLAN_MSG_D2H_WUR_SP_START, hmac_wur_sp_start_event},
+        {WLAN_MSG_D2H_WUR_SP_END, hmac_wur_sp_end_event},
 #endif
 #ifdef _PRE_WLAN_FEATURE_ALWAYS_TX
-    /* 注册DMAC模块TX_COMP事件子表 */
-    frw_msg_hook_register(WLAN_MSG_D2H_AL_TX, hmac_al_tx_complete_event_handler);
+        /* 注册DMAC模块TX_COMP事件子表 */
+        {WLAN_MSG_D2H_AL_TX, hmac_al_tx_complete_event_handler},
 #endif
 #ifdef _PRE_WLAN_FEATURE_OM
-    /* 11ax rom feature debug */
-    frw_msg_hook_register(WLAN_MSG_D2H_CRX_RPT_HE_ROM, hmac_omi_rx_he_rom_event);
+        /* 11ax rom feature debug */
+        {WLAN_MSG_D2H_CRX_RPT_HE_ROM, hmac_omi_rx_he_rom_event},
 #endif
-    /* 注册DMAC模块MISC事件字表 */
-    frw_msg_hook_register(WLAN_MSG_D2H_CH_STATICS_COMP, hmac_scan_channel_statistics_complete);
+        /* 注册DMAC模块MISC事件字表 */
+        {WLAN_MSG_D2H_CH_STATICS_COMP, hmac_scan_channel_statistics_complete},
 #ifdef _PRE_WLAN_FEATURE_MAC_PARSE_TIM
-    frw_msg_hook_register(WLAN_MSG_D2H_BCN_NO_FRM, hmac_bcn_no_frm_event_hander);
+        {WLAN_MSG_D2H_BCN_NO_FRM, hmac_bcn_no_frm_event_hander},
 #endif
-    /* 注册DMAC模块TBTT事件字表 */
-    frw_msg_hook_register(WLAN_MSG_D2H_TBTT, hmac_tbtt_event_handler);
-    /* 注册DMAC模块CRX/DRX事件子表 */
-    frw_msg_hook_register(WLAN_MSG_H2H_CRX_RX, hmac_rx_cut_process_mgmt_ctrl_event);
+        /* 注册DMAC模块TBTT事件字表 */
+        {WLAN_MSG_D2H_TBTT, hmac_tbtt_event_handler},
+        /* 注册DMAC模块CRX/DRX事件子表 */
+        {WLAN_MSG_H2H_CRX_RX, hmac_rx_cut_process_mgmt_ctrl_event},
 
 #ifdef _PRE_WLAN_ONLINE_DPD
-    frw_msg_hook_register(WLAN_MSG_D2H_DPD_TO_HMAC, hmac_dpd_to_hmac);
+        {WLAN_MSG_D2H_DPD_TO_HMAC, hmac_dpd_to_hmac},
 #endif
-    frw_msg_hook_register(WLAN_MSG_D2H_CALI_TO_HMAC, hmac_cali_to_hmac);
+        {WLAN_MSG_D2H_CALI_TO_HMAC, hmac_cali_to_hmac},
+    };
+
+    frw_msg_hook_register_array(msg_hook_array, osal_array_size(msg_hook_array));
 }
 
 /*****************************************************************************
@@ -332,6 +329,7 @@ OSAL_STATIC osal_s32 hmac_param_check_etc(osal_void)
 }
 
 #if defined(_PRE_CONFIG_CONN_EXT_SYSFS_SUPPORT)
+#ifndef WIFI_LITE_EXTREME
 /* debug sysfs */
 OAL_STATIC oal_kobject *g_conn_syfs_hmac_object = OAL_PTR_NULL;
 OAL_STATIC osal_s32 hmac_print_vap_stat(osal_void *data, char *buf, osal_s32 buf_len)
@@ -625,6 +623,7 @@ OAL_STATIC osal_s32 hmac_sysfs_entry_exit(osal_void)
     return OAL_SUCC;
 }
 #endif
+#endif
 
 OSAL_STATIC osal_void hmac_register_pm_callback_etc(osal_void)
 {
@@ -649,7 +648,7 @@ oal_bool_enum_uint8 hmac_get_rxthread_enable_etc(osal_void)
 
 osal_void hmac_rxdata_sched_etc(osal_void)
 {
-    up(&g_st_rxdata_thread_etc.rxdata_sema);
+    osal_adapt_wait_wakeup(&g_st_rxdata_thread_etc.rxdata_wq);
     return;
 }
 osal_void hmac_rxdata_netbuf_enqueue_etc(oal_netbuf_stru  *pst_netbuf)
@@ -666,23 +665,43 @@ osal_void hmac_rxdata_netbuf_enqueue_etc(oal_netbuf_stru  *pst_netbuf)
     osal_spin_unlock(&g_st_rxdata_thread_etc.lock);
 }
 
+OSAL_STATIC osal_s32 hmac_rxdata_should_stop(const void *param)
+{
+    return (osal_adapt_kthread_should_stop() != 0) ||
+        (oal_netbuf_list_empty(&g_st_rxdata_thread_etc.rxdata_netbuf_head) == OSAL_FALSE);
+}
+
 OAL_STATIC osal_s32 hmac_rxdata_thread(osal_void *p_data)
 {
     oal_netbuf_stru    *pst_netbuf = OAL_PTR_NULL;
+    osal_s32 ret;
 
+#ifndef _PRE_SUPPORT_SCHED_KWORKER
     osal_kthread_set_priority(g_st_rxdata_thread_etc.rxdata_thread, 97); /* 97表示调度优先级 */
+#else
+    set_user_nice(current, 5); /* 5表示other调度优先级 */
+#endif
     osal_kthread_set_affinity(g_st_rxdata_thread_etc.rxdata_thread, OSAL_CPU_1);
-    allow_signal(SIGTERM);
-    while (OAL_LIKELY(!down_interruptible(&g_st_rxdata_thread_etc.rxdata_sema))) {
-        if (osal_kthread_should_stop()) {
+
+    while (1) {
+        ret = osal_wait_interruptible(&g_st_rxdata_thread_etc.rxdata_wq, hmac_rxdata_should_stop, NULL);
+        if (osal_adapt_kthread_should_stop() != 0) {
             break;
         }
 
+        if (ret == (-ERESTARTSYS)) {
+            oam_warning_log1(0, OAM_SF_FRW, "hmac_rxdata_thread: thread %d INTERRUPTTED!", osal_get_current_tid());
+            break;
+        }
         osal_spin_lock(&g_st_rxdata_thread_etc.lock);
         pst_netbuf = oal_netbuf_delist_nolock(&g_st_rxdata_thread_etc.rxdata_netbuf_head);
         osal_spin_unlock(&g_st_rxdata_thread_etc.lock);
         if (pst_netbuf != OAL_PTR_NULL) {
+#ifdef _PRE_WLAN_FEATURE_FORWARD_LAYER
+            hmac_hard_forward_layer_recv(pst_netbuf);
+#else
             oal_netif_rx_ni(pst_netbuf);
+#endif
         }
     }
     return OAL_SUCC;
@@ -696,7 +715,6 @@ OAL_STATIC osal_u32 hmac_uapi_thread_init(osal_void)
     g_st_rxdata_thread_etc.rxthread_enable = OAL_TRUE;
     g_st_rxdata_thread_etc.pkt_loss_cnt    = 0;
 
-    sema_init(&g_st_rxdata_thread_etc.rxdata_sema, 0);
     g_st_rxdata_thread_etc.rxdata_thread = osal_kthread_create(hmac_rxdata_thread, OSAL_NULL, "wifi_rxdata", 0x800);
 
 #ifndef WIN32
@@ -710,12 +728,11 @@ OAL_STATIC osal_u32 hmac_uapi_thread_init(osal_void)
 
 OAL_STATIC osal_void hmac_uapi_thread_exit(osal_void)
 {
-    osal_adapt_wait_destroy(&g_st_rxdata_thread_etc.rxdata_wq);
     if (g_st_rxdata_thread_etc.rxdata_thread != OAL_PTR_NULL) {
-        send_sig(SIGTERM, (struct task_struct *)((g_st_rxdata_thread_etc.rxdata_thread)->task), 1);
         osal_kthread_destroy(g_st_rxdata_thread_etc.rxdata_thread, OSAL_TRUE);
         g_st_rxdata_thread_etc.rxdata_thread = OAL_PTR_NULL;
     }
+    osal_adapt_wait_destroy(&g_st_rxdata_thread_etc.rxdata_wq);
     osal_spin_lock_destroy(&g_st_rxdata_thread_etc.lock);
 }
 #endif
@@ -726,8 +743,6 @@ static osal_s32 hmac_event_init(frw_init_enum_uint16  init_state)
 {
     osal_u32 ul_return;
 
-    mac_board_stru *mac_board = OSAL_NULL;
-
     /* 如果初始化状态处于配置VAP成功前的状态，表明此次为HMAC第一次初始化，即重加载或启动初始化 */
     if (init_state < FRW_INIT_STATE_HMAC_CONFIG_VAP_SUCC) {
         /* 调用状态机初始化接口 */
@@ -736,11 +751,10 @@ static osal_s32 hmac_event_init(frw_init_enum_uint16  init_state)
         /* 事件注册 */
         hmac_event_fsm_register_etc();
 
-        mac_board = mac_get_pst_mac_board();
-        ul_return = hmac_board_init_etc(mac_board);
-        if (ul_return != OAL_SUCC) {
-            hmac_res_exit_etc(mac_board);  /* 释放hmac_board_init_etc函数中分配的资源 */
-            return -OAL_FAIL;
+        ul_return = hmac_device_init_etc();
+        if (osal_unlikely(ul_return != OAL_SUCC)) {
+            oam_error_log1(0, OAM_SF_ANY, "{hmac_chip_init::hmac_device_init_etc failed[%d].}", ul_return);
+            return OAL_FAIL;
         }
 
         frw_set_init_state_etc(FRW_INIT_STATE_HMAC_CONFIG_VAP_SUCC);
@@ -757,7 +771,9 @@ static osal_s32 hmac_event_init(frw_init_enum_uint16  init_state)
 static osal_void hmac_misc_init(osal_void)
 {
 #if defined(_PRE_CONFIG_CONN_EXT_SYSFS_SUPPORT)
+#ifndef WIFI_LITE_EXTREME
     osal_s32 ul_return;
+#endif
 #endif
 
 #ifdef _PRE_WLAN_FEATURE_DAQ
@@ -769,10 +785,12 @@ static osal_void hmac_misc_init(osal_void)
 #endif
 
 #if defined(_PRE_CONFIG_CONN_EXT_SYSFS_SUPPORT)
+#ifndef WIFI_LITE_EXTREME
     ul_return = hmac_sysfs_entry_init();
     if (osal_unlikely(ul_return != OAL_SUCC)) {
         oam_warning_log1(0, OAM_SF_ANY, "{hmac_main_init_etc::hmac_sysfs_entry_init failed[%d].}", ul_return);
     }
+#endif
 #endif
 
     hmac_register_pm_callback_etc();
@@ -804,209 +822,6 @@ osal_s32 hmac_main_init_later(osal_void)
 #endif
 
     return ret;
-}
-
-#ifdef CONTROLLER_CUSTOMIZATION
-osal_u32 hmac_alg_config_init(osal_void);
-osal_u32 hmac_sta_sr_init(osal_void);
-osal_u32 hmac_single_proxysta_init(osal_void);
-osal_u32 hmac_csa_sta_init(osal_void);
-osal_u32 hmac_csa_ap_init(osal_void);
-osal_u32 hmac_sdp_msg_init(osal_void);
-osal_u32 hmac_m2u_init(osal_void);
-osal_u32 hmac_apf_init(osal_void);
-osal_u32 hmac_slp_init(osal_void);
-osal_u32 hmac_radar_sensor_init(osal_void);
-osal_u32 hmac_latency_stat_init(osal_void);
-osal_u32 hmac_frag_init(osal_void);
-osal_u32 hmac_auto_adjust_freq_init(osal_void);
-osal_u32 hmac_wapi_init(osal_void);
-osal_u32 hmac_bsrp_nfrp_init(osal_void);
-osal_u32 hmac_btcoex_init(osal_void);
-osal_u32 hmac_mbo_sta_init(osal_void);
-osal_u32 hmac_11k_init(osal_void);
-osal_u32 hmac_tx_amsdu_init(osal_void);
-osal_u32 hmac_wow_init(osal_void);
-osal_u32 hmac_dhcp_offload_init(osal_void);
-osal_u32 hmac_arp_offload_init(osal_void);
-osal_u32 hmac_rekey_offload_init(osal_void);
-osal_u32 hmac_csi_init(osal_void);
-osal_u32 hmac_blacklist_register_init(osal_void);
-osal_u32 hmac_dfx_init(osal_void);
-osal_u32 hmac_promis_init(osal_void);
-osal_u32 hmac_wps_init(osal_void);
-osal_u32 hmac_roam_sta_init(osal_void);
-osal_u32 hmac_11v_init(osal_void);
-osal_u32 hmac_sta_pm_init(osal_void);
-osal_u32 hmac_uapsd_sta_init(osal_void);
-osal_u32 hmac_psd_init(osal_void);
-osal_u32 hmac_ant_sel_init(osal_void);
-osal_u32 hmac_11r_init(osal_void);
-osal_u32 hmac_sta_dnb_init(osal_void);
-osal_u32 hmac_twt_sta_init(osal_void);
-osal_u32 hmac_uapsd_ap_init(osal_void);
-osal_u32 hmac_achba_init(osal_void);
-osal_u32 hmac_mfg_init(osal_void);
-osal_u32 hmac_sample_daq_init(osal_void);
-osal_u32 hmac_tcp_opt_init(osal_void);
-osal_u32 hmac_sta_obss_init(osal_void);
-osal_u32 hmac_ap_obss_init(osal_void);
-osal_void hmac_ccpriv_deinit(osal_void);
-osal_void hmac_wmm_deinit(osal_void);
-osal_void hmac_alg_config_deinit(osal_void);
-osal_void hmac_sta_sr_deinit(osal_void);
-osal_void hmac_single_proxysta_deinit(osal_void);
-osal_void hmac_csa_sta_deinit(osal_void);
-osal_void hmac_csa_ap_deinit(osal_void);
-osal_void hmac_sdp_msg_deinit(osal_void);
-osal_void hmac_m2u_deinit(osal_void);
-osal_void hmac_apf_deinit(osal_void);
-osal_void hmac_slp_deinit(osal_void);
-osal_void hmac_radar_sensor_deinit(osal_void);
-osal_void hmac_latency_stat_deinit(osal_void);
-osal_void hmac_frag_deinit(osal_void);
-osal_void hmac_auto_adjust_freq_deinit(osal_void);
-osal_void hmac_wapi_deinit(osal_void);
-osal_void hmac_bsrp_nfrp_deinit(osal_void);
-osal_void hmac_btcoex_deinit(osal_void);
-osal_void hmac_mbo_sta_deinit(osal_void);
-osal_void hmac_11k_deinit(osal_void);
-osal_void hmac_tx_amsdu_deinit(osal_void);
-osal_void hmac_wow_deinit(osal_void);
-osal_void hmac_dhcp_offload_deinit(osal_void);
-osal_void hmac_arp_offload_deinit(osal_void);
-osal_void hmac_rekey_offload_deinit(osal_void);
-osal_void hmac_csi_deinit(osal_void);
-osal_void hmac_blacklist_register_deinit(osal_void);
-osal_void hmac_dfx_deinit(osal_void);
-osal_void hmac_promis_deinit(osal_void);
-osal_void hmac_wps_deinit(osal_void);
-osal_void hmac_roam_sta_deinit(osal_void);
-osal_void hmac_11v_deinit(osal_void);
-osal_void hmac_sta_pm_deinit(osal_void);
-osal_void hmac_psd_deinit(osal_void);
-osal_void hmac_uapsd_sta_deinit(osal_void);
-osal_void hmac_ant_sel_deinit(osal_void);
-osal_void hmac_11r_deinit(osal_void);
-osal_void hmac_sta_dnb_deinit(osal_void);
-osal_void hmac_twt_sta_deinit(osal_void);
-osal_void hmac_uapsd_ap_deinit(osal_void);
-osal_void hmac_achba_deinit(osal_void);
-osal_void hmac_mfg_deinit(osal_void);
-osal_void hmac_sample_daq_deinit(osal_void);
-osal_void hmac_tcp_opt_deinit(osal_void);
-osal_void hmac_sta_obss_deinit(osal_void);
-osal_void hmac_ap_obss_deinit(osal_void);
-#endif
-
-  /* 后续需要各个模块自己注册初始化函数 */
-OSAL_STATIC osal_void frw_wifi_module_exit(osal_void)
-{
-    osal_u32 i = 0;
-
-#ifdef CONTROLLER_CUSTOMIZATION
-    frw_wifi_module_func_exit module_exit_func[] = {
-        hmac_ccpriv_deinit,        hmac_wmm_deinit,             hmac_alg_config_deinit,
-        hmac_sta_sr_deinit,        hmac_single_proxysta_deinit, hmac_csa_sta_deinit,
-        hmac_csa_ap_deinit,        hmac_sdp_msg_deinit,         hmac_m2u_deinit,
-        hmac_apf_deinit,           hmac_slp_deinit,             hmac_11v_deinit,
-        hmac_latency_stat_deinit,  hmac_11r_deinit,             hmac_auto_adjust_freq_deinit,
-        hmac_bsrp_nfrp_deinit,     hmac_frag_deinit,
-        hmac_mbo_sta_deinit,       hmac_11k_deinit,             hmac_tx_amsdu_deinit,
-        hmac_wow_deinit,           hmac_dhcp_offload_deinit,    hmac_arp_offload_deinit,
-        hmac_rekey_offload_deinit, hmac_csi_deinit,             hmac_blacklist_register_deinit,
-        hmac_dfx_deinit,           hmac_promis_deinit,          hmac_wps_deinit,
-        hmac_roam_sta_deinit,      hmac_sta_pm_deinit,
-        hmac_psd_deinit,           hmac_uapsd_sta_deinit,       hmac_ant_sel_deinit,
-        hmac_sta_dnb_deinit,       hmac_twt_sta_deinit,
-        hmac_uapsd_ap_deinit,      hmac_mfg_deinit,
-        hmac_sample_daq_deinit,    hmac_tcp_opt_deinit,         hmac_sta_obss_deinit,
-        hmac_btcoex_deinit,
-    };
-#else
-    frw_wifi_module_func_exit module_exit_func[] = {
-        hmac_ccpriv_deinit,                hmac_wmm_deinit,                     hmac_alg_config_deinit_weakref,
-        hmac_sta_sr_deinit_weakref,        hmac_single_proxysta_deinit_weakref, hmac_csa_sta_deinit_weakref,
-        hmac_csa_ap_deinit_weakref,        hmac_sdp_deinit_weakref,             hmac_m2u_deinit_weakref,
-        hmac_apf_deinit_weakref,           hmac_slp_deinit_weakref,             hmac_radar_sensor_deinit_weakref,
-        hmac_latency_stat_deinit_weakref,  hmac_frag_deinit_weakref,            hmac_auto_freq_deinit_weakref,
-        hmac_wapi_deinit_weakref,          hmac_bsrp_nfrp_deinit_weakref,       hmac_btcoex_deinit_weakref,
-        hmac_mbo_sta_deinit_weakref,       hmac_11k_deinit_weakref,             hmac_tx_amsdu_deinit_weakref,
-        hmac_wow_deinit_weakref,           hmac_dhcp_offload_deinit_weakref,    hmac_arp_offload_deinit_weakref,
-        hmac_rekey_offload_deinit_weakref, hmac_csi_deinit_weakref,             hmac_blacklist_deinit_weakref,
-        hmac_dfx_deinit_weakref,           hmac_promis_deinit_weakref,          hmac_wps_deinit_weakref,
-        hmac_roam_sta_deinit_weakref,      hmac_11v_deinit_weakref,             hmac_sta_pm_deinit_weakref,
-        hmac_psd_deinit_weakref,           hmac_uapsd_sta_deinit_weakref,       hmac_ant_sel_deinit_weakref,
-        hmac_11r_deinit_weakref,           hmac_sta_dnb_deinit_weakref,         hmac_twt_sta_deinit_weakref,
-        hmac_uapsd_ap_deinit_weakref,      hmac_achba_deinit_weakref,           hmac_mfg_deinit_weakref,
-        hmac_sample_daq_deinit_weakref,    hmac_tcp_opt_deinit_weakref,         hmac_sta_obss_deinit_weakref,
-        hmac_ap_obss_deinit_weakref
-    };
-#endif
-
-    for (i = 0; i < sizeof(module_exit_func) / sizeof(module_exit_func[0]); i++) {
-        if (module_exit_func[i] == OSAL_NULL) {
-            continue;
-        }
-
-        module_exit_func[i]();
-    }
-}
-
-  /* 后续需要各个模块自己注册初始化函数 */
-OSAL_STATIC osal_void frw_wifi_module_init(osal_void)
-{
-    osal_u32 i = 0;
-
-#ifdef CONTROLLER_CUSTOMIZATION
-    frw_wifi_module_func_init module_init_func[] = {
-        hmac_ccpriv_init,        hmac_wmm_init,             hmac_alg_config_init,
-        hmac_sta_sr_init,        hmac_single_proxysta_init, hmac_csa_sta_init,
-        hmac_csa_ap_init,        hmac_sdp_msg_init,         hmac_m2u_init,
-        hmac_apf_init,           hmac_slp_init,             hmac_11v_init,
-        hmac_latency_stat_init,  hmac_11r_init,             hmac_auto_adjust_freq_init,
-        hmac_bsrp_nfrp_init,     hmac_frag_init,
-        hmac_mbo_sta_init,       hmac_11k_init,             hmac_tx_amsdu_init,
-        hmac_wow_init,           hmac_dhcp_offload_init,    hmac_arp_offload_init,
-        hmac_rekey_offload_init, hmac_csi_init,             hmac_blacklist_register_init,
-        hmac_dfx_init,           hmac_promis_init,          hmac_wps_init,
-        hmac_roam_sta_init,      hmac_sta_pm_init,
-        hmac_uapsd_sta_init,     hmac_psd_init,             hmac_ant_sel_init,
-        hmac_sta_dnb_init,       hmac_twt_sta_init,
-        hmac_uapsd_ap_init,      hmac_mfg_init,
-        hmac_sample_daq_init,    hmac_tcp_opt_init,         hmac_sta_obss_init,
-        hmac_btcoex_init,
-    };
-#else
-    frw_wifi_module_func_init module_init_func[] = {
-        hmac_ccpriv_init,                hmac_wmm_init,                     hmac_alg_config_init_weakref,
-        hmac_sta_sr_init_weakref,        hmac_single_proxysta_init_weakref, hmac_csa_sta_init_weakref,
-        hmac_csa_ap_init_weakref,        hmac_sdp_init_weakref,             hmac_m2u_init_weakref,
-        hmac_apf_init_weakref,           hmac_slp_init_weakref,             hmac_radar_sensor_init_weakref,
-        hmac_latency_stat_init_weakref,  hmac_frag_init_weakref,            hmac_auto_freq_init_weakref,
-        hmac_wapi_init_weakref,          hmac_bsrp_nfrp_init_weakref,       hmac_btcoex_init_weakref,
-        hmac_mbo_sta_init_weakref,       hmac_11k_init_weakref,             hmac_tx_amsdu_init_weakref,
-        hmac_wow_init_weakref,           hmac_dhcp_offload_init_weakref,    hmac_arp_offload_init_weakref,
-        hmac_rekey_offload_init_weakref, hmac_csi_init_weakref,             hmac_blacklist_init_weakref,
-        hmac_dfx_init_weakref,           hmac_promis_init_weakref,          hmac_wps_init_weakref,
-        hmac_roam_sta_init_weakref,      hmac_11v_init_weakref,             hmac_sta_pm_init_weakref,
-        hmac_uapsd_sta_init_weakref,     hmac_psd_init_weakref,             hmac_ant_sel_init_weakref,
-        hmac_11r_init_weakref,           hmac_sta_dnb_init_weakref,         hmac_twt_sta_init_weakref,
-        hmac_uapsd_ap_init_weakref,      hmac_achba_init_weakref,           hmac_mfg_init_weakref,
-        hmac_sample_daq_init_weakref,    hmac_tcp_opt_init_weakref,         hmac_sta_obss_init_weakref,
-        hmac_ap_obss_init_weakref
-    };
-#endif
-
-    for (i = 0; i < sizeof(module_init_func) / sizeof(module_init_func[0]); i++) {
-        if (module_init_func[i] == OSAL_NULL) {
-            continue;
-        }
-
-        if (module_init_func[i]() != OSAL_SUCCESS) {
-            wifi_printf("module_init_failed[%p]!\r\n\r\n", module_init_func[i]);
-        }
-    }
 }
 
 /*****************************************************************************
@@ -1069,6 +884,7 @@ osal_s32 hmac_main_init_etc(osal_void)
 
     hmac_misc_init();
     hmac_cfg_init();
+    hmac_cfg_ccpriv_init();
     h2d_cfg_init();
     hmac_event_fsm_register();
 
@@ -1082,13 +898,15 @@ osal_s32 hmac_main_init_etc(osal_void)
 osal_void hmac_main_exit_etc(osal_void)
 {
     osal_u32 ul_return;
-    mac_board_stru *mac_board = OSAL_NULL;
+    hmac_device_stru *hmac_device = OSAL_NULL;
 
 #if defined(_PRE_CONFIG_CONN_EXT_SYSFS_SUPPORT)
+#ifndef WIFI_LITE_EXTREME
     ul_return = hmac_sysfs_entry_exit();
     if (osal_unlikely(ul_return != OAL_SUCC)) {
         oam_warning_log1(0, OAM_SF_ANY, "{hmac_main_exit_etc::hmac_sysfs_entry_exit failed[%d].}", ul_return);
     }
+#endif
 #endif
 
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) \
@@ -1096,14 +914,19 @@ osal_void hmac_main_exit_etc(osal_void)
     hmac_uapi_thread_exit();
 #endif
 
-    mac_board = mac_get_pst_mac_board();
-    ul_return = hmac_board_exit_etc(mac_board);
-    if (osal_unlikely(ul_return != OAL_SUCC)) {
-        oam_warning_log1(0, OAM_SF_ANY, "{hmac_main_exit_etc::hmac_board_exit_etc failed[%d].}", ul_return);
+    hmac_device = hmac_res_get_mac_dev_etc(0);
+
+    /* 待挪动位置 释放资源 */
+    hmac_res_free_mac_dev_etc(0);
+
+    ul_return = hmac_device_exit_etc(hmac_device);
+    if (ul_return != OAL_SUCC) {
+        oam_warning_log1(0, OAM_SF_ANY, "{hmac_device_exit_etc failed[%d].}", ul_return);
         return;
     }
 
     hmac_hook_exit();
+    hmac_cfg_ccpriv_exit();
     frw_wifi_module_exit();
     frw_util_notifier_exit();
 
@@ -1115,8 +938,10 @@ osal_void hmac_main_exit_etc(osal_void)
 
     frw_set_init_state_etc(FRW_INIT_STATE_FRW_SUCC);
 
+#ifndef CONFIG_NO_SUPPORT_INI
     /* 动态cali申请的内存也需要释放 */
     hmac_init_cali_data_buffer_exit();
+#endif
     oal_wake_lock_exit(&g_st_hmac_wakelock_etc);
 
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) \
@@ -1275,8 +1100,6 @@ OAL_STATIC osal_s32 hmac_voice_aggr_event(hmac_vap_stru *hmac_vap, frw_msg *msg)
     hmac_vap->voice_aggr = voice_aggr_event->voice_aggr;
     return OAL_SUCC;
 }
-
-oal_module_symbol(hmac_board_get_instance_etc);
 
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) \
     && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)

@@ -114,6 +114,9 @@ extern osal_s32 wal_connect_new_sta_proc_ap_etc(hmac_vap_stru *hmac_vap, frw_msg
 extern osal_s32 wal_disconnect_sta_proc_ap_etc(hmac_vap_stru *hmac_vap, frw_msg *msg);
 osal_s32 wal_report_channel_switch(hmac_vap_stru *hmac_vap, frw_msg *msg);
 osal_s32 wal_report_channel_switch_csa(hmac_vap_stru *hmac_vap, frw_msg *msg);
+osal_u8 wlan_bandwidth_to_ieee_chan_width(osal_u8 bandwidth, osal_u8 ht_support_flag);
+osal_s32 wal_get_center_freq1_from_freq_and_band(osal_u16 freq, osal_u8 band,
+    wlan_channel_bandwidth_enum_uint8 bandwidth, osal_u32 *center_freq1);
 
 #ifdef __cplusplus
 #if __cplusplus

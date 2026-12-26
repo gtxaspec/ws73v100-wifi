@@ -29,7 +29,7 @@ osal_u32 frw_util_notifier_notify(wlan_util_notifier_event_en event, osal_void *
         notifier_node = osal_list_entry(entry, notifier_node_stru, list_entry);
         if (notifier_node->hook_func != OSAL_NULL) {
             if (notifier_node->hook_func(notify_data) != OSAL_TRUE) {
-                wifi_printf("frw_util_notifier_notify,failed[%d %08x]\r\n", event, notifier_node->hook_func);
+                wifi_printf("frw_util_notifier_notify,failed[%d %p]\r\n", event, notifier_node->hook_func);
             }
         }
     }

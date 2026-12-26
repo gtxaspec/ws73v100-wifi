@@ -144,8 +144,8 @@ typedef struct {
     osal_u8  post_dev_enable;
     osal_u8  rsv;
     osal_u32 abort_duration_start_us;
-    osal_u32 _Gji_LwFd_GLBihwdC_;
-    osal_u32 _zyvwRO4SwzRlvoO_;
+    osal_u32 xGji_LwFd_GLBihwdC_;
+    osal_u32 xzyvwRO4SwzRlvoO_;
 
     osal_u32 msl_intr_cnt[HAL_BTCOEX_PS_BUTT];
     osal_u32 msl_bt_duration[HAL_BTCOEX_PS_BUTT];
@@ -165,8 +165,8 @@ typedef struct {
 
 typedef union {
     struct {
-        osal_u32 _Gji_LwFd_GLBihwdC_: 20; /* [0..11]  */
-        osal_u32 _zyvwRO4SwzRlvoO_: 12;        /* [12..31]  */
+        osal_u32 xGji_LwFd_GLBihwdC_ : 20; /* [0..11]  */
+        osal_u32 xzyvwRO4SwzRlvoO_ : 12;        /* [12..31]  */
     } abort_time;
 
     /* Define an unsigned member */

@@ -149,7 +149,6 @@ osal_void hal_show_linkloss_reg_info(osal_void)
 }
 #endif
 
-#ifdef _PRE_WLAN_FEATURE_AMPDU_TX_HW
 /*****************************************************************************
  功能描述  :初始化硬件聚合相关寄存器
 *****************************************************************************/
@@ -159,18 +158,17 @@ osal_void hh503_set_hw_en_reg_cfg(osal_u8 hw_en)
     u_ampdu_ctrl ampdu;
 
     vht.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0xC); // ctrl0+0xc [1]
-    vht.bits._6NgwLPiuw_WSwLBSWw6QKwWh_ = hw_en;
+    vht.bits.x6NgwLPiuw_WSwLBSWw6QKwWh_ = hw_en;
     /* 硬件聚合 */
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0xC, vht.u32);
 
     ampdu.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x18); // ctrl0+0xc [1]
-    ampdu.bits._6NgwQTw6Go6wGSuFdwoWhwWh_ = hw_en;
-    ampdu.bits._6NgwQTwuC_wjBLSGuwWh_ = hw_en;
-    ampdu.bits._Ct2OAqOR8OyzwOmo_ = hw_en;
-    ampdu.bits._6NgwQTw_WL_twuG_LBGowGSuFdwWh_ = hw_en;
+    ampdu.bits.x6NgwQTw6Go6wGSuFdwoWhwWh_ = hw_en;
+    ampdu.bits.x6NgwQTwuC_wjBLSGuwWh_ = hw_en;
+    ampdu.bits.xCt2OAqOR8OyzwOmo_ = hw_en;
+    ampdu.bits.x6NgwQTw_WL_twuG_LBGowGSuFdwWh_ = hw_en;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x18, ampdu.u32);
 }
-#endif
 
 /*****************************************************************************
  功能描述  : 设置响应帧带宽,
@@ -181,15 +179,15 @@ osal_void hh503_set_dup_rts_cts_mode(osal_void)
     u_tx_resp_ctrl resp;
     /* 使能dup rts */
     pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-    pa_ctrl.bits._Ct2OR8OwRsO4SGOmo_ = 1;
+    pa_ctrl.bits.xCt2OR8OwRsO4SGOmo_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_ctrl.u32);
 
     /* 使能dup cts, 根据 */
 
     /* 当前使能non ht和vht的dup rsp帧回复,MAC根据对端带宽回复 */
     resp.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x1C);
-    resp.bits._6Ngw_PwQLw_WCuwFduwWh_ = 1;
-    resp.bits._6Ngw_PwhihwQLw_WCuwFduwWh_ = 1;
+    resp.bits.x6Ngw_PwQLw_WCuwFduwWh_ = 1;
+    resp.bits.x6Ngw_PwhihwQLw_WCuwFduwWh_ = 1;
     /* HT、HE后期根据需求决定是否需要打开,HT打开增加40M模式抗干扰能力 */
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x1C, resp.u32);
 }
@@ -226,14 +224,14 @@ osal_void hh503_mac_reg_init(osal_void)
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x38, OAL_PKTRAM_ADDR_END & 0xFFFFF);
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x40, HAL_DSCR_BASE_ADDR);
     rssi.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x50);
-    rssi.bits._6Ngw_PwSuFdwSGPwoWh_ = HAL_RX_FRAME_MAX_LEN;
+    rssi.bits.x6Ngw_PwSuFdwSGPwoWh_ = HAL_RX_FRAME_MAX_LEN;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x50, rssi.u32); // {HH503_MAC_RX_MAXLENFILT, HAL_RX_FRAME_MAX_LEN}
 
     len.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x44);
     /* 右移2位 */
-    len.bits._Ct2Ow8OovwIOySttOxmo_ = HAL_RX_FRAME_LEN >> 2; // 逻辑约束单位是word，而不是原来的byte 右移2
-    len.bits._6Ngw_PwQBu_BwjdNNwoWh_ = HAL_RX_MGMT_FRAME_LEN >> 2; // 逻辑约束单位是word，而不是原来的byte 右移2
-    len.bits._6Ngw_PwCSGoowjdNNwoWh_ = HAL_RX_SMALL_FRAME_LEN >> 2; // 逻辑约束单位是word，而不是原来的byte 右移2
+    len.bits.xCt2Ow8OovwIOySttOxmo_ = HAL_RX_FRAME_LEN >> 2; // 逻辑约束单位是word，而不是原来的byte 右移2
+    len.bits.x6Ngw_PwQBu_BwjdNNwoWh_ = HAL_RX_MGMT_FRAME_LEN >> 2; // 逻辑约束单位是word，而不是原来的byte 右移2
+    len.bits.x6Ngw_PwCSGoowjdNNwoWh_ = HAL_RX_SMALL_FRAME_LEN >> 2; // 逻辑约束单位是word，而不是原来的byte 右移2
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x44, len.u32);
 
     dly.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x78);
@@ -248,18 +246,18 @@ osal_void hh503_mac_reg_init(osal_void)
         value | (0x1819 << HH503_MAC_CFG_OFDM_RX2TX_TURNAROUND_TIME_OFFSET));
 
     sounding_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x48);
-    sounding_ctrl2.bits._6NgwSGL_BPw6Go6wLBSWidLwqGodW_ = 0x32;
+    sounding_ctrl2.bits.x6NgwSGL_BPw6Go6wLBSWidLwqGodW_ = 0x32;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x48, sounding_ctrl2.u32);
 
     pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-    pa_ctrl2.bits._Ct2Ow8OloRwOSolR_ = 4; // 4个报文上报一个中断
+    pa_ctrl2.bits.xCt2Ow8OloRwOSolR_ = 4; // 4个报文上报一个中断
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32); // {HH503_MAC_RX_INT_UNIT_CTRL, 0x00000008}
 
     hh503_set_dup_rts_cts_mode();
     vht.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0xC);
-    vht.bits._Ct2Ow8OAlGwlOloOovwIOySttOmo_ = 0;
-    vht.bits._Ct2Ow8OsIzxxOloOovwIOySttOmo_ = 0;
-    vht.bits._6NgwLPiuw_LCwSiFW_ = 1;
+    vht.bits.xCt2Ow8OAlGwlOloOovwIOySttOmo_ = 0;
+    vht.bits.xCt2Ow8OsIzxxOloOovwIOySttOmo_ = 0;
+    vht.bits.x6NgwLPiuw_LCwSiFW_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0xC, vht.u32);
     /* 过滤tx suspend中断,bit12 */
     hh503_mask_interrupt(12);
@@ -272,12 +270,12 @@ osal_void hh503_mac_reg_init(osal_void)
     /* 用于双天线RSSI上报,作为MIMO/SISO场景切换的输入判决 */
     /* RX DSCR维测信息rpt_test_0word上报RX VECTOR WORD0, START */
     desc.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x134);
-    desc.bits._Ct2Ow8O4msCORmsRO3qvw4Osmx_ = 0;
+    desc.bits.xCt2Ow8O4msCORmsRO3qvw4Osmx_ = 0;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x134, desc.u32);
     /* RX DSCR维测信息rpt_test_0word上报RX VECTOR WORD0, END */
 
     pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-    pa_ctrl.bits._6NgwuQtwBhNiwWh_ = 1;
+    pa_ctrl.bits.x6NgwuQtwBhNiwWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_ctrl.u32);
 
     /* MAC收到TXBF 2*2sounding时,反馈2*1矩阵 */
@@ -292,7 +290,7 @@ osal_void hh503_mac_reg_init(osal_void)
 
     /* 接收帧回复响应帧需要检查rx trailer里的status的使能 */
     resp.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x1C);
-    resp.bits._6Ngw_Pw6QKwL_o_wCLGLdCwFBC_ = 0;
+    resp.bits.x6Ngw_Pw6QKwL_o_wCLGLdCwFBC_ = 0;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x1C, resp.u32);
 }
 #ifdef BOARD_ASIC_WIFI
@@ -307,18 +305,18 @@ osal_void hh503_set_mac_freq(hal_clk_freq_enum_uint8 mac_clk_freq)
     phy_wlmac_cgr.u32 = hal_reg_read(HH503_SOC_PHY_WLMAC_CGR);
     num_pa_clks_us.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x20);
 
-    phy_wlmac_cgr.bits._TLiuwFBqwWh_ = 1;
-    phy_wlmac_cgr.bits._SG6wSGBhw6oKWh_ = 1;
+    phy_wlmac_cgr.bits.xTLiuwFBqwWh_ = 1;
+    phy_wlmac_cgr.bits.xSG6wSGBhw6oKWh_ = 1;
     if (mac_clk_freq == HAL_CLK_160M_FREQ) {
-        phy_wlmac_cgr.bits._SG6wSGBhwFBqwhdS_ = 1; /* 1: 代表2分频，源头为320M时钟，分频后为160M时钟 */
+        phy_wlmac_cgr.bits.xSG6wSGBhwFBqwhdS_ = 1; /* 1: 代表2分频，源头为320M时钟，分频后为160M时钟 */
 
-        num_pa_clks_us.bits._Ct2OoSIOGzOCxdsO4mClOSs_ = 0x10;
-        num_pa_clks_us.bits._6NgwhdSwuGw6oKCwihWwdC_ = 0xA0;
+        num_pa_clks_us.bits.xCt2OoSIOGzOCxdsO4mClOSs_ = 0x10;
+        num_pa_clks_us.bits.x6NgwhdSwuGw6oKCwihWwdC_ = 0xA0;
     } else if (mac_clk_freq == HAL_CLK_80M_FREQ) {
-        phy_wlmac_cgr.bits._SG6wSGBhwFBqwhdS_ = 2; /* 2: 代表4分频，源头为320M时钟，分频后为80M时钟 */
+        phy_wlmac_cgr.bits.xSG6wSGBhwFBqwhdS_ = 2; /* 2: 代表4分频，源头为320M时钟，分频后为80M时钟 */
 
-        num_pa_clks_us.bits._Ct2OoSIOGzOCxdsO4mClOSs_ = 0x8;
-        num_pa_clks_us.bits._6NgwhdSwuGw6oKCwihWwdC_ = 0x50;
+        num_pa_clks_us.bits.xCt2OoSIOGzOCxdsO4mClOSs_ = 0x8;
+        num_pa_clks_us.bits.x6NgwhdSwuGw6oKCwihWwdC_ = 0x50;
     }
 
     hal_reg_write(HH503_SOC_PHY_WLMAC_CGR, phy_wlmac_cgr.u32);
@@ -519,12 +517,12 @@ static osal_void hh503_mac_pa_ctrl2_init(osal_void)
     u_vap2_mode_set0 vap2_mode_set0;
 
     pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-    pa_ctrl2.bits._Ct2OPzG3ORstOmo_ = 0;
-    pa_ctrl2.bits._6NgwqGu0wLCNwWh_ = 0;
+    pa_ctrl2.bits.xCt2OPzG3ORstOmo_ = 0;
+    pa_ctrl2.bits.x6NgwqGu0wLCNwWh_ = 0;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
 
     vap2_mode_set0.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x118);
-    vap2_mode_set0.bits._Ct2OPzGZORstOmo_ = 0;
+    vap2_mode_set0.bits.xCt2OPzGZORstOmo_ = 0;
     hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x118, vap2_mode_set0.u32);
 
     hal_tsf_pulse_adjust();
@@ -554,21 +552,21 @@ osal_void hal_initialize_machw(osal_void)
     hh503_mac_pa_ctrl2_init();
     hh503_mac_ce_ctr_init();
     intra_bss_nav_qtp_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x14);
-    intra_bss_nav_qtp_ctrl.bits._6Ngw_WCWLwjiLQwhGqwWh_ = 1;
+    intra_bss_nav_qtp_ctrl.bits.x6Ngw_WCWLwjiLQwhGqwWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x14, intra_bss_nav_qtp_ctrl.u32);
 
     /* 控制帧反馈LUT表清空 */
     /* BIT2-3:   0:read 1:Write 2:delete 3:clear all */
     /* BIT0:     Will trigger LUT operation */
     peer_addr_lut_config.u32 = hal_reg_read(HH503_MAC_LUT0_BANK_BASE_0x8);
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wCWo_ = 1;
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwBhFWP_ = 6;  /* 6:0110 */
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wCWo_ = 1;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwBhFWP_ = 6;  /* 6:0110 */
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x8,  peer_addr_lut_config.u32);
 
     trig_resp_common1.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x68);
-    trig_resp_common1.bits._Ct2ORwl2OwmsGOz44OGs4SOCoROmo_ = 1;
-    trig_resp_common1.bits._6NgwL_BgwL_Cw_WCuwduQwBhCW_LwWh_ = 1;
+    trig_resp_common1.bits.xCt2ORwl2OwmsGOz44OGs4SOCoROmo_ = 1;
+    trig_resp_common1.bits.x6NgwL_BgwL_Cw_WCuwduQwBhCW_LwWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x68, trig_resp_common1.u32);
 
     value = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0xF8);
@@ -589,12 +587,12 @@ osal_void hal_initialize_machw(osal_void)
 
     /* 接收非聚合basic trigger帧，遍历队列的最大个数门限值,设为5 */
     trig_resp_basic.u32 = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x94);
-    trig_resp_basic.bits._Ct2ORwl2OwmsGOzCOCAORAwm_ = 5; // 5,遍历TID队列的最大个数
+    trig_resp_basic.bits.xCt2ORwl2OwmsGOzCOCAORAwm_ = 5; // 5,遍历TID队列的最大个数
     hal_reg_write(HH503_MAC_CTRL2_BANK_BASE_0x94, trig_resp_basic.u32);
 
     /* BSRP回复的qos null是否携带HTC使能 0：不使能 1：使能 */
     he.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x10);
-    he.bits._Ct2OAmOyswGOlosmwROARCOmo_ = 1;
+    he.bits.xCt2OAmOyswGOlosmwROARCOmo_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x10, he.u32);
 
     /* cfg_trig_resp_ampdu_ba_bypass配1：接收basic + 组播或广播的数据帧且需确认的数据帧时，不响应ba tb ppdu,避免tb的mac err过多 */
@@ -643,9 +641,9 @@ osal_void hh503_disable_machw_ack_trans(osal_void)
 {
     u_tx_resp_ctrl resp;
     resp.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x1C);
-    resp.bits._Ct2O4zRzOwmsGOzCdOmo_ = 0;
-    resp.bits._Ct2OI2IROwmsGOzCdOmo_ = 0;
-    resp.bits._6Ngw6L_ow_WCuwG6KwWh_ = 0;
+    resp.bits.xCt2O4zRzOwmsGOzCdOmo_ = 0;
+    resp.bits.xCt2OI2IROwmsGOzCdOmo_ = 0;
+    resp.bits.x6Ngw6L_ow_WCuwG6KwWh_ = 0;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x1C, resp.u32);
 }
 
@@ -656,7 +654,7 @@ osal_void hh503_disable_machw_cts_trans(osal_void)
 {
     u_tx_resp_ctrl resp;
     resp.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x1C);
-    resp.bits._6Ngw_WCuw6LCwWh_ = 0;
+    resp.bits.x6Ngw_WCuw6LCwWh_ = 0;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x1C, resp.u32);
 }
 
@@ -667,7 +665,7 @@ osal_void hh503_enable_machw_cts_trans(osal_void)
 {
     u_tx_resp_ctrl resp;
     resp.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x1C);
-    resp.bits._6Ngw_WCuw6LCwWh_ = 1;
+    resp.bits.x6Ngw_WCuw6LCwWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x1C, resp.u32);
 }
 
@@ -785,7 +783,7 @@ osal_void hh503_get_ch_statics_result(hal_ch_statics_irq_event_stru *ch_statics)
 
     /* 1. 保存信道统计结果 */
     ch_load_stat_period.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x90);
-    ch_statics->ch_stats_time_us = ch_load_stat_period.bits._6Ngw6QwoiGFwCLGLwuW_BiF_;
+    ch_statics->ch_stats_time_us = ch_load_stat_period.bits.x6Ngw6QwoiGFwCLGLwuW_BiF_;
 
     value = hal_reg_read(HH503_MAC_RD0_BANK_BASE_0x88) & HH503_MAC_PRIMARY_20M_IDLE_CNT_MASK;
     ch_statics->pri20_free_time_us = value;
@@ -863,7 +861,7 @@ osal_void hh503_cfg_slottime_type(osal_u32 slottime_type)
     }
     sifs.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x6C);
         // ctrl0+0x88[29]
-    sifs.bits._Ct2OsxvRORlIm_ = time;
+    sifs.bits.xCt2OsxvRORlIm_ = time;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x6C, sifs.u32);
 }
 
@@ -874,7 +872,7 @@ oal_bool_enum_uint8 hh503_is_machw_enabled(osal_void)
 {
     u_pa_control1 pa_ctrl;
     pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-    return pa_ctrl.bits._6NgwTowCLG_LduwWh_;
+    return pa_ctrl.bits.x6NgwTowCLG_LduwWh_;
 }
 
 /*****************************************************************************
@@ -893,8 +891,8 @@ osal_void hh503_disable_machw_phy_and_pa(osal_void)
 
     /* dis PA之前需要先关闭BT */
     pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-    pa_ctrl.bits._Ct2OCvm8OzyvwROmo_ = 0;
-    pa_ctrl.bits._6NgwTowCLG_LduwWh_ = 0;
+    pa_ctrl.bits.xCt2OCvm8OzyvwROmo_ = 0;
+    pa_ctrl.bits.x6NgwTowCLG_LduwWh_ = 0;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_ctrl.u32);
 }
 
@@ -912,8 +910,8 @@ osal_void hh503_enable_machw_phy_and_pa(const hal_to_dmac_device_stru *hal_devic
 
     /* en PA之后再打开BT */
     pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-    pa_ctrl.bits._Ct2OCvm8OzyvwROmo_ = 1;
-    pa_ctrl.bits._6NgwTowCLG_LduwWh_ = 1;
+    pa_ctrl.bits.xCt2OCvm8OzyvwROmo_ = 1;
+    pa_ctrl.bits.x6NgwTowCLG_LduwWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_ctrl.u32);
 }
 
@@ -937,7 +935,7 @@ osal_u8 hal_save_machw_phy_pa_status(hal_to_dmac_device_stru *hal_device_base)
     u_pa_control1 pa_ctrl;
 
     pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-    hal_device_base->is_mac_pa_enabled = pa_ctrl.bits._6NgwTowCLG_LduwWh_;
+    hal_device_base->is_mac_pa_enabled = pa_ctrl.bits.x6NgwTowCLG_LduwWh_;
 
     return hal_device_base->is_mac_pa_enabled;
 }
@@ -998,10 +996,10 @@ osal_void hh503_set_dev_support_11ax(hal_to_dmac_device_stru *hal_device, osal_u
 
     /* HE CTRL */
     he.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x10);
-    he.bits._6Ngw_Pw00GPwWh_ = reg_value;
+    he.bits.x6Ngw_Pw00GPwWh_ = reg_value;
     /* 如果需要支持反馈BSR则必须支持HTC域(协议10.9),当前先禁止 */
-    he.bits._6NgwQWwL_BgwBhCW_LwQL6wWh_ = 1;
-    he.bits._Ct2OAmOyswGOlosmwROARCOmo_ = 1;
+    he.bits.x6NgwQWwL_BgwBhCW_LwQL6wWh_ = 1;
+    he.bits.xCt2OAmOyswGOlosmwROARCOmo_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x10, he.u32);
     oam_warning_log0(0, OAM_SF_RX, "{hh503_set_dev_support_11ax:: hal dev enable.}");
 }
@@ -1027,7 +1025,7 @@ osal_void hh503_rf_test_disable_al_tx(hal_to_dmac_device_stru *hal_device)
     hh503_reset_phy_machw(HAL_RESET_HW_TYPE_MAC, HAL_RESET_MAC_LOGIC, OSAL_FALSE, OSAL_FALSE);
 
     pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
-    pa_ctrl2.bits._Ct2OPzG3ORstOmo_ = 0;
+    pa_ctrl2.bits.xCt2OPzG3ORstOmo_ = 0;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     hal_tsf_pulse_adjust();
 
@@ -1052,12 +1050,12 @@ osal_void hh503_rf_test_disable_al_tx(hal_to_dmac_device_stru *hal_device)
 
     pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
     /* 允许硬件修改软件配置的MPDU参数 */
-    pa_ctrl.bits._6NgwFihwLwLid6QwSuFd_ = 0;
+    pa_ctrl.bits.x6NgwFihwLwLid6QwSuFd_ = 0;
 
     /* lifetime check enable */
-    pa_ctrl.bits._6NgwoBNWLBSWw6QKwWh_ = 1;
+    pa_ctrl.bits.x6NgwoBNWLBSWw6QKwWh_ = 1;
     /* 使能edca模式下cancel txop时发送cf end帧 */
-    pa_ctrl.bits._6NgwLPw6NwWhFwWh_ = 1;
+    pa_ctrl.bits.x6NgwLPw6NwWhFwWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_ctrl.u32);
     /* 使能发送完成中断 */
     int_mask = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x54);
@@ -1125,9 +1123,9 @@ osal_void hal_vap_set_multi_bssid(osal_u8 *trans_bssid, osal_u8 maxbssid_indicat
 
     pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
     /* 默认取使能multi bssid的check bssid功能 */
-    pa_ctrl2.bits._6NgwSdoLBwjCCBFw6QKwjCCBFwWh_ = 0;
+    pa_ctrl2.bits.x6NgwSdoLBwjCCBFw6QKwjCCBFwWh_ = 0;
     /* VAP0支持multi bssid使能 */
-    pa_ctrl2.bits._Ct2OISxRlOyssl4Omo_ = 1;
+    pa_ctrl2.bits.xCt2OISxRlOyssl4Omo_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
     reg = hal_reg_read(HH503_MAC_CTRL2_BANK_BASE_0x60);
     reg = (reg & ~(HH503_MAC_CFG_VAP0_TRANS_BSSID_H_MASK)) |
@@ -1138,9 +1136,9 @@ osal_void hal_vap_set_multi_bssid(osal_u8 *trans_bssid, osal_u8 maxbssid_indicat
 
     pa_ctrl2.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x4);
     /* 默认关闭控制帧multi bssid检测 */
-    pa_ctrl2.bits._Ct2OCRwxOISxRlOyssl4Omo_ = 0;
+    pa_ctrl2.bits.xCt2OCRwxOISxRlOyssl4Omo_ = 0;
     /* 即收到NFRP Trigger时,不受ctrl_multi_bssid_en控制,直接进行判断 */
-    pa_ctrl2.bits._Ct2OotwGOISxRlOyssl4Omo_ = 1;
+    pa_ctrl2.bits.xCt2OotwGOISxRlOyssl4Omo_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x4, pa_ctrl2.u32);
 }
 
@@ -1154,7 +1152,7 @@ osal_void hh503_set_he_rom_en(oal_bool_enum_uint8 rx_om)
 
     value_htc_type = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x98);
     he.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x10);
-    he.bits._6Ngw_PwQWw_iSwWh_ = rx_om;
+    he.bits.x6Ngw_PwQWw_iSwWh_ = rx_om;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x10, he.u32);
 
     if (rx_om == OSAL_TRUE) {
@@ -1210,7 +1208,7 @@ osal_void hh503_set_machw_tx_suspend(osal_void)
     }
 
     pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-    pa_ctrl.bits._6NgwLPwCdCuWhF_ = 1;
+    pa_ctrl.bits.x6NgwLPwCdCuWhF_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_ctrl.u32);
 
     if (hh503_wait_mac_done_timeout(HH503_MAC_CTRL0_BANK_BASE_0x0, HH503_MAC_CFG_RTS_RATE_CALC_AT_BASIC_RATE_MASK, 0,
@@ -1233,7 +1231,7 @@ osal_void hal_set_machw_tx_resume(osal_void)
 {
     u_pa_control1 pa_ctrl;
     pa_ctrl.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x0);
-    pa_ctrl.bits._6NgwLPwCdCuWhF_ = 0;
+    pa_ctrl.bits.x6NgwLPwCdCuWhF_ = 0;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x0, pa_ctrl.u32);
 }
 
@@ -1316,9 +1314,9 @@ osal_void hh503_enable_machw_ack_trans(osal_void)
 {
     u_tx_resp_ctrl resp;
     resp.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x1C);
-    resp.bits._Ct2O4zRzOwmsGOzCdOmo_ = 1;
-    resp.bits._Ct2OI2IROwmsGOzCdOmo_ = 1;
-    resp.bits._6Ngw6L_ow_WCuwG6KwWh_ = 1;
+    resp.bits.xCt2O4zRzOwmsGOzCdOmo_ = 1;
+    resp.bits.xCt2OI2IROwmsGOzCdOmo_ = 1;
+    resp.bits.x6Ngw6L_ow_WCuwG6KwWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x1C, resp.u32);
 }
 
@@ -1453,6 +1451,7 @@ osal_void hh503_set_mac_aid(const hal_to_dmac_vap_stru *hal_vap, osal_u16 aid)
     hal_reg_write(vap_aid_val_reg[vap_id], regval | ((osal_u32)aid << HH503_MAC_CFG_VAP0_AID_VAL_OFFSET));
 }
 
+#ifdef _PRE_WLAN_DFT_STAT
 #define STRING_MODULE_MAX_SIZE 4
 #define STRING_DESC_MAX_SIZE 24
 
@@ -1575,6 +1574,7 @@ osal_void hal_dump_stats(osal_void)
     hal_dump_cfg();
     hal_dump_count();
 }
+#endif
 
 /*****************************************************************************
  函 数 名  : hh503_set_bcn_timeout_multi_q_enable
@@ -1601,6 +1601,23 @@ osal_void hh503_set_bcn_timeout_multi_q_enable(const hal_to_dmac_vap_stru *hal_v
         regval &= ~value[hal_vap->vap_id];
     }
     hal_reg_write(addr[hal_vap->vap_id], regval);
+}
+
+osal_void hal_al_tx_cca_bypass_enable(osal_u8 enable)
+{
+    u_bypass_sample_control bypass_sample_control;
+    bypass_sample_control.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x138);
+
+    if (enable == OSAL_TRUE) {
+        bypass_sample_control.bits.x6NgwhGqwjtuGCCwWh_ = 1;
+        bypass_sample_control.bits.xCt2OGwlOZ3IOCCzOyQGzssOmo_ = 1;
+        bypass_sample_control.bits.x6NgwCW6wVySw66GwjtuGCCwWh_ = 1;
+    } else {
+        bypass_sample_control.bits.x6NgwhGqwjtuGCCwWh_ = 0;
+        bypass_sample_control.bits.xCt2OGwlOZ3IOCCzOyQGzssOmo_ = 0;
+        bypass_sample_control.bits.x6NgwCW6wVySw66GwjtuGCCwWh_ = 0;
+    }
+    hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x138, bypass_sample_control.u32);
 }
 
 #ifdef __cplusplus

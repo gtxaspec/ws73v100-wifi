@@ -236,6 +236,7 @@ osal_u32 mac_ie_proc_ht_sta_etc(const hmac_vap_stru *hmac_vap, osal_u8 *payload,
     return OAL_SUCC;
 }
 
+#ifdef _PRE_WLAN_FEATURE_P2P
 /*****************************************************************************
  功能描述 : 检查action帧是不是p2p帧
 *****************************************************************************/
@@ -249,6 +250,7 @@ oal_bool_enum_uint8 hmac_ie_check_p2p_action_etc(osal_u8 *payload)
 
     return OAL_FALSE;
 }
+#endif
 
 static osal_u32 mac_ie_check_end(const osal_u8 *end_ie, const osal_u8 *tmp_ie, osal_u8 ie_len)
 {
@@ -349,12 +351,12 @@ osal_u32 hmac_check_is_assoc_frame_etc(osal_u8 mgmt_frm_type)
     return OSAL_FALSE;
 }
 #endif
-#ifdef _PRE_WLAN_FEATURE_M2S
+
 /*****************************************************************************
  函 数 名  : hmac_ie_find_vendor_vht_ie
  功能描述  : 查找11ac 私有 vendor vht ie
 *****************************************************************************/
-osal_u8  *hmac_ie_find_vendor_vht_ie(osal_u8 *frame, osal_u16 frame_len)
+static osal_u8  *hmac_ie_find_vendor_vht_ie(osal_u8 *frame, osal_u16 frame_len)
 {
     osal_u8    *vendor_ie = OSAL_NULL;
     osal_u8    *vht_ie = OSAL_NULL;
@@ -369,7 +371,26 @@ osal_u8  *hmac_ie_find_vendor_vht_ie(osal_u8 *frame, osal_u16 frame_len)
 
     return vht_ie;
 }
-#endif
+
+/*****************************************************************************
+ 函 数 名  : hmac_ie_find_vht_ie
+ 功能描述  : 查找11ac vht ie
+*****************************************************************************/
+osal_u8 *hmac_ie_find_vht_ie(osal_u8 *frame, osal_u16 frame_len)
+{
+    osal_u16 offset = MAC_TIME_STAMP_LEN + MAC_BEACON_INTERVAL_LEN + MAC_CAP_INFO_LEN; /* 设置Beacon帧的field偏移量 */
+    osal_u8 *ie = OSAL_NULL;
+
+    /* 查vht ie */
+    ie = mac_find_ie_etc(MAC_EID_VHT_CAP, frame + offset, frame_len - offset);
+    /* 增加兼容性，还需从私有vendor ie里面查找vht ie */
+    if (ie == OSAL_NULL) {
+        ie = hmac_ie_find_vendor_vht_ie(frame + offset, frame_len - offset);
+    }
+
+    return ie;
+}
+
 #ifdef _PRE_WLAN_FEATURE_11AX
 /*****************************************************************************
  功能描述 : 处理HE CAP IE中MAC cap和PHY Cap 固定长度字段

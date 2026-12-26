@@ -19,11 +19,9 @@ extern "C" {
 
 #undef THIS_FILE_ID
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_HOST_HAL_ANTI_INTF_C
-
 /*****************************************************************************
   2 函数定义
 *****************************************************************************/
-#ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
 /*****************************************************************************
 功能描述  : 抗干扰nav免疫设置接收duration最大值
 *****************************************************************************/
@@ -44,15 +42,6 @@ osal_void hal_set_nav_max_duration(osal_u16 bss_dur, osal_u32 obss_dur)
     val |= (obss_dur & oal_mask(0x10, 0));
 
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x68, val);
-}
-
-/*****************************************************************************
- 函 数 名  : hal_get_nav_protect_times
- 功能描述  : CCA优化特性下获取CCA门限寄存器
-*****************************************************************************/
-osal_void hal_get_nav_protect_times(osal_u32 *times)
-{
-    *times = (osal_u32)(hal_reg_read(HH503_MAC_RD0_BANK_BASE_0xE8) >> 16); /* 右移16 */
 }
 
 /*****************************************************************************
@@ -82,12 +71,22 @@ osal_void hal_set_weak_intf_rssi_th(osal_s32 reg_val)
 
     rssi.u32 = hal_reg_read(HH503_MAC_CTRL0_BANK_BASE_0x50);
     /* 使能寄存器 */
-    rssi.bits._Ct2OovO4lwmCROqmzdOwsslO4wvGOmo_ = 1;
-    rssi.bits._Ct2OovO4lwmCROrryO4wvGOmo_ = 1;
-    rssi.bits._6NgwhiwFB_W6Lw00GgwF_iuwWh_ = 1;
+    rssi.bits.xCt2OovO4lwmCROqmzdOwsslO4wvGOmo_ = 1;
+    rssi.bits.xCt2OovO4lwmCROrryO4wvGOmo_ = 1;
+    rssi.bits.x6NgwhiwFB_W6Lw00GgwF_iuwWh_ = 1;
     /* 门限寄存器 */
-    rssi.bits._Ct2OqmzdOwsslOPzx_ = reg_val;
+    rssi.bits.xCt2OqmzdOwsslOPzx_ = reg_val;
     hal_reg_write(HH503_MAC_CTRL0_BANK_BASE_0x50, rssi.u32);
+}
+
+#ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
+/*****************************************************************************
+ 函 数 名  : hal_get_nav_protect_times
+ 功能描述  : CCA优化特性下获取CCA门限寄存器
+*****************************************************************************/
+osal_void hal_get_nav_protect_times(osal_u32 *times)
+{
+    *times = (osal_u32)(hal_reg_read(HH503_MAC_RD0_BANK_BASE_0xE8) >> 16); /* 右移16 */
 }
 
 /*****************************************************************************

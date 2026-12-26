@@ -55,7 +55,7 @@ td_u32 diag_read_mem_range(td_u32 start_addr, td_u32 end_addr, td_u16 cmd_id, di
         return EXT_ERR_INVALID_PARAMETER;
     }
     while (current_addr <= end_addr) {
-        int i;
+        td_u32 i;
         for (i = 0; i < DIAG_READ_MEN_LEN; i++) {
             if (current_addr > end_addr) {
                 break;

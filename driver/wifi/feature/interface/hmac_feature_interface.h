@@ -237,6 +237,9 @@ osal_u8 hmac_vap_id_param_check(osal_u8 vap_id);
 osal_u8 hmac_vap_mode_param_check(const hmac_vap_stru *hmac_vap);
 osal_u8 hmac_user_assoc_id_param_check(osal_u16 assoc_id);
 
+osal_void frw_wifi_module_exit(osal_void);
+osal_void frw_wifi_module_init(osal_void);
+
 #ifdef __cplusplus
 #if __cplusplus
 }

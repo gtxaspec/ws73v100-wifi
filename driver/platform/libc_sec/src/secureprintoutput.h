@@ -3,7 +3,6 @@
  * Description: Define macro, enum, data struct, and declare internal used function
  *              prototype, which is used by output.inl, secureprintoutput_w.c and
  *              secureprintoutput_a.c.
- * Author: lishunda
  * Create: 2014-02-25
  */
 

@@ -1501,16 +1501,19 @@ OAL_STATIC osal_bool hmac_blacklist_free_pointer(osal_void *notify_data)
 
 osal_u32 hmac_blacklist_register_init(osal_void)
 {
+    /* 消息注册 */
+    static const msg_hook_array_stru msg_hook_array[] = {
+        {WLAN_MSG_W2H_CFG_ADD_BLACK_LIST, hmac_config_blacklist_add_etc},
+        {WLAN_MSG_W2H_CFG_ADD_BLACK_LIST_ONLY, hmac_config_blacklist_add_only_etc},
+        {WLAN_MSG_W2H_CFG_BLACKLIST_SHOW, hmac_config_show_blacklist_etc},
+        {WLAN_MSG_W2H_CFG_BLACKLIST_MODE, hmac_config_set_blacklist_mode_etc},
+        {WLAN_MSG_W2H_CFG_GET_BLACKLIST_MODE, hmac_config_get_blacklist_mode},
+        {WLAN_MSG_W2H_CFG_CLR_BLACK_LIST, hmac_config_blacklist_clr},
+        {WLAN_MSG_W2H_CFG_DEL_BLACK_LIST, hmac_config_blacklist_del},
+    };
     /* 注册监听 */
     frw_util_notifier_register(WLAN_UTIL_NOTIFIER_EVENT_DOWN_VAP, hmac_blacklist_free_pointer);
-    /* 消息注册 */
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_ADD_BLACK_LIST, hmac_config_blacklist_add_etc);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_ADD_BLACK_LIST_ONLY, hmac_config_blacklist_add_only_etc);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_BLACKLIST_SHOW, hmac_config_show_blacklist_etc);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_BLACKLIST_MODE, hmac_config_set_blacklist_mode_etc);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_GET_BLACKLIST_MODE, hmac_config_get_blacklist_mode);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_CLR_BLACK_LIST, hmac_config_blacklist_clr);
-    frw_msg_hook_register(WLAN_MSG_W2H_CFG_DEL_BLACK_LIST, hmac_config_blacklist_del);
+    frw_msg_hook_register_array(msg_hook_array, osal_array_size(msg_hook_array));
     return OAL_SUCC;
 }
 

@@ -40,7 +40,7 @@ void* mac_res_get_hmac_vap(osal_u8 idx);
 void *_mac_res_alloc_hmac_user(osal_u16 idx);
 void _mac_res_free_hmac_user(osal_u16 idx);
 void*  _mac_res_get_hmac_user(osal_u16 idx);
-osal_u32 mac_get_hal_vap_id(osal_u8 p2p_mode, osal_u8 vap_mode, osal_u8 *hal_vap_id);
+osal_u32 mac_get_hal_vap_id(osal_u8 p2p_mode, osal_u8 vap_mode, osal_u8 used_hal_vap_id, osal_u8 *hal_vap_id);
 
 /*****************************************************************************
     STRUCT定义
@@ -163,7 +163,6 @@ extern osal_u32  hmac_res_free_mac_user_etc(osal_u16 idx);
 extern osal_u32  hmac_res_free_mac_vap_etc(osal_u32 idx);
 extern osal_u32  mac_res_init_etc(void);
 extern osal_u32  hmac_res_exit(void);
-extern mac_chip_stru  *mac_res_get_mac_chip(osal_u32 chip_idx);
 
 /*****************************************************************************
   2 宏定义
@@ -210,7 +209,6 @@ extern mac_chip_stru  *mac_res_get_mac_chip(osal_u32 chip_idx);
 extern osal_u32 hmac_res_alloc_mac_dev_etc(osal_u32 dev_idx);
 extern osal_u32 hmac_res_free_mac_dev_etc(osal_u32 dev_idx);
 extern hmac_device_stru *hmac_res_get_mac_dev_etc(osal_u32 dev_idx);
-extern mac_chip_stru *hmac_res_get_mac_chip(osal_u32 chip_idx);
 extern osal_u32 hmac_res_init_etc(osal_void);
 extern osal_u32 hmac_res_exit_etc(mac_board_stru *hmac_board);
 

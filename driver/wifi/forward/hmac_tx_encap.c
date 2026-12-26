@@ -312,7 +312,7 @@ WIFI_HMAC_TCM_TEXT OAL_STATIC osal_u32 hmac_tx_process_encap_data(hmac_vap_stru 
 
     /* 维测，输出一个关键帧打印 */
     if (mac_get_cb_is_vipframe(tx_ctl) && (tx_ctl->frame_subtype <= MAC_DATA_ARP_REQ)) {
-        oam_warning_log3(0, OAM_SF_TX,
+        oam_notice_log3(0, OAM_SF_TX,
             "{hmac_tx_process_data_event::datatype=%u,qos=%u,usridx=%d}[0:dhcp 1:eapol 2:arp_rsp 3:arp_req]",
             tx_ctl->frame_subtype, mac_get_is_qos_data(tx_ctl), tx_ctl->tx_user_idx);
     }

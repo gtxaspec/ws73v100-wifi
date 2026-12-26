@@ -107,12 +107,6 @@ static inline td_void sdio_release_host(struct sdio_func *func)
 
 /**
  *  oal_sdio_adapt_writesb - write to a FIFO of a SDIO function
- *  @func: SDIO function to access
- *  @addr: address of (single byte) FIFO
- *  @src: buffer that contains the data to write
- *  @count: number of bytes to write
- *  Writes to the specified FIFO of a given SDIO function. Return
- *  value indicates if the transfer succeeded or not.
  */
 static inline td_s32 oal_sdio_adapt_writesb(struct sdio_func *func, td_u32 addr, td_void *src, td_u32 count)
 {
@@ -121,12 +115,6 @@ static inline td_s32 oal_sdio_adapt_writesb(struct sdio_func *func, td_u32 addr,
 
 /**
  *  oal_sdio_adapt_readsb - read from a FIFO on a SDIO function
- *  @func: SDIO function to access
- *  @dst: buffer to store the data
- *  @addr: address of (single byte) FIFO
- *  @count: number of bytes to read
- *  Reads from the specified FIFO of a given SDIO function. Return
- *  value indicates if the transfer succeeded or not.
  */
 static inline td_s32 oal_sdio_adapt_readsb(struct sdio_func *func, td_void *dst, td_u32 addr, td_s32 count)
 {
@@ -135,13 +123,6 @@ static inline td_s32 oal_sdio_adapt_readsb(struct sdio_func *func, td_void *dst,
 
 /**
  *  oal_sdio_readb - read a single byte from a SDIO function
- *  @func: SDIO function to access
- *  @addr: address to read
- *  @err_ret: optional status value from transfer
- *
- *  Reads a single byte from the address space of a given SDIO
- *  function. If there is a problem reading the address, 0xff
- *  is returned and @err_ret will contain the error code.
  */
 static inline td_u8 oal_sdio_readb(struct sdio_func *func, td_u32 addr, td_s32 *err_ret)
 {
@@ -150,14 +131,6 @@ static inline td_u8 oal_sdio_readb(struct sdio_func *func, td_u32 addr, td_s32 *
 
 /**
  *  oal_sdio_writeb - write a single byte to a SDIO function
- *  @func: SDIO function to access
- *  @b: byte to write
- *  @addr: address to write to
- *  @err_ret: optional status value from transfer
- *
- *  Writes a single byte to the address space of a given SDIO
- *  function. @err_ret will contain the status of the actual
- *  transfer.
  */
 static inline void oal_sdio_writeb(struct sdio_func *func, td_u8 b, td_u32 addr, td_s32 *err_ret)
 {
@@ -166,14 +139,6 @@ static inline void oal_sdio_writeb(struct sdio_func *func, td_u8 b, td_u32 addr,
 
 /**
  *  oal_sdio_writel - write a 32 bit integer to a SDIO function
- *  @func: SDIO function to access
- *  @b: integer to write
- *  @addr: address to write to
- *  @err_ret: optional status value from transfer
- *
- *  Writes a 32 bit integer to the address space of a given SDIO
- *  function. @err_ret will contain the status of the actual
- *  transfer.
  */
 static inline td_s32 oal_sdio_writel(struct sdio_func *func, td_u32 b, td_u32 addr, td_s32 *err_ret)
 {
@@ -185,12 +150,6 @@ static inline td_s32 oal_sdio_writel(struct sdio_func *func, td_u32 b, td_u32 ad
 
 /**
  *  oal_sdio_adapt_memcpy_fromio - read a chunk of memory from a SDIO function
- *  @func: SDIO function to access
- *  @dst: buffer to store the data
- *  @addr: address to begin reading from
- *  @count: number of bytes to read
- *  Reads from the address space of a given SDIO function. Return
- *  value indicates if the transfer succeeded or not.
  */
 static inline td_s32 oal_sdio_adapt_memcpy_fromio(struct sdio_func *func, td_void *dst,
     td_u32 addr, td_s32 count)

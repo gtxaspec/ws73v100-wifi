@@ -8,10 +8,9 @@
 #ifndef __PLATFORM_HCC_ONEIMAGE_H__
 #define __PLATFORM_HCC_ONEIMAGE_H__
 
-#ifdef WSCFG_ONEIMAGE
 #define hcc_get_state                 platform_oneimage_rename(hcc_get_state)
 #define hcc_init                      platform_oneimage_rename(hcc_init)
 #define hcc_deinit                    platform_oneimage_rename(hcc_deinit)
-#endif
+#define hcc_get_handler               platform_oneimage_rename(hcc_get_handler)
 
 #endif /* #ifndef __PLATFORM_HCC_ONEIMAGE_H__ */

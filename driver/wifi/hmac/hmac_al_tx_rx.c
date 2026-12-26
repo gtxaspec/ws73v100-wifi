@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) @CompanyNameMagicTag 2023-2023. All rights reserved.
  * Description: 常发常收
  */
@@ -94,7 +94,6 @@ extern "C" {
 
 #define AL_TX_INVALID_TPC_CODE  0xFF
 static osal_u8 g_al_tx_tpc_code = AL_TX_INVALID_TPC_CODE;
-osal_u32 g_payload_len = 0;
 mac_cfg_tx_comp_stru g_al_tx_cfg_param = {0};
 osal_u8 g_al_tx_frame_type_switch = 0;
 osal_u8 g_al_tx_protocol = 0;
@@ -752,6 +751,51 @@ osal_s32 hmac_config_set_always_rx(hmac_vap_stru *hmac_vap, frw_msg *msg)
     return OAL_SUCC;
 }
 
+OSAL_STATIC osal_void hmac_al_tx_enable(hmac_vap_stru *hmac_vap, hal_to_dmac_device_stru *hal_device,
+    mac_cfg_tx_comp_stru *event_set_al_tx)
+{
+    osal_u8 pm_off = 0;
+
+    if ((hal_device->hal_dev_fsm.oal_fsm.cur_state != HAL_DEVICE_WORK_STATE) &&
+        hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_STA) {
+        hal_device_handle_event(hmac_vap->hal_device, HAL_DEVICE_EVENT_JOIN_COMP, sizeof(hal_to_dmac_vap_stru),
+                                (osal_u8 *)(hmac_vap->hal_vap));
+    }
+    hal_al_tx_cca_bypass_enable(OSAL_TRUE);
+    hmac_config_set_pm_switch(hmac_vap, 0, &pm_off);
+    hmac_vap_work_set_channel(hmac_vap);
+    hmac_vap->cap_flag.keepalive = OSAL_FALSE;
+
+#ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
+    /* 常发打开，关闭弱干扰免疫算法,并将agc unlock门限配置为0x0 */
+    if (hmac_alg_anti_intf_switch(hal_device, OSAL_FALSE) != OAL_SUCC) {
+        oam_warning_log1(0, 0, "vap_id[%d] {hmac_al_tx_enable:anti_intf_switch fail}", hmac_vap->vap_id);
+    }
+    hal_set_agc_unlock_min_th(0, 0);
+#endif
+
+    hmac_config_al_tx_cfg_param(event_set_al_tx);
+    hmac_config_set_quick_result(QUICK_SEND_RESULT_INVALID);
+ 
+    if (hmac_config_al_tx_bcast_pkt(hmac_vap, event_set_al_tx->payload_len) != OAL_SUCC) {
+        wifi_printf("al tx fail\r\n");
+    }
+}
+
+OSAL_STATIC osal_void hmac_al_tx_disable(hmac_vap_stru *hmac_vap, hal_to_dmac_device_stru *hal_device)
+{
+#ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
+    if (hmac_alg_anti_intf_switch(hal_device, OSAL_TRUE) != OAL_SUCC) {
+        oam_warning_log1(0, 0, "vap_id[%d] {hmac_al_tx_disable:anti_intf_switch fail}", hmac_vap->vap_id);
+    }
+    hal_set_agc_unlock_min_th(ALG_ANTI_INF_UNLOCK_TX_TH_DEFAULT_VAL, ALG_ANTI_INF_UNLOCK_RX_TH_DEFAULT_VAL);
+#endif
+    hmac_config_stop_always_tx(hmac_vap);
+    hal_al_tx_cca_bypass_enable(OSAL_FALSE);
+    hal_device_handle_event(hmac_vap->hal_device, HAL_DEVICE_EVENT_VAP_DOWN, sizeof(hal_to_dmac_vap_stru),
+        (osal_u8 *)(hmac_vap->hal_vap));
+}
+
 /*****************************************************************************
  功能描述  : 设置描述符参数
 *****************************************************************************/
@@ -776,41 +820,9 @@ osal_s32 hmac_config_set_always_tx(hmac_vap_stru *hmac_vap, frw_msg *msg)
     hmac_config_set_al_tx_param(hmac_vap, event_set_al_tx);
     hmac_hal_device_sync(hal_device);
     if (hal_device->al_tx_flag == HAL_ALWAYS_TX_RF) {
-        osal_u8 pm_off = 0;
-        if ((hal_device->hal_dev_fsm.oal_fsm.cur_state != HAL_DEVICE_WORK_STATE) &&
-            hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_STA) {
-            hal_device_handle_event(hmac_vap->hal_device, HAL_DEVICE_EVENT_JOIN_COMP, sizeof(hal_to_dmac_vap_stru),
-                                    (osal_u8 *)(hmac_vap->hal_vap));
-        }
-        hmac_config_set_pm_switch(hmac_vap, 0, &pm_off);
-        hmac_vap_work_set_channel(hmac_vap);
-        hmac_vap->cap_flag.keepalive = OSAL_FALSE;
-
-#ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
-        /* 常发打开，关闭弱干扰免疫算法,并将agc unlock门限配置为0x0 */
-        if (hmac_alg_anti_intf_switch(hal_device, OSAL_FALSE) != OAL_SUCC) {
-            oam_warning_log1(0, 0, "vap_id[%d] {hmac_config_set_always_tx:anti_intf_switch fail}", hmac_vap->vap_id);
-        }
-        hal_set_agc_unlock_min_th(0, 0);
-#endif
-        g_payload_len = event_set_al_tx->payload_len;
-
-        hmac_config_al_tx_cfg_param(event_set_al_tx);
-        hmac_config_set_quick_result(QUICK_SEND_RESULT_INVALID);
-
-        if (hmac_config_al_tx_bcast_pkt(hmac_vap, g_payload_len) != OAL_SUCC) {
-            wifi_printf("al tx fail\r\n");
-        }
+        hmac_al_tx_enable(hmac_vap, hal_device, event_set_al_tx);
     } else if (hal_device->al_tx_flag == HAL_ALWAYS_TX_DISABLE) {
-#ifdef _PRE_WLAN_FEATURE_ANTI_INTERF
-        if (hmac_alg_anti_intf_switch(hal_device, OSAL_TRUE) != OAL_SUCC) {
-            oam_warning_log1(0, 0, "vap_id[%d] {hmac_config_set_always_tx:anti_intf_switch fail}", hmac_vap->vap_id);
-        }
-        hal_set_agc_unlock_min_th(ALG_ANTI_INF_UNLOCK_TX_TH_DEFAULT_VAL, ALG_ANTI_INF_UNLOCK_RX_TH_DEFAULT_VAL);
-#endif
-        hmac_config_stop_always_tx(hmac_vap);
-        hal_device_handle_event(hmac_vap->hal_device, HAL_DEVICE_EVENT_VAP_DOWN, sizeof(hal_to_dmac_vap_stru),
-            (osal_u8 *)(hmac_vap->hal_vap));
+        hmac_al_tx_disable(hmac_vap, hal_device);
     }
     return OAL_SUCC;
 }

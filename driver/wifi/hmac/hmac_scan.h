@@ -112,6 +112,8 @@ static INLINE__ osal_u32 hmac_scan_get_valid_free_time(
 osal_u32 hmac_scan_proc_scan_complete_event(hmac_vap_stru *hmac_vap, mac_scan_status_enum_uint8 scan_rsp_status);
 osal_u32 hmac_scan_mgmt_filter(hmac_vap_stru *hmac_vap, oal_netbuf_stru *netbuf, oal_bool_enum_uint8 *report_bss,
     osal_u8 *go_on);
+wlan_nss_enum_uint8 hmac_scan_get_bss_max_nss(const hmac_vap_stru *hmac_vap, const oal_netbuf_stru *netbuf,
+    osal_u16 frame_len, oal_bool_enum_uint8 assoc_status);
 osal_u32 hmac_scan_check_bss_type(const osal_u8 *frame_body, const mac_scan_req_stru *scan_params);
 osal_u32 hmac_scan_handle_scan_req_entry(hmac_device_stru *hmac_device, hmac_vap_stru *hmac_vap,
     const mac_scan_req_stru * const scan_req_params);

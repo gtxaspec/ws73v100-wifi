@@ -56,7 +56,7 @@ osal_u16 hh503_pow_get_pow_table_tpc_code(osal_u8 band, osal_u8 rate, osal_u8 bw
 {
     hal_phy_rate_stru *hal_rate = (hal_phy_rate_stru *)&rate;
     osal_u8 protocol_mode = hal_rate->bits.protocol_mode;
-    osal_u8 mcs = hal_rate->bits._ICsOwzRm_;
+    osal_u8 mcs = hal_rate->bits.xICsOwzRm_;
     osal_u16 tpc_code;
 
     tpc_code = fe_tpc_rate_pow_get_rate_tpc_code(band, protocol_mode, mcs, bw, pwr_lvl);
@@ -187,10 +187,10 @@ typedef struct {
 osal_void hh503_pow_del_machw_resp_power_lut_entry(osal_u8 lut_index)
 {
     u_peer_addr_lut_config peer_addr_lut_config = {.u32 = 0};
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwBhFWP_ = lut_index;
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW__ = 2;   /* 设为2 */
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wCWo_ = 1;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwBhFWP_ = lut_index;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW__ = 2;   /* 设为2 */
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wCWo_ = 1;
     /* 写RESP POWER Control寄存器 */
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x8, peer_addr_lut_config.u32);
 }
@@ -433,10 +433,10 @@ osal_u32 hal_pow_read_machw_resp_power_lut_entry(osal_u8 lut_index)
 {
     osal_u32 val2;
     u_peer_addr_lut_config peer_addr_lut_config = {0};
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwBhFWP_ = lut_index;
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW__ = 0;
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
-    peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wCWo_ = 1;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwBhFWP_ = lut_index;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW__ = 0;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
+    peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wCWo_ = 1;
     /* 写RESP POWER Control寄存器 */
     hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x8, peer_addr_lut_config.u32);
     val2 = hal_reg_read(HH503_MAC_LUT0_BANK_BASE_0x4);
@@ -486,13 +486,13 @@ osal_void hh503_tb_mcs_tx_power_ext(wlan_channel_band_enum_uint8 band)
     }
 
     /* 写HE TB PPDU HE-MCS发送功率参数 */
-    he_tb_mcs_tx_power0.bits._6NgwQWwLjwS6CwLPwuiTW_wy_ = (((osal_u32)mcs_tx_pow[0].max_pow & 0x3f) | /* 第0个 */
+    he_tb_mcs_tx_power0.bits.x6NgwQWwLjwS6CwLPwuiTW_wy_ = (((osal_u32)mcs_tx_pow[0].max_pow & 0x3f) | /* 第0个 */
         (((osal_u32)mcs_tx_pow[1].max_pow & 0x3f) << 6) |  /* 第1个 偏移6 */
         (((osal_u32)mcs_tx_pow[2].max_pow & 0x3f) << 12) | /* 第2个 偏移12 */
         (((osal_u32)mcs_tx_pow[3].max_pow & 0x3f) << 18) | /* 第3个 偏移18 */
         (((osal_u32)mcs_tx_pow[4].max_pow & 0x3f) << 24)); /* 第4个 偏移24 */
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0xE8, he_tb_mcs_tx_power0.u32);
-    he_tb_mcs_tx_power0.bits._6NgwQWwLjwS6CwLPwuiTW_wy_ = (((osal_u32)mcs_tx_pow[5].max_pow & 0x3f) | /* 第5个 */
+    he_tb_mcs_tx_power0.bits.x6NgwQWwLjwS6CwLPwuiTW_wy_ = (((osal_u32)mcs_tx_pow[5].max_pow & 0x3f) | /* 第5个 */
         (((osal_u32)mcs_tx_pow[6].max_pow & 0x3f) << 6) |  /* 第6个 偏移6 */
         (((osal_u32)mcs_tx_pow[7].max_pow & 0x3f) << 12) | /* 第7个 偏移12 */
         (((osal_u32)mcs_tx_pow[8].max_pow & 0x3f) << 18) | /* 第8个 偏移18 */
@@ -525,24 +525,24 @@ osal_void hh503_tb_tx_power_init_ext(wlan_channel_band_enum_uint8 band)
         hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x4, he_tx_power_set);
         if (hh503_wait_mac_done_timeout(HH503_MAC_LUT0_BANK_BASE_0x8, HH503_MAC_CFG_PEER_ADDR_LUT_OPER_EN_MASK,
             HH503_MAC_CFG_PEER_ADDR_LUT_OPER_EN_MASK, HAL_CE_LUT_UPDATE_TIMEOUT) != OAL_SUCC) {
-            oam_error_log0(0, OAM_SF_ANY, "{hh503_ce_add_peer_macaddr::waiting lut ce idle timeout!}\r\n");
+            oam_warning_log0(0, OAM_SF_ANY, "{hh503_ce_add_peer_macaddr::waiting lut ce idle timeout!}\r\n");
             return;
         }
-        peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
-        peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW__ = 1;
-        peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwiuW_wCWo_ = 3; /* 3 0011 */
-        peer_addr_lut_config.bits._6NgwuWW_wGFF_wodLwBhFWP_ = idx;
+        peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wWh_ = 1;
+        peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW__ = 1;
+        peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwiuW_wCWo_ = 3; /* 3 0011 */
+        peer_addr_lut_config.bits.x6NgwuWW_wGFF_wodLwBhFWP_ = idx;
         hal_reg_write(HH503_MAC_LUT0_BANK_BASE_0x8, peer_addr_lut_config.u32);
         if (hh503_wait_mac_done_timeout(HH503_MAC_LUT0_BANK_BASE_0x8, HH503_MAC_CFG_PEER_ADDR_LUT_OPER_EN_MASK,
             HH503_MAC_CFG_PEER_ADDR_LUT_OPER_EN_MASK, HAL_CE_LUT_UPDATE_TIMEOUT) != OAL_SUCC) {
-            oam_error_log0(0, OAM_SF_ANY, "{hh503_ce_add_peer_macaddr::waiting lut ce idle timeout!}\r\n");
+            oam_warning_log0(0, OAM_SF_ANY, "{hh503_ce_add_peer_macaddr::waiting lut ce idle timeout!}\r\n");
         }
     }
     // 刷新ru的功率限制 按最大值刷新
-    tb_ru_tx_power_max.bits._6NgwQWwLjw_dwLPwuiTW_wSGPwVX_ = max_power;
-    tb_ru_tx_power_max.bits._Ct2OAmORyOwSOR8OGvqmwOIz8OaZ_ = max_power;
-    tb_ru_tx_power_max.bits._6NgwQWwLjw_dwLPwuiTW_wSGPw0yX_ = max_power;
-    tb_ru_tx_power_max.bits._Ct2OAmORyOwSOR8OGvqmwOIz8OZKZ_ = max_power;
+    tb_ru_tx_power_max.bits.x6NgwQWwLjw_dwLPwuiTW_wSGPwVX_ = max_power;
+    tb_ru_tx_power_max.bits.xCt2OAmORyOwSOR8OGvqmwOIz8OaZ_ = max_power;
+    tb_ru_tx_power_max.bits.x6NgwQWwLjw_dwLPwuiTW_wSGPw0yX_ = max_power;
+    tb_ru_tx_power_max.bits.xCt2OAmORyOwSOR8OGvqmwOIz8OZKZ_ = max_power;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0xF4, tb_ru_tx_power_max.u32);
 }
 #endif /* #ifdef _PRE_WLAN_FEATURE_11AX */
@@ -575,8 +575,8 @@ static osal_void hh503_get_data_rate_field(osal_u8 *data_rate, osal_u32 addr)
     hal_phy_rate_stru *hal_rate = (hal_phy_rate_stru *)data_rate;
 
     phy_rate.u32 = hal_reg_read(addr);
-    hal_rate->bits._ICsOwzRm_ = phy_rate.bits._LPwqW6Li_wS6Cw_GLW_;
-    hal_rate->bits.protocol_mode = phy_rate.bits._R8OPmCRvwOGwvRvCvxOIv4m_;
+    hal_rate->bits.xICsOwzRm_ = phy_rate.bits.xLPwqW6Li_wS6Cw_GLW_;
+    hal_rate->bits.protocol_mode = phy_rate.bits.xR8OPmCRvwOGwvRvCvxOIv4m_;
 }
 
 /*****************************************************************************
@@ -593,10 +593,10 @@ osal_void hh503_set_ctrl_frm_pow_code(osal_u32 phy_mode_addr, osal_u32 data_rate
     tx_phy_mode = hal_reg_read(phy_mode_addr);
     tx_data_rate = hal_reg_read(data_rate_addr);
 
-    ((hh503_tx_phy_mode_reg_stru *)(&tx_phy_mode))->_LPwqW6Li_wLu6w6Qy_ = tpc_code->tpc_ch0;
+    ((hh503_tx_phy_mode_reg_stru *)(&tx_phy_mode))->xLPwqW6Li_wLu6w6Qy_ = tpc_code->tpc_ch0;
 
-    ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits._R8OPmCRvwORGCO4G4OxPO3_ = tpc_code->dpd_tpc_lv_ch0;
-    ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits._R8OPmCRvwOCtwOl48_ = tpc_code->cfr_idx;
+    ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits.xR8OPmCRvwORGCO4G4OxPO3_ = tpc_code->dpd_tpc_lv_ch0;
+    ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits.xR8OPmCRvwOCtwOl48_ = tpc_code->cfr_idx;
 
     hal_reg_write(phy_mode_addr, tx_phy_mode);
     hal_reg_write(data_rate_addr, tx_data_rate);
@@ -772,8 +772,8 @@ osal_void hh503_get_bcn_rate(const hal_to_dmac_vap_stru *hal_vap, osal_u8 *data_
         return;
     }
     phy_rate.u32 = hal_reg_read(bcn_tx_rate_reg[vap_id]);
-    hal_rate->bits._ICsOwzRm_ = phy_rate.bits._LPwqW6Li_wS6Cw_GLW_;
-    hal_rate->bits.protocol_mode = phy_rate.bits._R8OPmCRvwOGwvRvCvxOIv4m_;
+    hal_rate->bits.xICsOwzRm_ = phy_rate.bits.xLPwqW6Li_wS6Cw_GLW_;
+    hal_rate->bits.protocol_mode = phy_rate.bits.xR8OPmCRvwOGwvRvCvxOIv4m_;
 }
 // 配置速率功率表的偏移 对应rpwr的命令和AT调整
 osal_void hal_power_set_rate_power_offset(osal_u8 freq, osal_u8 rate, osal_s8 power_offset)
@@ -788,6 +788,13 @@ osal_s8 hal_power_get_rate_power_offset(osal_u8 freq, osal_u8 rate)
         return g_tpc_rate_power_offset[rate];
     }
     return 0;
+}
+osal_void hal_power_set_pow_tpc_level_table(osal_u8 pow_level, osal_u8 band, osal_s8 tpc_offset)
+{
+    if (band >= WLAN_BAND_BUTT || pow_level >= HAL_POW_LEVEL_NUM) {
+        return;
+    }
+    g_pow_tpc_level_table[pow_level][band] = tpc_offset;
 }
 osal_void hal_power_set_under_regulation(oal_bool_enum_uint8 under_regulation_flag)
 {

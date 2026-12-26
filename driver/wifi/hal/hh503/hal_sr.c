@@ -196,7 +196,7 @@ osal_void hh503_set_sr_statistics_start(osal_void)
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0xB0, regval);
 }
 
-osal_void hh503_set_sr_statistics_continue()
+osal_void hh503_set_sr_statistics_continue(osal_void)
 {
     osal_u32 regval;
 
@@ -206,7 +206,7 @@ osal_void hh503_set_sr_statistics_continue()
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0xA4, regval);
 }
 
-osal_void hh503_set_psr_statistics_continue()
+osal_void hh503_set_psr_statistics_continue(osal_void)
 {
     osal_u32 regval;
 
@@ -216,7 +216,7 @@ osal_void hh503_set_psr_statistics_continue()
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0xA4, regval);
 }
 
-osal_void hh503_set_sr_statistics_stop()
+osal_void hh503_set_sr_statistics_stop(osal_void)
 {
     osal_u32 regval;
 
@@ -226,7 +226,7 @@ osal_void hh503_set_sr_statistics_stop()
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0xA4, regval);
 }
 
-osal_void hh503_set_psr_statistics_stop()
+osal_void hh503_set_psr_statistics_stop(osal_void)
 {
     osal_u32 regval;
 
@@ -360,12 +360,12 @@ osal_void hh503_set_srg_pd_etc(osal_u32 pd, osal_u32 pw)
     u_spatial_reuse_ctrl1 sr_ctrl1;
 
     sr_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x9C);
-    sr_ctrl1.bits._6NgwC_gwuG_LBGowjCCBFwWh_ = 1;
-    sr_ctrl1.bits._Ct2Osw2OyssOCvxvwOmo_ = 1;
+    sr_ctrl1.bits.x6NgwC_gwuG_LBGowjCCBFwWh_ = 1;
+    sr_ctrl1.bits.xCt2Osw2OyssOCvxvwOmo_ = 1;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x9C, sr_ctrl1.u32);
     sr_ctrl1.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x9C);
-    sr_ctrl1.bits._Ct2Osw2OmxmImoROPx4_ = 1;
-    sr_ctrl1.bits._6NgwC_gwg_iduwBFwWh_ = 1;
+    sr_ctrl1.bits.xCt2Osw2OmxmImoROPx4_ = 1;
+    sr_ctrl1.bits.x6NgwC_gwg_iduwBFwWh_ = 1;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x9C, sr_ctrl1.u32);
 
     regval = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0xB4);

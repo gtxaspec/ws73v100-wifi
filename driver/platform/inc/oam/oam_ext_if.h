@@ -116,6 +116,28 @@ typedef oal_uint8 oam_data_type_enum_uint8;
     do {                                                                                     \
         ext_diag_error_log4(0, fmt, (td_u32)(p1), (td_u32)(p2), (td_u32)(p3), (td_u32)(p4)); \
     } while (0)
+
+/* notice level log wapper macro */
+#define oam_notice_log0(_uc_vap_0, _en_feature_0, fmt) \
+    do {                                              \
+        ext_diag_notice_log0(0, fmt);                  \
+    } while (0)
+#define oam_notice_log1(_uc_vap_0, _en_feature_0, fmt, p1) \
+    do {                                                  \
+        ext_diag_notice_log1(0, fmt, (td_u32)(p1));        \
+    } while (0)
+#define oam_notice_log2(_uc_vap_0, _en_feature_0, fmt, p1, p2)    \
+    do {                                                         \
+        ext_diag_notice_log2(0, fmt, (td_u32)(p1), (td_u32)(p2)); \
+    } while (0)
+#define oam_notice_log3(_uc_vap_0, _en_feature_0, fmt, p1, p2, p3)              \
+    do {                                                                       \
+        ext_diag_notice_log3(0, fmt, (td_u32)(p1), (td_u32)(p2), (td_u32)(p3)); \
+    } while (0)
+#define oam_notice_log4(_uc_vap_0, _en_feature_0, fmt, p1, p2, p3, p4)                        \
+    do {                                                                                     \
+        ext_diag_notice_log4(0, fmt, (td_u32)(p1), (td_u32)(p2), (td_u32)(p3), (td_u32)(p4)); \
+    } while (0)
 #else
 /* info level log wapper macro */
 #define oam_info_log0(_uc_vap_0, _en_feature_0, fmt)
@@ -139,6 +161,14 @@ typedef oal_uint8 oam_data_type_enum_uint8;
 #define oam_error_log2(_uc_vap_0, _en_feature_0, fmt, p1, p2)
 #define oam_error_log3(_uc_vap_0, _en_feature_0, fmt, p1, p2, p3)
 #define oam_error_log4(_uc_vap_0, _en_feature_0, fmt, p1, p2, p3, p4)
+
+    /* notice level log wapper macro */
+#define oam_notice_log0(_uc_vap_0, _en_feature_0, fmt)
+#define oam_notice_log1(_uc_vap_0, _en_feature_0, fmt, p1)
+#define oam_notice_log2(_uc_vap_0, _en_feature_0, fmt, p1, p2)
+#define oam_notice_log3(_uc_vap_0, _en_feature_0, fmt, p1, p2, p3)
+#define oam_notice_log4(_uc_vap_0, _en_feature_0, fmt, p1, p2, p3, p4)
+
 #endif
 
 #define oam_info_log_alter(_uc_vap_0, _en_feature_0, fmt, num, args...)

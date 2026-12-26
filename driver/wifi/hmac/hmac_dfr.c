@@ -31,7 +31,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_DEV_DMAC_DFR_ROM_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 #ifdef _PRE_WLAN_FEATURE_DFR
 hmac_ap_dfr_recovery_info g_dfr_ap_info; /* ap 保存的配置信息 */

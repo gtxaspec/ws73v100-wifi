@@ -16,12 +16,12 @@ extern "C" {
 * Input       : osal_u16 d_wb_rf_temp_code_bank_sel
 * Return      : osal_void
 */
-osal_void hal_rf_set_abb127_d_wb_rf_temp_code_bank_sel(osal_u16 _4OqyOwtORmIGOCv4mOyzodOsmx_)
+osal_void hal_rf_set_abb127_d_wb_rf_temp_code_bank_sel(osal_u16 x4OqyOwtORmIGOCv4mOyzodOsmx_)
 {
     u_rf_abb127_union val;
 
     val.u16 = hal_reg_read16(HH503_RF_ABB_REG_BASE_0x1FC);
-    val.bits._4OqyOwtORmIGOCv4mOyzodOsmx_ = _4OqyOwtORmIGOCv4mOyzodOsmx_;
+    val.bits.x4OqyOwtORmIGOCv4mOyzodOsmx_ = x4OqyOwtORmIGOCv4mOyzodOsmx_;
     hal_reg_write16(HH503_RF_ABB_REG_BASE_0x1FC, val.u16);
 }
 
@@ -36,7 +36,7 @@ osal_u16 hal_rf_get_abb127_d_wb_rf_temp_code_bank_sel(osal_void)
     u_rf_abb127_union val;
 
     val.u16 = hal_reg_read16(HH503_RF_ABB_REG_BASE_0x1FC);
-    return val.bits._4OqyOwtORmIGOCv4mOyzodOsmx_;
+    return val.bits.x4OqyOwtORmIGOCv4mOyzodOsmx_;
 }
 #ifdef __cplusplus
 #if __cplusplus

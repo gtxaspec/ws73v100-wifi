@@ -81,7 +81,7 @@ td_void diag_get_cmd_one_arg(td_s8 *cmd, td_s8 *arg, td_u32 arg_len, td_u32 *off
         ++cmd_copy;
     }
 
-    while ((*cmd_copy != ' ') && (*cmd_copy != '\0') && pos < arg_len) {
+    while ((*cmd_copy != ' ') && (*cmd_copy != '\0') && (pos < (arg_len - 1))) {
         arg[pos] = *cmd_copy;
         ++pos;
         ++cmd_copy;
@@ -95,11 +95,11 @@ td_u32 diag_hex_to_char(osal_u8 *dest, td_u32 size, td_s8 *src, td_u32 cnt)
 {
     td_u32 len = 0;
     td_u32 idx = 0;
-    len += snprintf_s(dest, size, size, "%02x", src[idx]);
+    len += (td_u32)snprintf_s(dest, size, size, "%02x", src[idx]);
     for (idx = 1; idx < cnt; idx++) {
-        len += snprintf_s(dest + len, size - len, size - len, ",%02x", src[idx]);
+        len += (td_u32)snprintf_s(dest + len, size - len, size - len, ",%02x", src[idx]);
     }
-    len += snprintf_s(dest + len, size - len, size - len, "\0\n");
+    len += (td_u32)snprintf_s(dest + len, size - len, size - len, "\0\n");
     return len;
 }
 
@@ -116,12 +116,13 @@ ext_errno diag_cmd_read_reg(td_u16 cmd_id, diag_option *option, uintptr_t start_
     while (reg_cnt > 0) {
         len = 0;
         if (diag_reg_read(addr, &value) != EXT_ERR_SUCCESS) {
-            len += snprintf_s(buf, rsv - len, rsv - len, "can't diag_reg_read, range isn't regaddr_whitelist.\n");
+            len += (td_u32)snprintf_s(buf, rsv - len, rsv - len,
+                "can't diag_reg_read, range isn't regaddr_whitelist.\n");
             uapi_zdiag_report_packet(cmd_id, option, buf, len, TD_TRUE);
             break;
         }
-        len += snprintf_s(buf, rsv - len, rsv - len, "0x%08x:", addr);
-        len += snprintf_s(buf + len, rsv - len, rsv - len, "0x%08x\n", value);
+        len += (td_u32)snprintf_s(buf, rsv - len, rsv - len, "0x%08x:", addr);
+        len += (td_u32)snprintf_s(buf + len, rsv - len, rsv - len, "0x%08x\n", value);
         uapi_zdiag_report_packet(cmd_id, option, buf, len, TD_TRUE);
         addr += per_size;
         reg_cnt--;
@@ -137,9 +138,9 @@ ext_errno diag_cmd_write_reg(td_u16 cmd_id, diag_option *option, uintptr_t addr,
 
     ret = diag_reg_write(addr, value);
     if (ret == EXT_ERR_SUCCESS) {
-        len += snprintf_s(buf, REPORT_DATA_PER_SIZE, REPORT_DATA_PER_SIZE, "succ.\n");
+        len += (td_u32)snprintf_s(buf, REPORT_DATA_PER_SIZE, REPORT_DATA_PER_SIZE, "succ.\n");
     } else {
-        len += snprintf_s(buf, REPORT_DATA_PER_SIZE, REPORT_DATA_PER_SIZE,
+        len += (td_u32)snprintf_s(buf, REPORT_DATA_PER_SIZE, REPORT_DATA_PER_SIZE,
             "can't diag_reg_write, range isn't regaddr_whitelist.\n");
     }
 
@@ -204,7 +205,8 @@ ext_errno diag_cmd_shell_read_efuse(td_u16 cmd_id, td_pvoid cmd_param, td_u16 cm
     if (ret == EXT_ERR_SUCCESS) {
         len += diag_hex_to_char(rsp_buf, REPORT_DATA_PER_SIZE, cmd.data, cmd.len);
     } else {
-        len += snprintf_s(rsp_buf, REPORT_DATA_PER_SIZE, REPORT_DATA_PER_SIZE, "uapi_efuse_read:fail[%d].\n", ret);
+        len += (td_u32)snprintf_s(rsp_buf, REPORT_DATA_PER_SIZE, REPORT_DATA_PER_SIZE, "uapi_efuse_read:fail[%d].\n",
+            ret);
     }
     uapi_zdiag_report_packet(cmd_id, option, rsp_buf, len, TD_TRUE);
     return EXT_ERR_SUCCESS;
@@ -237,9 +239,10 @@ ext_errno diag_cmd_shell_write_efuse(td_u16 cmd_id, td_pvoid cmd_param, td_u16 c
 
     ret = uapi_efuse_write(cmd.efuse_id, cmd.data, data_len);
     if (ret == EXT_ERR_SUCCESS) {
-        len += snprintf_s(rsp_buf, REPORT_DATA_PER_SIZE, REPORT_DATA_PER_SIZE, "succ.\n");
+        len += (td_u32)snprintf_s(rsp_buf, REPORT_DATA_PER_SIZE, REPORT_DATA_PER_SIZE, "succ.\n");
     } else {
-        len += snprintf_s(rsp_buf, REPORT_DATA_PER_SIZE, REPORT_DATA_PER_SIZE, "uapi_efuse_write:fail[0x%x].\n", ret);
+        len += (td_u32)snprintf_s(rsp_buf, REPORT_DATA_PER_SIZE, REPORT_DATA_PER_SIZE, "uapi_efuse_write:fail[0x%x].\n",
+            ret);
     }
     uapi_zdiag_report_packet(cmd_id, option, rsp_buf, len, TD_TRUE);
     return EXT_ERR_SUCCESS;
@@ -257,7 +260,7 @@ ext_errno diag_cmd_shell_trig_trng(td_u16 cmd_id, td_pvoid cmd_param, td_u16 cmd
     td_u8  rsp_buf[REPORT_DATA_PER_SIZE] = {0};
     td_u32 buf_len = REPORT_DATA_PER_SIZE;
     td_u32 len = 0, get_size = 0;
-    td_s32 res = 0;
+    td_u32 res = 0;
     td_s32 i;
 
     zdiag_printf("cmd_id 0x%x\n", cmd_id);
@@ -307,7 +310,7 @@ ext_errno diag_cmd_mocked_shell(td_u16 cmd_id, td_pvoid cmd_param, td_u16 cmd_pa
     uapi_unused(cmd_id);
 
     for (i = 0; i < sizeof(g_zdiag_shell_cmd) / sizeof(g_zdiag_shell_cmd[0]); i++) {
-        len = osal_strlen(g_zdiag_shell_cmd[i].cmd_name);
+        len = (td_u32)osal_strlen(g_zdiag_shell_cmd[i].cmd_name);
         if (diag_find_shell_cmd(g_zdiag_shell_cmd[i].cmd_name, cmd_param + offset, len)) {
             offset += len;
             g_zdiag_shell_cmd[i].func(DIAG_CMD_ID_SHELL_CMD, cmd_param + offset, cmd_param_size - offset, option);

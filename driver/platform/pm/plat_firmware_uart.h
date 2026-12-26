@@ -60,6 +60,7 @@ osal_s32 uart_cmd_jump(osal_u32 jump_addr);
 osal_s32 uart_cmd_read_mem(osal_u32 addr, osal_u32 len);
 osal_s32 uart_cmd_write_mem(osal_u32 width, osal_u32 addr, osal_u32 val);
 osal_s32 uart_download_firmware(osal_void);
+osal_s32 uart_device_detect(osal_void);
 
 #endif /* __PLAT_FIRMWARE_UART_H__ */
 

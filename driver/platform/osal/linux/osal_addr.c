@@ -17,28 +17,26 @@
 
 static unsigned int osal_convert_gfp_flag(unsigned int osal_gfp_flag)
 {
-    unsigned int gfp_flag;
+    unsigned int gfp_flag = 0;
 
-    switch (osal_gfp_flag) {
-        case OSAL_GFP_KERNEL:
-            gfp_flag = GFP_KERNEL;
-            break;
+    if ((osal_gfp_flag & OSAL_GFP_KERNEL) != 0) {
+        gfp_flag |= GFP_KERNEL;
+    }
+    if ((osal_gfp_flag & OSAL_GFP_ATOMIC) != 0) {
+        gfp_flag |= GFP_ATOMIC;
+    }
+    if ((osal_gfp_flag & OSAL_GFP_DMA) != 0) {
+        gfp_flag |= GFP_DMA;
+    }
+    if ((osal_gfp_flag & OSAL_GFP_ZERO) != 0) {
+        gfp_flag |= __GFP_ZERO;
+    }
+    if ((osal_gfp_flag & OSAL_GFP_NOWARN) != 0) {
+        gfp_flag |= __GFP_NOWARN;
+    }
 
-        case OSAL_GFP_ATOMIC:
-            gfp_flag = GFP_ATOMIC;
-            break;
-
-        case OSAL_GFP_DMA:
-            gfp_flag = GFP_DMA;
-            break;
-
-        case OSAL_GFP_ZERO:
-            gfp_flag = __GFP_ZERO;
-            break;
-
-        default:
-            gfp_flag = GFP_KERNEL;
-            break;
+    if (gfp_flag == 0) {
+        gfp_flag = GFP_KERNEL;
     }
 
     return gfp_flag;
@@ -46,10 +44,17 @@ static unsigned int osal_convert_gfp_flag(unsigned int osal_gfp_flag)
 
 void *osal_kmalloc(unsigned long size, unsigned int osal_gfp_flag)
 {
-    unsigned int  gfp_flag = osal_convert_gfp_flag(osal_gfp_flag);
+    unsigned int gfp_flag = osal_convert_gfp_flag(osal_gfp_flag);
     return kmalloc(size, gfp_flag);
 }
 EXPORT_SYMBOL(osal_kmalloc);
+
+void *osal_kzalloc(unsigned long size, unsigned int osal_gfp_flag)
+{
+    unsigned int gfp_flag = osal_convert_gfp_flag(osal_gfp_flag);
+    return kzalloc(size, gfp_flag);
+}
+EXPORT_SYMBOL(osal_kzalloc);
 
 void osal_kfree(void *addr)
 {

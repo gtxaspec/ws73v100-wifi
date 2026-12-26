@@ -10,8 +10,6 @@
 #include <errno.h>
 #include <memory.h>
 #include <stdlib.h>
-#include <securec.h>
-#include <securectype.h>
 #include <unistd.h>
 
 #include "bt_hci_bdroid.h"
@@ -134,10 +132,8 @@ static void save_bdaddr(unsigned char *local_bdaddr)
     if ((local_bdaddr == NULL) || (check_bdaddr(local_bdaddr) == FAILED)) {
         return;
     }
-
-    if (memcpy_s(g_bd_addr, BD_ADDR_LEN, local_bdaddr, BD_ADDR_LEN) != EOK) {
-        BT_ERR("save addr failed");
-        return;
+    for (uint8_t i = 0; i < BD_ADDR_LEN; i++) {
+        g_bd_addr[i] = local_bdaddr[i];
     }
 }
 
@@ -267,7 +263,7 @@ static int soc_init(const bt_vendor_callbacks_t *p_cb, unsigned char *local_bdad
         BT_ERR("p_cb is null");
         return FAILED;
     }
-    memset_s(&g_vd, sizeof(g_vd), 0, sizeof(g_vd));
+    g_vd.cbacks = NULL;
     g_vd.uart_fd = -1;
     /* store reference to user callbacks */
     g_vd.cbacks = (bt_vendor_callbacks_t *)p_cb;
@@ -333,7 +329,8 @@ static int soc_op(bt_vendor_opcode_t opcode, void *param)
 static void soc_cleanup(void)
 {
     BT_INFO("cleanup");
-    (void)memset_s(&g_vd, sizeof(g_vd), 0, sizeof(g_vd));
+    g_vd.uart_fd = 0;
+    g_vd.cbacks = NULL;
 }
 
 __attribute__((visibility("default")))

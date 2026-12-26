@@ -21,6 +21,9 @@
 #include "hmac_vap.h"
 #include "hmac_device.h"
 #include "mac_device_ext.h"
+#ifdef _PRE_WLAN_FEATURE_P2P
+#include "mac_frame.h"
+#endif
 #include "hmac_resource.h"
 
 #include "plat_pm_wlan.h"
@@ -71,7 +74,6 @@ OAL_STATIC osal_void  wal_inform_bss_frame(wal_scanned_bss_info_stru *scanned_bs
     oal_cfg80211_bss_stru *cfg80211_bss = OAL_PTR_NULL;
     oal_wiphy_stru *wiphy = OAL_PTR_NULL;
     oal_ieee80211_channel_stru *ieee80211_channel = OAL_PTR_NULL;
-    osal_timeval tv;
 
     if ((scanned_bss_info == OAL_PTR_NULL) || (p_data == OAL_PTR_NULL)) {
         oam_error_log2(0, OAM_SF_SCAN,
@@ -92,9 +94,7 @@ OAL_STATIC osal_void  wal_inform_bss_frame(wal_scanned_bss_info_stru *scanned_bs
     scanned_bss_info->l_signal = scanned_bss_info->l_signal * 100; /* 上报到上层时，rssi扩大100倍 */
 
     /* 由于驱动缓存扫描结果，导致cts认证2次扫描的bss的timestamp时间一致(后一次没有扫描到) */
-    osal_gettimeofday(&tv);
-    scanned_bss_info->mgmt->u.probe_resp.timestamp = ((u64)tv.tv_sec * 1000000) /* 1S = 1000000us */
-            + tv.tv_usec;
+    scanned_bss_info->mgmt->u.probe_resp.timestamp = osal_get_monotonic_boottime_us();
 
     /* 逐个上报内核bss 信息 */
     cfg80211_bss = oal_cfg80211_inform_bss_frame_etc(wiphy, ieee80211_channel,
@@ -387,9 +387,79 @@ OAL_STATIC osal_void wal_set_scan_ssid(oal_cfg80211_scan_request_stru *request,
     }
 }
 
-OAL_STATIC osal_u32 wal_set_scan_ie(oal_cfg80211_scan_request_stru *request,
+#ifdef _PRE_WLAN_FEATURE_P2P
+/*****************************************************************************
+ 函 数 名  : wal_change_scan_p2p_ie_listen_channel
+ 功能描述  : 修改 P2P GO probe request p2p ie 监听信道到 GO 的 工作信道
+*****************************************************************************/
+OAL_STATIC osal_u32 wal_change_scan_p2p_ie_listen_channel(hmac_vap_stru *hmac_vap, osal_u8 *ie, osal_u32 ie_len)
+{
+    osal_u8 *p2p_ie = OAL_PTR_NULL;
+    osal_u8 *listen_channel_ie = OAL_PTR_NULL;
+    osal_s32 listen_channel_ie_attr_len;
+    osal_u8 set_listen_channel, set_op_class;
+    osal_u32 ret;
+
+    /* 查找 P2P IE 信息 */
+    p2p_ie = hmac_find_vendor_ie_etc(MAC_WLAN_OUI_WFA, MAC_WLAN_OUI_TYPE_WFA_P2P, ie, ie_len);
+    if (p2p_ie == OAL_PTR_NULL) {
+        oam_warning_log1(0, OAM_SF_CFG, "vap_id[%d] {wal_change_scan_p2p_ie_listen_channel::p2p ie is null.}",
+            hmac_vap->vap_id);
+        return OAL_ERR_CODE_PTR_NULL;
+    }
+
+    /* 长度校验 */
+    if (p2p_ie[1] < MAC_P2P_MIN_IE_LEN) {
+        oam_warning_log2(0, OAM_SF_CFG, "vap_id[%d] {wal_change_scan_p2p_ie_listen_channel::invalid p2p ie len[%d].}",
+            hmac_vap->vap_id, p2p_ie[1]);
+        return OAL_FAIL;
+    }
+
+    /* 查找 P2P Listen channel 信息 */
+    listen_channel_ie = hmac_find_p2p_attribute_etc(MAC_P2P_ATTRIBUTE_LISTEN_CHAN,
+        p2p_ie + P2P_IE_HDR_LEN, (p2p_ie[1] - MAC_P2P_MIN_IE_LEN));
+    if (listen_channel_ie == OAL_PTR_NULL) {
+        oam_warning_log1(0, OAM_SF_CFG,
+            "vap_id[%d] {wal_change_scan_p2p_ie_listen_channel::p2p listen channel ie is null.}", hmac_vap->vap_id);
+        return OAL_ERR_CODE_PTR_NULL;
+    }
+
+    /* listen channel 长度校验，大端，2 进制高位左移 8 位切换为 10 进制 */
+    listen_channel_ie_attr_len = (osal_s32)((listen_channel_ie[2] << 8) + listen_channel_ie[1]);
+    if (listen_channel_ie_attr_len != MAC_P2P_LISTEN_CHN_ATTR_LEN) {
+        oam_warning_log2(0, OAM_SF_CFG,
+            "vap_id[%d] {wal_change_scan_p2p_ie_listen_channel::invalid p2p listen channel ie len[%d].}",
+            hmac_vap->vap_id, listen_channel_ie_attr_len);
+        return OAL_FAIL;
+    }
+
+    set_listen_channel = hmac_vap->channel.chan_number;
+    ret = wal_cfg80211_get_operating_class(hmac_vap, &set_op_class);
+    if (ret != OAL_SUCC) {
+        oam_warning_log1(0, OAM_SF_CFG, "vap_id[%d] {wal_change_scan_p2p_ie_listen_channel::get operating class fail",
+            hmac_vap->vap_id);
+        return OAL_FAIL;
+    }
+
+    oam_warning_log3(0, OAM_SF_CFG,
+        "vap_id[%d] {wal_change_scan_p2p_ie_listen_channel::listen channel change to %hhu/%hhu}",
+        hmac_vap->vap_id, set_op_class, set_listen_channel);
+
+    /* IE 内容长度为 5 字节, 3 字节存放 country code, 1 字节存放 op_class, 1 字节存放 channel */
+    listen_channel_ie[MAC_P2P_ATTRIBUTE_HDR_LEN + MAC_P2P_LISTEN_CHN_COUNTRY_CODE_FIELD_LEN] = set_op_class;
+    listen_channel_ie[MAC_P2P_ATTRIBUTE_HDR_LEN + MAC_P2P_LISTEN_CHN_COUNTRY_CODE_FIELD_LEN + 1] = set_listen_channel;
+
+    return OAL_SUCC;
+}
+#endif
+
+OAL_STATIC osal_u32 wal_set_scan_ie(hmac_vap_stru *hmac_vap, oal_cfg80211_scan_request_stru *request,
     mac_cfg80211_scan_param_stru *scan_param, osal_u32 ie_len)
 {
+#ifndef _PRE_WLAN_FEATURE_P2P
+    unref_param(hmac_vap);
+#endif
+
     scan_param->ie = (osal_u8 *)(scan_param + 1) + request->n_channels * sizeof(osal_u32) * 2; /* 2g 和 5g */
     scan_param->ie_len = ie_len;
     /* 有可能不携带ie,所以需要判断ie指针有效性 */
@@ -398,6 +468,14 @@ OAL_STATIC osal_u32 wal_set_scan_ie(oal_cfg80211_scan_request_stru *request,
             oam_error_log1(0, OAM_SF_SCAN, "{wal_set_scan_ie::memcpy request->ie fail, ie_len[%u].}", ie_len);
             return OAL_FAIL;
         }
+#ifdef _PRE_WLAN_FEATURE_P2P
+        if (is_p2p_go(hmac_vap)) {
+            /* 原生 wpa_supplicant 下发 GO probe request p2p listen channel 一般不是 GO 的工作信道，此处修改到 GO 工作信道 */
+            /* 未找到 p2p_ie_listen_channel 未修改成功不报错 */
+            (osal_void)wal_change_scan_p2p_ie_listen_channel(hmac_vap, scan_param->ie,
+                scan_param->ie_len);
+        }
+#endif
     } else {
         scan_param->ie_len = 0;
     }
@@ -528,7 +606,7 @@ STATIC osal_u32  wal_cfg80211_start_scan_etc(oal_net_device_stru *net_dev,
     ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2H_CFG_CFG80211_START_SCAN,
         (osal_u8 *)scan_param, all_len);
     if (ret != OAL_SUCC) {
-        oam_warning_log3(0, OAM_SF_ANY, "vap_id[%d] {wal_cfg80211_start_scan_etc::return err code %d, all_len[%u]}",
+        oam_notice_log3(0, OAM_SF_ANY, "vap_id[%d] {wal_cfg80211_start_scan_etc::return err code %d, all_len[%u]}",
                          wal_util_get_vap_id(net_dev), ret, all_len);
     }
 
@@ -571,7 +649,7 @@ osal_u32 wal_scan_work_func_etc(hmac_scan_stru *scan_mgmt, oal_net_device_stru *
     wal_set_scan_ssid(request, scan_param);
 
     /* 解析内核下发的ie */
-    if (wal_set_scan_ie(request, scan_param, ie_len) != OAL_SUCC) {
+    if (wal_set_scan_ie(hmac_vap, request, scan_param, ie_len) != OAL_SUCC) {
         oal_mem_free(scan_param, OSAL_FALSE);
         return OAL_FAIL;
     }
@@ -696,7 +774,7 @@ osal_s32 wal_force_scan_complete_etc(oal_net_device_stru *net_dev, oal_bool_enum
         /* 下发device终止扫描 */
         wal_send_scan_abort_msg_etc(net_dev);
 
-        oam_warning_log1(0, OAM_SF_SCAN, "vap_id[%d]{wal_force_scan_complete_etc::scan abort}", hmac_vap->vap_id);
+        oam_notice_log1(0, OAM_SF_SCAN, "vap_id[%d]{wal_force_scan_complete_etc::scan abort}", hmac_vap->vap_id);
 
         /* 让编译器优化时保证OAL_WAIT_QUEUE_WAKE_UP在最后执行 */
         oal_smp_mb();

@@ -66,7 +66,7 @@ typedef struct firmware_download_stru {
 
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 #define FW_BIN_DOWNLOAD_CMD         "1,0x400000,"CONFIG_FIRMWARE_BIN_PATH
-#define FW_ROMBIN_DOWNLOAD_CMD      "1,0x106400,/system/wifi/ws73/ws73_rom.bin"
+#define FW_ROMBIN_DOWNLOAD_CMD      "1,0x106400,/etc/ws73/ws73_rom.bin"
 #define FW_WIFICALI_DOWNLOAD_CMD    "1,0x430000,"CONFIG_FIRMWARE_WIFICALI_PATH
 #define FW_BSLECALI_DOWNLOAD_CMD    "1,0x440000,"CONFIG_FIRMWARE_BSLECALI_PATH
 #elif defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LITEOS) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
@@ -107,6 +107,9 @@ firmware_download_stru g_firmware_download_set[] = {
     },
 #endif
 };
+#ifdef CONFIG_DISABLE_DEVICE_UART_CFG
+static osal_u32 g_device_uart0_gpio_status = 0;     /* 第一位保存gpio3电平状态，第二位保存gpio11电平状态 */
+#endif
 
 osal_char g_device_version[VERSION_LEN];
 osal_u8 *g_fw_data_buf = NULL;
@@ -122,7 +125,11 @@ osal_s32 pre_download_get_cmu_xo_trim(osal_void)
     osal_s32 ret;
     osal_u32 cmu_xo_trim_param;
 
+#ifdef CONFIG_NO_SUPPORT_INI
+    cmu_xo_trim_param = CONFIG_INI_CMU_XO_TRIM;
+#else
     cmu_xo_trim_param = ini_get_cmu_xo_trim();
+#endif
 
     ret = snprintf_s(g_firmware_download_set[0].cmd_para,
                      FIRMWARE_BOARD_INFO_PARA_LEN, FIRMWARE_BOARD_INFO_PARA_LEN,
@@ -215,7 +222,7 @@ osal_s32 firmware_recv_expect_result_func(const osal_u8 *expect)
     memset_s(auc_buf, RECV_BUF_LEN, 0, RECV_BUF_LEN);
     for (i = 0; i < HOST_DEV_TIMEOUT; i++) {
         l_len = firmware_recv_func(auc_buf, RECV_BUF_LEN);
-        if (0 > l_len) {
+        if (l_len < 0) {
             oal_print_err("recv result fail\n");
             continue;
         }
@@ -243,7 +250,7 @@ osal_s32 firmware_recv_expect_result_timeout_func(const osal_u8 *expect, osal_u3
 
     memset_s(auc_buf, RECV_BUF_LEN, 0, RECV_BUF_LEN);
     l_len = firmware_recv_timeout_func(auc_buf, RECV_BUF_LEN, timeout);
-    if (0 > l_len) {
+    if (l_len < 0) {
         oal_print_err("recv result fail\n");
         return -OAL_FAIL;
     }
@@ -265,11 +272,11 @@ osal_s32 firmware_send_and_recv_expect_result_func(osal_u8 *data, osal_s32 len, 
 
     for (i = 0; i < HOST_DEV_TIMEOUT; i++) {
         l_ret = firmware_send_func(data, len, len);
-        if (0 > l_ret) {
+        if (l_ret < 0) {
             continue;
         }
         l_ret = firmware_recv_expect_result_func(expect);
-        if (0 == l_ret) {
+        if (l_ret == 0) {
             return OAL_SUCC;
         }
     }
@@ -388,8 +395,8 @@ osal_s32 firmware_number_type_cmd_send_etc(osal_u8 *key, osal_u8 *value)
     osal_s32 l_ret;
     size_t data_len;
     size_t value_len;
-    osal_s32 i;
-    osal_s32 n;
+    size_t i;
+    size_t n;
     osal_u8 auc_num[INT32_STR_LEN];
     osal_u8 buff_tx[SEND_BUF_LEN];
 
@@ -400,6 +407,9 @@ osal_s32 firmware_number_type_cmd_send_etc(osal_u8 *key, osal_u8 *value)
 
     data_len = 0;
     data_len = strlen(key);
+    if (data_len >= SEND_BUF_LEN) {
+        return -OAL_FAIL;
+    }
     l_ret = memcpy_s(buff_tx, SEND_BUF_LEN, key, data_len);
     if (l_ret != EOK) {
         return -OAL_FAIL;
@@ -410,7 +420,7 @@ osal_s32 firmware_number_type_cmd_send_etc(osal_u8 *key, osal_u8 *value)
 
     for (i = 0, n = 0; (i <= value_len) && (n < INT32_STR_LEN); i++) {
         if ((',' == value[i]) || (i == value_len)) {
-            oal_print_dbg("auc_num = %s, i = %d, n = %d\n", auc_num, i, n);
+            oal_print_dbg("auc_num = %s, i = %u, n = %u\n", auc_num, i, n);
             if (0 == n) {
                 continue;
             }
@@ -527,7 +537,10 @@ osal_s32 read_device_reg(osal_u32 address, osal_u32 *value)
 
     buf_len = snprintf_s(buf_tx, sizeof(buf_tx), READ_DEVICE_MAX_BUF_SIZE, "%s%c0x%x%c%d%c", RMEM_CMD_KEYWORD,
         COMPART_KEYWORD, address, COMPART_KEYWORD, READ_WIDTH, COMPART_KEYWORD);
-
+    if (buf_len < 0) {
+        oal_print_err("snprintf_s error, return FAIL \n");
+        return -OAL_FAIL;
+    }
     ret = firmware_send_func(buf_tx, READ_DEVICE_MAX_BUF_SIZE, buf_len);
     if (ret < 0) {
         oal_print_err("send msg [%s] failed, ret=%d", buf_tx, ret);
@@ -556,7 +569,10 @@ osal_s32 write_device_reg(osal_u32 address, osal_u32 value)
     buf_len = snprintf_s(buf_tx, sizeof(buf_tx), READ_DEVICE_MAX_BUF_SIZE, "%s%c%c%c0x%x%c%u%c",
         WMEM_CMD_KEYWORD, COMPART_KEYWORD, FORMAT_LONG, COMPART_KEYWORD, address, COMPART_KEYWORD,
         value, COMPART_KEYWORD);
-
+    if (buf_len < 0) {
+        oal_print_err("snprintf_s error, return FAIL \n");
+        return -OAL_FAIL;
+    }
     ret = firmware_send_func(buf_tx, READ_DEVICE_MAX_BUF_SIZE, buf_len);
     if (ret < 0) {
         oal_print_err("send msg [%s] failed, ret=%d", buf_tx, ret);
@@ -603,7 +619,7 @@ osal_s32 hcc_connect_state_check(osal_void)
 #endif
 
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-#if defined(_PRE_PLAT_SUPPORT_NUM_TYPE_CMD)
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
 static osal_s32 firmware_dev_crash_read_mem_etc(osal_u8 *puc_data_buf, os_kernel_file_stru *fp, osal_s32 read_size,
     osal_s32 retry_num, osal_u32 limit)
 {
@@ -658,7 +674,7 @@ osal_s32 firmware_dev_crash_read_mem(osal_u8 *key, osal_u8 *value)
 
     do {
         oal_print_info("try to malloc sdio mem read buf len is [%d]\n", sdio_transfer_limit);
-        puc_data_buf = (osal_u8 *)osal_kmalloc(sdio_transfer_limit, (GFP_KERNEL | __GFP_NOWARN));
+        puc_data_buf = (osal_u8 *)osal_kmalloc(sdio_transfer_limit, (OSAL_GFP_KERNEL | OSAL_GFP_NOWARN));
         if (NULL == puc_data_buf) {
             oal_print_warning("malloc mem len [%d] fail, continue to try in a smaller size\n", sdio_transfer_limit);
             sdio_transfer_limit = sdio_transfer_limit >> 1;
@@ -692,6 +708,7 @@ osal_s32 firmware_dev_crash_read_mem(osal_u8 *key, osal_u8 *value)
 
     return l_ret;
 }
+#endif
 
 static osal_s32 firmware_cmd_number_func_inner(osal_u8 *key, osal_u8 *value)
 {
@@ -743,7 +760,9 @@ static osal_s32 firmware_cmd_number_func_inner(osal_u8 *key, osal_u8 *value)
             return l_ret;
         }
     } else if (!strcmp((osal_char *)key, RMEM_CMD_KEYWORD)) {
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
         l_ret = firmware_dev_crash_read_mem(key, value);
+#endif
     }
 
     return l_ret;
@@ -771,7 +790,6 @@ osal_s32 firmware_cmd_number_func(osal_u8 *key, osal_u8 *value)
     l_ret = firmware_cmd_number_func_inner(key, value);
     return l_ret;
 }
-#endif
 #endif
 
 #define FIRMWARE_CMD_QUIT_BUF_LEN 8
@@ -840,7 +858,7 @@ OAL_STATIC osal_s32 do_file_read_specified_len(osal_char *buf, osal_u32 len, osa
             oal_print_err("len of osal_klib_fread is [%d]\n", read_len);
             return -OAL_FAIL;
         }
-        remained = remained - read_len;
+        remained = remained - (osal_u32)read_len;
         buf = buf + read_len;
     }
 
@@ -882,7 +900,7 @@ OAL_STATIC osal_u32 get_file_content(osal_void *fp, osal_char *content, osal_u32
  * len: 待校验内容的长度，不包含 header
  * sum: 待校验文件的头部中的 sha256sum
  */
-OAL_STATIC osal_s32 do_check_sha256sum(osal_char *buf, osal_u32 len, osal_char *checksum)
+OAL_STATIC osal_s32 do_check_sha256sum(const osal_char *path, osal_char *buf, osal_u32 len, osal_char *checksum)
 {
     osal_char calc_sum_arr[SHA256_HEADER_ARR_LEN] = {0};
     osal_char calc_sum[SHA256_HEADER_LENGTH + 1] = {0};
@@ -900,11 +918,32 @@ OAL_STATIC osal_s32 do_check_sha256sum(osal_char *buf, osal_u32 len, osal_char *
         }
     }
 
+    oal_print_err("[%s] file sha256: [%s]\n", path, checksum);
+    oal_print_err("[%s] calc sha256: [%s]\n", path, calc_sum);
+
     if (strncmp(calc_sum, checksum, SHA256_HEADER_LENGTH) != 0) {
         oal_print_err("do_check_sha256sum err!\n");
         return -OAL_FAIL;
     }
     return OAL_SUCC;
+}
+
+OAL_STATIC osal_void *plat_sha256_mem_alloc(osal_ulong size)
+{
+#if defined(CONFIG_SUPPORT_SHA256_MEM_USING_VMALLOC) && (CONFIG_SUPPORT_SHA256_MEM_USING_VMALLOC != 0)
+    return osal_vmalloc(size);
+#else
+    return osal_kmalloc(size, 0);
+#endif
+}
+
+OAL_STATIC osal_void plat_sha256_mem_free(osal_void *addr)
+{
+#if defined(CONFIG_SUPPORT_SHA256_MEM_USING_VMALLOC) && (CONFIG_SUPPORT_SHA256_MEM_USING_VMALLOC != 0)
+    return osal_vfree(addr);
+#else
+    return osal_kfree(addr);
+#endif
 }
 
 /*
@@ -916,8 +955,9 @@ OAL_STATIC osal_s32 do_check_sha256sum(osal_char *buf, osal_u32 len, osal_char *
 osal_s32 firmware_sha256_checksum(const osal_char *path)
 {
     osal_void *fp;
-    osal_char sha256sum[SHA256_HEADER_LENGTH] = {0};
+    osal_char sha256sum[SHA256_HEADER_LENGTH + 1] = {0};
     osal_u32 file_len;
+    osal_s32 tmp;
     osal_char *file_content = NULL;
 
     fp = osal_klib_fopen(path, O_RDONLY, 0);
@@ -929,11 +969,12 @@ osal_s32 firmware_sha256_checksum(const osal_char *path)
     oal_print_info("filp_open [%s] succ!!, fp=%p, fd=%d.\n", path, fp, *((osal_s32 *)fp));
 
     /* 获取file文件大小 */
-    file_len = osal_klib_fseek(0, SEEK_END, fp);
-    if (file_len <= SHA256_HEADER_LENGTH || file_len > FIRMWARE_FILESIZE_MAX) {
-        oal_print_err("file size of %s is err: %d.!!\n", path, file_len);
+    tmp = osal_klib_fseek(0, SEEK_END, fp);
+    if (tmp <= 0 || tmp <= SHA256_HEADER_LENGTH || tmp > FIRMWARE_FILESIZE_MAX) {
+        oal_print_err("file size of %s is err: %d.!!\n", path, tmp);
         goto one_out;
     }
+    file_len = (osal_u32)tmp;
 
 #if defined(CONFIG_SUPPORT_STATIC_FIRMWARE_MEM) && (CONFIG_SUPPORT_STATIC_FIRMWARE_MEM != 0)
     file_content = g_sha256_data_buf;
@@ -942,9 +983,9 @@ osal_s32 firmware_sha256_checksum(const osal_char *path)
         goto one_out;
     }
 #else
-    file_content = (osal_char *)osal_kmalloc(file_len, 0);
+    file_content = (osal_char *)plat_sha256_mem_alloc(file_len);
     if (file_content == NULL) {
-        oal_print_err("malloc fail!!, len:%d.\n", file_len);
+        oal_print_err("sha256 mem alloc fail!!, len:%d.\n", file_len);
         goto one_out;
     }
 #endif
@@ -954,7 +995,7 @@ osal_s32 firmware_sha256_checksum(const osal_char *path)
         goto two_out;
     }
 
-    if (do_check_sha256sum(file_content, file_len - SHA256_HEADER_LENGTH, sha256sum) != OAL_SUCC) {
+    if (do_check_sha256sum(path, file_content, file_len - SHA256_HEADER_LENGTH, sha256sum) != OAL_SUCC) {
         oal_print_err("do_check_sha256sum fail!!.\n");
         goto two_out;
     }
@@ -962,7 +1003,7 @@ osal_s32 firmware_sha256_checksum(const osal_char *path)
 #if defined(CONFIG_SUPPORT_STATIC_FIRMWARE_MEM) && (CONFIG_SUPPORT_STATIC_FIRMWARE_MEM != 0)
     (osal_void)memset_s(file_content, FIRMWARE_FILESIZE_MAX, 0, FIRMWARE_FILESIZE_MAX);
 #else
-    osal_kfree(file_content);
+    plat_sha256_mem_free(file_content);
 #endif
     osal_klib_fclose(fp);
 
@@ -972,7 +1013,7 @@ two_out:
 #if defined(CONFIG_SUPPORT_STATIC_FIRMWARE_MEM) && (CONFIG_SUPPORT_STATIC_FIRMWARE_MEM != 0)
     (osal_void)memset_s(file_content, FIRMWARE_FILESIZE_MAX, 0, FIRMWARE_FILESIZE_MAX);
 #else
-    osal_kfree(file_content);
+    plat_sha256_mem_free(file_content);
 #endif
 
 one_out:
@@ -1039,7 +1080,7 @@ static osal_s32 read_and_send_file_etc(osal_u32 *send_offset, osal_void *fp, uns
         if (0 > ret) {
             return -OAL_FAIL;
         }
-        offset += rdlen;
+        offset += (osal_u32)rdlen;
     }
     *send_offset = offset;
 
@@ -1051,7 +1092,7 @@ static osal_s32 read_and_send_file_etc(osal_u32 *send_offset, osal_void *fp, uns
 static osal_s32 start_parse_file_etc(osal_char *path, unsigned long addr)
 {
     osal_s32 ret;
-    osal_u32 file_len;
+    osal_s32 file_len;
     osal_u32 offset;
     osal_void *fp;
 
@@ -1154,12 +1195,10 @@ osal_s32 firmware_cmd_func(osal_s32 cmd_type, osal_u8 *cmd_name, osal_u8 *cmd_pa
             l_ret = exec_file_type_cmd_etc(cmd_name, cmd_para);
             break;
 #if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-#if defined(_PRE_PLAT_SUPPORT_NUM_TYPE_CMD)
         case NUM_TYPE_CMD:
             oal_print_dbg(" command type NUM_TYPE_CMD\n");
             l_ret = firmware_cmd_number_func(cmd_name, cmd_para);
             break;
-#endif
 #endif
         case QUIT_TYPE_CMD:
             oal_print_dbg(" command type QUIT_TYPE_CMD\n");
@@ -1192,6 +1231,40 @@ osal_s32 firmware_download_bin_etc(void)
     return OAL_SUCC;
 }
 
+static osal_void firmware_buf_init(hcc_bus *pst_bus)
+{
+#if !(defined(CONFIG_SUPPORT_STATIC_FIRMWARE_MEM) && (CONFIG_SUPPORT_STATIC_FIRMWARE_MEM != 0))
+#if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#ifdef PLAT_LITE_EXTREME
+    g_fw_data_buf = (osal_u8 *)osal_kmalloc(MAX_FIRMWARE_FILE_TX_BUF_LEN, OSAL_GFP_KERNEL | OSAL_GFP_NOWARN);
+    g_fw_data_buf_len = MAX_FIRMWARE_FILE_TX_BUF_LEN;
+#else
+    g_fw_data_buf = (osal_u8 *)oal_memtry_alloc(uapi_min(pst_bus->cap_max_trans_size, MAX_FIRMWARE_FILE_TX_BUF_LEN),
+        MIN_FIRMWARE_FILE_TX_BUF_LEN, &g_fw_data_buf_len);
+#endif
+    g_fw_data_buf_len = OAL_ROUND_DOWN(g_fw_data_buf_len, 8); /* 按8对齐 */
+#elif defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LITEOS) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
+    g_fw_data_buf = (osal_u8 *)malloc(MAX_FIRMWARE_FILE_TX_BUF_LEN);
+    g_fw_data_buf_len = MAX_FIRMWARE_FILE_TX_BUF_LEN;
+#endif
+#endif
+}
+
+static osal_void firmware_buf_deinit(void)
+{
+    // free memory after process
+#if defined(CONFIG_SUPPORT_STATIC_FIRMWARE_MEM) && (CONFIG_SUPPORT_STATIC_FIRMWARE_MEM != 0)
+    (osal_void)memset_s(g_fw_data_buf, g_fw_data_buf_len, 0, g_fw_data_buf_len);
+#else
+#if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    osal_kfree(g_fw_data_buf);
+#elif defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LITEOS) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
+    free(g_fw_data_buf);
+#endif
+    g_fw_data_buf = NULL;
+#endif
+}
+
 osal_s32 firmware_download_etc(void)
 {
     hcc_bus *pst_bus;
@@ -1204,17 +1277,8 @@ osal_s32 firmware_download_etc(void)
 
     osal_mutex_lock(&g_firmware_mutex);
 
-#if !(defined(CONFIG_SUPPORT_STATIC_FIRMWARE_MEM) && (CONFIG_SUPPORT_STATIC_FIRMWARE_MEM != 0))
-#if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-    g_fw_data_buf = (osal_u8 *)oal_memtry_alloc(uapi_min(pst_bus->cap_max_trans_size, MAX_FIRMWARE_FILE_TX_BUF_LEN),
-        MIN_FIRMWARE_FILE_TX_BUF_LEN, &g_fw_data_buf_len);
+    firmware_buf_init(pst_bus);
 
-    g_fw_data_buf_len = OAL_ROUND_DOWN(g_fw_data_buf_len, 8); /* 按8对齐 */
-#elif defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LITEOS) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
-    g_fw_data_buf = (osal_u8 *)malloc(MAX_FIRMWARE_FILE_TX_BUF_LEN);
-    g_fw_data_buf_len = MAX_FIRMWARE_FILE_TX_BUF_LEN;
-#endif
-#endif
     if (NULL == g_fw_data_buf || (0 == g_fw_data_buf_len)) {
         osal_mutex_unlock(&g_firmware_mutex);
         oal_print_err("g_fw_data_buf KMALLOC failed, min request:%u\n", MIN_FIRMWARE_FILE_TX_BUF_LEN);
@@ -1233,17 +1297,8 @@ osal_s32 firmware_download_etc(void)
         goto download_failed;
     }
 
-    // free memory after process
-#if defined(CONFIG_SUPPORT_STATIC_FIRMWARE_MEM) && (CONFIG_SUPPORT_STATIC_FIRMWARE_MEM != 0)
-    (osal_void)memset_s(g_fw_data_buf, g_fw_data_buf_len, 0, g_fw_data_buf_len);
-#else
-#if defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LINUX) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-    osal_kfree(g_fw_data_buf);
-#elif defined(_PRE_OS_VERSION) && defined(_PRE_OS_VERSION_LITEOS) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
-    free(g_fw_data_buf);
-#endif
-    g_fw_data_buf = NULL;
-#endif
+    firmware_buf_deinit();
+
     osal_mutex_unlock(&g_firmware_mutex);
     oal_print_err("firmware_download_etc::succ! \n");
 
@@ -1262,7 +1317,7 @@ download_failed:
 #endif
     osal_mutex_unlock(&g_firmware_mutex);
     oal_print_err("download firmware fail\n");
-    return OAL_FAIL;
+    return -OAL_FAIL;
 }
 
 osal_s32 pm_firmware_init(osal_void)
@@ -1272,7 +1327,7 @@ osal_s32 pm_firmware_init(osal_void)
         return OAL_FAIL;
     }
 #if defined(CONFIG_SUPPORT_STATIC_FIRMWARE_MEM) && (CONFIG_SUPPORT_STATIC_FIRMWARE_MEM != 0)
-    g_sha256_data_buf = (osal_char *)osal_kmalloc(FIRMWARE_FILESIZE_MAX, 0);
+    g_sha256_data_buf = (osal_char *)plat_sha256_mem_alloc(FIRMWARE_FILESIZE_MAX);
     if (g_sha256_data_buf == NULL) {
         oal_print_err("pm_firmware_init: g_sha256_data_buf malloc fail!\r\n");
         osal_mutex_destroy(&g_firmware_mutex);
@@ -1281,7 +1336,7 @@ osal_s32 pm_firmware_init(osal_void)
     g_fw_data_buf = (osal_u8 *)osal_kmalloc(MAX_FIRMWARE_FILE_TX_BUF_LEN, 0);
     if (g_fw_data_buf == NULL) {
         oal_print_err("pm_firmware_init: g_fw_data_buf malloc fail!\r\n");
-        osal_kfree(g_sha256_data_buf);
+        plat_sha256_mem_free(g_sha256_data_buf);
         g_sha256_data_buf = NULL;
         osal_mutex_destroy(&g_firmware_mutex);
         return OAL_FAIL;
@@ -1300,9 +1355,116 @@ osal_void pm_firmware_deinit(osal_void)
         g_fw_data_buf = NULL;
     }
     if (g_sha256_data_buf != NULL) {
-        osal_kfree(g_sha256_data_buf);
+        plat_sha256_mem_free(g_sha256_data_buf);
         g_sha256_data_buf = NULL;
     }
 #endif
     osal_mutex_destroy(&g_firmware_mutex);
 }
+
+osal_s32 plat_gp_reg_config(void)
+{
+    td_u32 current_value = 0;
+#ifdef CONFIG_SUPPORT_CHECK_CHIP_ID
+    current_value |= FUNC_CHIP_TYPE_CHECK;
+#endif
+#ifdef CONFIG_DISABLE_DEVICE_UART_CFG
+    current_value |= FUNC_DISABLE_UART_INIT;
+#endif
+    if (current_value == 0) {
+        return OAL_SUCC;
+    }
+    hcc_switch_status(HCC_OFF);
+    if (hcc_write_reg(HCC_CHANNEL_AP, PLAT_DEVICE_FUNCTION_REG, current_value) != EXT_ERR_SUCCESS) {
+        hcc_switch_status(HCC_BUS_FORBID);
+        return OAL_FAIL;
+    }
+    hcc_switch_status(HCC_BUS_FORBID);
+    return OAL_SUCC;
+}
+
+#ifdef CONFIG_DISABLE_DEVICE_UART_CFG
+static osal_s32 plat_device_uart0_gpio_status_save(device_gpio_enum gpio, uint8_t level)
+{
+    osal_s32 ret = OAL_FAIL;
+    td_u32 shift = (gpio == UART0_TX_GPIO) ? 0 : 1;
+
+    if (gpio == UART0_TX_GPIO || gpio == UART0_RX_GPIO) {
+        if (level == 0) {
+            g_device_uart0_gpio_status &= ~((osal_u32)(1) << shift);
+        } else if (level == 1) {
+            g_device_uart0_gpio_status |= ((osal_u32)(1) << shift);
+        }
+        ret = OAL_SUCC;
+    }
+
+    return ret;
+}
+
+osal_s32 uapi_plat_gpio_set_val(device_gpio_enum gpio, uint8_t level)
+{
+    td_u32 current_value = 0;
+    td_u32 start_addr = 0;
+    hcc_handler *hcc;
+
+    if (gpio == UART0_TX_GPIO) {
+        start_addr = GPIO_GROUP0_START_ADDR;
+    } else if (gpio == UART0_RX_GPIO) {
+        start_addr = GPIO_GROUP1_START_ADDR;
+    } else {
+        return OAL_FAIL;
+    }
+
+    hcc = hcc_get_handler(HCC_CHANNEL_AP);
+    if (hcc == NULL) {
+        return OAL_FAIL;
+    }
+
+    if (hcc_read_reg(HCC_CHANNEL_AP, start_addr + OUTPUT_REG_OFS, &current_value) != EXT_ERR_SUCCESS) {
+        return OAL_FAIL;
+    }
+
+    if (hcc_write_reg(HCC_CHANNEL_AP, start_addr + OUTPUT_REG_OFS, current_value | UART0_GPIO_IDX) != EXT_ERR_SUCCESS) {
+        return OAL_FAIL;
+    }
+
+    if (level == 0) {
+        if (hcc_read_reg(HCC_CHANNEL_AP, start_addr + LOW_LEVEL_REG_OFS, &current_value) != EXT_ERR_SUCCESS) {
+            return OAL_FAIL;
+        }
+        if (hcc_write_reg(HCC_CHANNEL_AP, start_addr + LOW_LEVEL_REG_OFS, current_value | UART0_GPIO_IDX)
+            != EXT_ERR_SUCCESS) {
+            return OAL_FAIL;
+        }
+    } else if (level == 1) {
+        if (hcc_read_reg(HCC_CHANNEL_AP, start_addr + HIGH_LEVEL_REG_OFS, &current_value) != EXT_ERR_SUCCESS) {
+            return OAL_FAIL;
+        }
+        if (hcc_write_reg(HCC_CHANNEL_AP, start_addr + HIGH_LEVEL_REG_OFS, current_value | UART0_GPIO_IDX)
+            != EXT_ERR_SUCCESS) {
+            return OAL_FAIL;
+        }
+    } else {
+        return OAL_FAIL;
+    }
+
+    plat_device_uart0_gpio_status_save(gpio, level);
+
+    return OAL_SUCC;
+}
+EXPORT_SYMBOL(uapi_plat_gpio_set_val);
+
+osal_s32 plat_device_uart0_gpio_status_resume(td_void)
+{
+    uint32_t gpio3_level = 0, gpio11_level = 0;
+    gpio3_level = g_device_uart0_gpio_status & ((osal_u32)(1));
+    gpio11_level = (g_device_uart0_gpio_status >> 1) & ((osal_u32)(1));
+    if (uapi_plat_gpio_set_val(UART0_TX_GPIO, gpio3_level) != OAL_SUCC) {
+        return OAL_FAIL;
+    }
+    if (uapi_plat_gpio_set_val(UART0_RX_GPIO, gpio11_level) != OAL_SUCC) {
+        return OAL_FAIL;
+    }
+    return OAL_SUCC;
+}
+#endif

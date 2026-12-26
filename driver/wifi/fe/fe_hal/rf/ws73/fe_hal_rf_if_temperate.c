@@ -19,7 +19,11 @@ extern "C" {
 #define TEMPERATURE_THRESHOLD_FOR_REFRESHING_COMP (2) // 刷新温度码配置的温度偏差阈值
 #define TEMP_CODE_COUNT (8)                           // 温度码个数
 #define TEMP_CODE_COMP_REG_NUM (8)                    // 温度码补偿寄存器的个数
-
+osal_u8 g_temp_code_curr = 3;   // 当前温度码值 默认处于20-40
+osal_u8 fe_hal_get_curr_temp_code(osal_void)
+{
+    return g_temp_code_curr;
+}
 // 分隔温度码的边界温度 e.g: 低于-20是0档 大于等于-20但是低于0是1档
 const osal_s16 g_temp_separation_point[TEMP_CODE_COUNT - 1] = {
     -20, 0, 20, 40, 60, 80, 100
@@ -84,9 +88,13 @@ osal_u16 fe_hal_get_temp_code_value(osal_u8 temp_code, osal_u8 reg_index, osal_b
     u_rf_abb80_union reg80_val = {0};
     osal_u8 bias_comp = 0;
     reg80_val.u16 = hal_reg_read16(HH503_RF_ABB_REG_BASE_0x140);
-    bias_comp = reg80_val.bits._FwTjw_NwLPwuGwqjwCWowSGhdGo_;
+    bias_comp = reg80_val.bits.xFwTjw_NwLPwuGwqjwCWowSGhdGo_;
     if (is_init == OSAL_TRUE) {
         return (osal_u16)temp_code_value;
+    }
+    // 低温下优化电流
+    if (temp_code < TEMP_CODE_LOW_TEMP_INDEX) {
+        bias_comp += 1;
     }
     if ((reg_index == 0x4) || (reg_index == 0x5)) {  // 对应寄存器d115,d116 or d123,d124
         u_rf_abb115_union val = {{bias_comp, bias_comp, bias_comp, 0}};
@@ -95,8 +103,8 @@ osal_u16 fe_hal_get_temp_code_value(osal_u8 temp_code, osal_u8 reg_index, osal_b
     if (reg_index == 0x6) {  // 对应寄存器d117 or d125
         u_rf_abb117_union val = {0};
         val.u16 = temp_code_value;
-        val.bits._FwTjw_NwLPwuGwqjwCWowLjwyyy00ywodL_ = bias_comp;
-        val.bits._4OqyOwtOR8OGzOPyOsmxORyO333rrrOxSR_ = bias_comp;
+        val.bits.xFwTjw_NwLPwuGwqjwCWowLjwyyy00ywodL_ = bias_comp;
+        val.bits.x4OqyOwtOR8OGzOPyOsmxORyO333rrrOxSR_ = bias_comp;
         temp_code_value = val.u16;
     }
     return (osal_u16)temp_code_value;
@@ -123,6 +131,7 @@ osal_void fe_hal_rf_config_temp_code_value(osal_u8 rf_id, wlan_channel_band_enum
     if (temp_code >= TEMP_CODE_COUNT) {
         return;
     }
+    g_temp_code_curr = temp_code;   // 刷新温度码配置时 同步刷新温度码
     // 根据当前温度码的配置刷新到寄存器中
     for (i = 0; i < TEMP_CODE_COMP_REG_NUM; i++) {
         hal_reg_write16(rf_temp_bank_addr[bank_sel][i], fe_hal_get_temp_code_value(temp_code, i, is_init));

@@ -23,7 +23,10 @@ typedef void (*pm_bsle_enable_reply_cb)(osal_u8);
 extern osal_void pm_ble_enable_reply_cb_host_register(pm_bsle_enable_reply_cb cb);
 extern osal_s32 pm_ble_open(void);
 extern osal_s32 pm_ble_close(void);
-extern osal_s32 plat_bt_exception_rst_register_etc(osal_void *data);
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
+typedef osal_s32 (*pm_ble_resume_cb)(void);
+extern osal_void pm_ble_resume_cb_host_register(pm_ble_resume_cb cb);
+#endif
 extern unsigned int get_dev_addr(unsigned char *pc_addr, unsigned char addr_len, unsigned char type);
 extern osal_s32 pm_ble_enable(void);
 extern osal_s32 pm_ble_disable(void);

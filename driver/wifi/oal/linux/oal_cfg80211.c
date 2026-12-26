@@ -687,8 +687,7 @@ osal_u32 oal_cfg80211_roamed_etc(oal_net_device_stru *net_device, struct ieee802
                     resp_ie, resp_ie_len, gfp);
 
     return OAL_SUCC;
-
-#else
+#elif defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE < KERNEL_VERSION(6,0,0))
     struct cfg80211_roam_info info = {
         .channel = channel,
         .bss = NULL,
@@ -697,11 +696,23 @@ osal_u32 oal_cfg80211_roamed_etc(oal_net_device_stru *net_device, struct ieee802
         .req_ie_len = req_ie_len,
         .resp_ie = resp_ie,
         .resp_ie_len = resp_ie_len,
-        };
+    };
     cfg80211_roamed(net_device, &info, gfp);
     return OAL_ERR_CODE_CONFIG_UNSUPPORT;
-#endif
-#endif
+#else
+    struct cfg80211_roam_info info = {
+        .links[0].channel = channel,
+        .links[0].bss = NULL,
+        .links[0].bssid = bssid,
+        .req_ie = req_ie,
+        .req_ie_len = req_ie_len,
+        .resp_ie = resp_ie,
+        .resp_ie_len = resp_ie_len,
+    };
+    cfg80211_roamed(net_device, &info, gfp);
+    return OAL_ERR_CODE_CONFIG_UNSUPPORT;
+#endif /* end of KERNEL_VERSION(4,14,0) */
+#endif /* end of CONTROLLER_CUSTOMIZATION */
 }
 
 /*****************************************************************************
@@ -1005,13 +1016,18 @@ osal_void oal_cfg80211_m2s_status_report(oal_net_device_stru       *netdev,
 void oal_cfg80211_ch_switch_notify(oal_net_device_stru *pst_netdev,
                                    oal_cfg80211_chan_def *pst_chandef)
 {
-#ifdef CONTROLLER_CUSTOMIZATION
+#if defined(LINUX_VERSION_CODE) && defined(HIGH_KERNEL_VERSION4) && (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION4)
     cfg80211_ch_switch_notify(pst_netdev, pst_chandef, 0, 0);
 #else
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 5, 0))
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 19, 0))
+    /* >= 5.19版本此接口3个入参 */
+    cfg80211_ch_switch_notify(pst_netdev, pst_chandef, 0);
+#else
     cfg80211_ch_switch_notify(pst_netdev, pst_chandef);
-#endif
-#endif
+#endif /* end of >= 5.19 */
+#endif /* end of >= 3.5 */
+#endif /* end of > high_kernel_verison4 */
 }
 
 /*

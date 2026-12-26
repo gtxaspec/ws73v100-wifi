@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) CompanyNameMagicTag 2020-2020. All rights reserved.
  * Description: Defination of private operation related to chip.
  * Create: 2020-7-3
@@ -169,12 +169,10 @@ osal_u32 hal_device_init(hal_chip_stru *hal_chip)
     hal_device_base->ap_hal_vap_idx = 0xff;
     hal_device_base->ax_vap_cnt = 0;
 
-#ifdef _PRE_WLAN_FEATURE_AMPDU_TX_HW
     /* 使能硬件聚合 */ /* FPGA暂时关闭聚合硬化 */
     hal_device_base->ampdu_tx_hw = OSAL_FALSE;
     hal_device_base->ampdu_partial_resnd = OSAL_FALSE;
     hal_set_hw_en_reg_cfg(hal_device_base->ampdu_tx_hw);
-#endif
 
     /* hal device 状态机初始化 */
     hal_device_fsm_attach(hal_device_base);
@@ -187,7 +185,7 @@ osal_u32 hal_device_init(hal_chip_stru *hal_chip)
 #endif
 
 #ifdef _PRE_WLAN_FEATURE_MAC_PARSE_TIM
-    hal_device_base->mac_parse_tim = OSAL_TRUE;
+    hal_device_base->mac_parse_tim = OSAL_FALSE;
 #endif
 
     /* 初始化hal tx power软件资源 */

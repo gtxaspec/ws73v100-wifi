@@ -40,7 +40,7 @@ extern "C" {
 #define WLAN_CFG_MIN_CALI_POWER 0            /* 设置实际功率最小值 */
 #define WLAN_CFG_CURVE_FACTOR_MIN 0          /* 放大系数最小值 */
 #define WLAN_CFG_CURVE_FACTOR_MAX 31         /* 放大系数最大值 */
-#define WLAN_CFG_CONSTANT_OFFSET_MIN (-32758)  /* 系数c的偏移值最小值 */
+#define WLAN_CFG_CONSTANT_OFFSET_MIN (-32768)  /* 系数c的偏移值最小值 */
 #define WLAN_CFG_CONSTANT_OFFSET_MAX 32767   /* 系数c的偏移值最大值 */
 #define WLAN_CFG_CONSTANT_OFFSET_HIGH_GAIN 0 /* 设置高功率段系数c的偏移值 */
 #define WLAN_CFG_CONSTANT_OFFSET_LOW_GAIN 1  /* 设置低功率段系数c的偏移值 */
@@ -52,6 +52,8 @@ extern "C" {
 #define WLAN_CFG_TEMPER_MIN_LEVEL (-40)      /* 最低温度温度 */
 #define WLAN_CFG_TEMPER_MAX_LEVEL 120        /* 最高温度 */
 #define WLAN_CFG_CONSTANT_OFFSET_NUM 3
+
+#define WLAN_CFG_TEMPER_CODE_MAX 15          /* 温度最大CODE值 */
 
 #define SIZE_8_BITS 8
 #define RSSI_OFFSET_SIZE 3

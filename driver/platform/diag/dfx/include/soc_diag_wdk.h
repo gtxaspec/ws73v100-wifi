@@ -1557,6 +1557,7 @@ typedef enum {
     DIAG_FILE_ID_WIFI_HOST_HMAC_AL_TX_RX_C         = 11309,
     DIAG_FILE_ID_WIFI_HMAC_OBSS_STA_C              = 11310,
     DIAG_FILE_ID_WIFI_HMAC_OBSS_AP_C               = 11311,
+    DIAG_FILE_ID_WIFI_HOST_HMAC_STA_CHANNEL_SCORING_C = 11317,
 
     /* WIFI DEVICE */
     DIAG_FILE_ID_WIFI_DEV_SLP_C                       = 11498,

@@ -14,6 +14,12 @@ void bt_dev_exit(void);
 int bt_dev_rx(uint8_t *data, uint16_t len);
 void bt_dev_tx_register(dev_tx tx);
 bool ble_get_btc_state(void);
+void rx_clean(void);
 extern osal_s32 pm_ble_enable(void);
 extern osal_s32 pm_ble_disable(void);
+
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
+extern osal_s32 plat_dfr_status_get(osal_void);
+#endif
+
 #endif

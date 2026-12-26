@@ -143,6 +143,61 @@ typedef enum {
 
 /**
  * @if Eng
+ * @brief  modulation mode
+ * @else
+ * @brief  调制模式
+ * @endif
+ */
+typedef enum {
+    SLE_MCS_00 = 0,                                     /*!< @if Eng MCS0:  BPSK1/4
+                                                             @else   MCS0:  BPSK1/4 @endif */
+    SLE_MCS_01,                                         /*!< @if Eng MCS1:  BPSK3/8
+                                                             @else   MCS1:  BPSK3/8 @endif */
+    SLE_MCS_02,                                         /*!< @if Eng MCS2:  QPSK1/4
+                                                             @else   MCS2:  QPSK1/4 @endif */
+    SLE_MCS_03,                                         /*!< @if Eng MCS3:  QPSK3/8
+                                                             @else   MCS3:  QPSK3/8 @endif */
+    SLE_MCS_04,                                         /*!< @if Eng MCS4:  QPSK1/2
+                                                             @else   MCS4:  QPSK1/2 @endif */
+    SLE_MCS_05,                                         /*!< @if Eng MCS5:  QPSK5/8
+                                                             @else   MCS5:  QPSK5/8 @endif */
+    SLE_MCS_06,                                         /*!< @if Eng MCS6:  QPSK3/4
+                                                             @else   MCS6:  QPSK3/4 @endif */
+    SLE_MCS_07,                                         /*!< @if Eng MCS7:  QPSK7/8
+                                                             @else   MCS7:  QPSK7/8 @endif */
+    SLE_MCS_08,                                         /*!< @if Eng MCS8:  QPSK 1
+                                                             @else   MCS8:  QPSK 1 @endif */
+    SLE_MCS_09,                                         /*!< @if Eng MCS9:  8PSK5/8
+                                                             @else   MCS9:  8PSK5/8 @endif */
+    SLE_MCS_10,                                         /*!< @if Eng MCS10: 8PSK3/4
+                                                             @else   MCS10: 8PSK3/4 @endif */
+    SLE_MCS_11,                                         /*!< @if Eng MCS11: 8PSK7/8
+                                                             @else   MCS11: 8PSK7/8 @endif */
+    SLE_MCS_12,                                         /*!< @if Eng MCS12：8PSK 1
+                                                             @else   MCS12：8PSK 1 @endif */
+    SLE_MCS_MAX,
+} sle_mcs_t;
+
+/**
+ * @if Eng
+ * @brief  filtering policies
+ * @else
+ * @brief  过滤策略
+ * @endif
+ */
+typedef enum {
+    SLE_ANNOUNCE_FLT_ANY_SEEK_ANY_CONNECT,          /*!< @if Eng accept all seek_req/conn_req
+                                                    @else   接受所有seek_req/conn_req @endif */
+    SLE_ANNOUNCE_FLT_WHITE_SEEK_ANY_CONNECT,        /*!< @if Eng only seek_req that meet the filter will be accepted
+                                                    @else   只接受符合过滤器的seek_req @endif */
+    SLE_ANNOUNCE_FLT_ANY_SEEK_WHITE_CONNECT,        /*!< @if Eng only conn_req that meet the filter will be accepted
+                                                    @else   只接受符合过滤器的conn_req @endif */
+    SLE_ANNOUNCE_FLT_WHITE_SEEK_WHITE_CONNECT       /*!< @if Eng accept seek_req/conn_req that conform to the filter
+                                                    @else   接受符合过滤器的seek_req/conn_req @endif */
+} sle_filter_policy_t;
+
+/**
+ * @if Eng
  * @brief  Connection parameter, only valid in role G.
  * @else
  * @brief  连接参数，做G时有效。
@@ -279,10 +334,10 @@ typedef struct sle_seek_params {
                                                        @else   扫描类型，{ @ref sle_seek_type_t }
                                                        @endif */
     uint16_t seek_interval[SLE_SEEK_PHY_NUM_MAX]; /*!< @if Eng scan interval
-                                                       @else   扫描间隔，取值范围[0x0004, 0xFFFF]，time = N * 0.125ms
+                                                       @else   扫描间隔，取值范围[0x0014, 0xFFFF]，time = N * 0.125ms
                                                        @endif */
     uint16_t seek_window[SLE_SEEK_PHY_NUM_MAX];   /*!< @if Eng scan window
-                                                       @else   扫描窗口，取值范围[0x0004, 0xFFFF]，time = N * 0.125ms
+                                                       @else   扫描窗口，取值范围[0x0014, 0xFFFF]，time = N * 0.125ms
                                                        @endif */
 } sle_seek_param_t;
 
@@ -300,7 +355,7 @@ typedef struct sle_seek_result_info {
                                             @else   地址 @endif */
     sle_addr_t direct_addr;            /*!< @if Eng direct address
                                             @else   定向发现地址 @endif */
-    uint8_t rssi;                      /*!< @if Eng rssi
+    int8_t rssi;                       /*!< @if Eng rssi
                                             @else   信号强度指示，取值范围[-127dBm, 20dBm]，0x7F表示不提供信号强度指示
                                             @endif */
     uint8_t data_status;               /*!< @if Eng data status

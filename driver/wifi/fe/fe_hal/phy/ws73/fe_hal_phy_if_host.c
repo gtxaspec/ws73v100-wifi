@@ -50,6 +50,7 @@ osal_void fe_hal_phy_set_cta_coef(hal_device_stru *device, osal_u8 ch_idx,
     common_cfg_reg_stru *reg_tbl =
         (common_cfg_reg_stru *)((bandwidth == WLAN_BAND_WIDTH_20M) ? reg_20m_tbl : reg_40m_tbl);
     osal_u8 high_ch_idx = (bandwidth == WLAN_BAND_WIDTH_20M) ? CALI_CHANNEL_NUM13_IDX : CALI_CHANNEL_NUM9_IDX;
+    osal_u8 low_ch_idx = (bandwidth == WLAN_BAND_WIDTH_20M) ? CALI_CHANNEL_NUM1_IDX : CALI_CHANNEL_NUM5_IDX;
     osal_u8 reg_num =
         (bandwidth == WLAN_BAND_WIDTH_20M) ? CALI_COEF_FLATNESS_20M_REG_NUM : CALI_COEF_FLATNESS_40M_REG_NUM;
     osal_u32 reg_val;
@@ -57,7 +58,8 @@ osal_void fe_hal_phy_set_cta_coef(hal_device_stru *device, osal_u8 ch_idx,
     unref_param(device);
 
     for (index = 0; index < reg_num; index++) {
-        reg_val = (ch_idx >= high_ch_idx) ? reg_tbl[index].cfg_val : reg_tbl[index].recover_val;
+        reg_val = ((ch_idx >= high_ch_idx) || (ch_idx <= low_ch_idx)) ?
+            reg_tbl[index].cfg_val : reg_tbl[index].recover_val;
         hal_reg_write(reg_tbl[index].reg_addr, reg_val);
     }
 }

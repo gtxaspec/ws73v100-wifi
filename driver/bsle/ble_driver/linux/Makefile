@@ -26,7 +26,7 @@ _INCLUDES += -I$(CUR_MK_DIR)
 
 EXTRA_CFLAGS = $(_INCLUDES)
 # CleanCode Build Option
-# EXTRA_CFLAGS += -Werror
+EXTRA_CFLAGS += -Werror
 
 EXTRA_CFLAGS += -include $(WSCFG_AUTOCONFIG_H) -include $(PLATFORM_INC_DIR)/oneimage/oneimage.h
 
@@ -40,6 +40,6 @@ modules:
 	$(STRIP) --strip-unneeded ble_soc.ko
 
 clean:
-	rm -f *.o *.ko *.mod.c *.cmd .*.*.cmd *.symvers *.order *.tmp_versions
+	rm -f *.o *.ko *.mod.c *.o.cmd .*.o.cmd .*.ko.cmd .*.mod.o.cmd *.symvers *.order *.tmp_versions
 
 endif

@@ -87,12 +87,12 @@ openssl:
 	@printf "${OK_COLOR}========== openssl build OK! ==========${NO_COLOR}\n"
 
 wpa_supplicant: openssl libnl
+	@cd $(WPA_SUPPLICANT_DIR)/ && patch -p1 < wpa_supplicant.patch
 	@cd $(WPA_SUPPLICANT_DIR)/wpa_supplicant && cp defconfig .config
 	@sed -i "s/CONFIG_CTRL_IFACE_DBUS_NEW=y/#CONFIG_CTRL_IFACE_DBUS_NEW=y/g" ${WPA_SUPPLICANT_DIR}/wpa_supplicant/.config
 	@sed -i "s/CONFIG_CTRL_IFACE_DBUS_INTRO=y/#CONFIG_CTRL_IFACE_DBUS_INTRO=y/g" ${WPA_SUPPLICANT_DIR}/wpa_supplicant/.config
 	@sed -i "s/#CONFIG_IEEE80211AX=y/CONFIG_IEEE80211AX=y/g" ${WPA_SUPPLICANT_DIR}/wpa_supplicant/.config
 	@sed -i "s/CONNECTIVITY_SET_P2P_IE_PATCH=y/#CONNECTIVITY_SET_P2P_IE_PATCH=y/g" ${WPA_SUPPLICANT_DIR}/wpa_supplicant/.config
-	@sed -i "s/CONNECTIVITY_SINGLE_VAP_PATCH=y/#CONNECTIVITY_SINGLE_VAP_PATCH=y/g" ${WPA_SUPPLICANT_DIR}/wpa_supplicant/.config
 	@sed -i "s/#CONNECTIVITY_LOG_PATCH=y/CONNECTIVITY_LOG_PATCH=y/g" ${WPA_SUPPLICANT_DIR}/wpa_supplicant/.config
 	@sed -i "s/#CONFIG_WEP=y/CONFIG_WEP=y/g" ${WPA_SUPPLICANT_DIR}/wpa_supplicant/.config
 	@sed -i "s/#CONFIG_OWE=y/CONFIG_OWE=y/g" ${WPA_SUPPLICANT_DIR}/wpa_supplicant/.config

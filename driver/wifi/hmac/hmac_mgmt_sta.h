@@ -178,6 +178,9 @@ osal_u32 hmac_sta_up_update_mu_edca_params_machw(hmac_vap_stru *hmac_vap,
 osal_u32 hmac_sta_wait_auth(hmac_vap_stru *hmac_vap, osal_void *msg);
 osal_u32 hmac_report_ext_auth_event(hmac_vap_stru *hmac_vap);
 osal_void hmac_tx_delete_ba(hmac_vap_stru *hmac_vap, hmac_user_stru *hmac_user);
+osal_void hmac_sta_print_last_reason_code(osal_void);
+osal_void hmac_sta_set_last_reason_code(osal_u16 reason_code);
+
 #ifdef __cplusplus
 #if __cplusplus
 }

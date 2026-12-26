@@ -521,6 +521,8 @@ OAL_STATIC osal_s32 uapi_cfgvendor_set_bssid_blacklist(oal_wiphy_stru *wiphy,
 
     return OAL_SUCC;
 }
+
+#ifdef _PRE_WIFI_DEBUG
 /*****************************************************************************
  函 数 名  : uapi_cfgvendor_dbg_get_feature
  功能描述  : 获取特性值
@@ -634,6 +636,7 @@ OAL_STATIC osal_s32 uapi_cfgvendor_dbg_get_ring_data(oal_wiphy_stru *wiphy,
     oam_warning_log0(0, OAM_SF_ANY, "uapi_cfgvendor_dbg_get_ring_data::ENTER");
     return 0;
 }
+#endif
 
 /*****************************************************************************
  函 数 名  : uapi_cfgvendor_lstats_get_info
@@ -755,6 +758,7 @@ OAL_STATIC OAL_CONST oal_wiphy_vendor_command_stru wal_vendor_cmds[] = {
         .flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
         .doit = uapi_cfgvendor_set_bssid_blacklist
     },
+#ifdef _PRE_WIFI_DEBUG
     {
         {
             .vendor_id = OUI_GOOGLE,
@@ -821,6 +825,7 @@ OAL_STATIC OAL_CONST oal_wiphy_vendor_command_stru wal_vendor_cmds[] = {
         .flags = WIPHY_VENDOR_CMD_NEED_WDEV | WIPHY_VENDOR_CMD_NEED_NETDEV,
         .doit = uapi_cfgvendor_dbg_get_ring_data
     },
+#endif
     {
         {
             .vendor_id = OUI_GOOGLE,

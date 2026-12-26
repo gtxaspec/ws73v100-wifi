@@ -68,14 +68,14 @@ osal_void hh503_set_tpc_bf_pow(hal_to_dmac_device_stru *hal_device)
     tx_phy_mode = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x138);
     tx_data_rate = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x58);
 
-    rate = ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits._LPwqW6Li_wS6Cw_GLW_;
+    rate = ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits.xLPwqW6Li_wS6Cw_GLW_;
     pow_code = fe_tpc_rate_pow_get_rate_tpc_code(hal_device->wifi_channel_status.band, WLAN_HE_SU_FORMAT,
         rate, WLAN_BAND_ASSEMBLE_20M, pow_level);
     tpc_code = (tpc_code_params_stru *)(&pow_code);
 
-    ((hh503_tx_phy_mode_reg_stru *)(&tx_phy_mode))->_LPwqW6Li_wLu6w6Qy_ = tpc_code->tpc_ch0;
-    ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits._R8OPmCRvwORGCO4G4OxPO3_ = tpc_code->dpd_tpc_lv_ch0;
-    ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits._R8OPmCRvwOCtwOl48_ = tpc_code->cfr_idx;
+    ((hh503_tx_phy_mode_reg_stru *)(&tx_phy_mode))->xLPwqW6Li_wLu6w6Qy_ = tpc_code->tpc_ch0;
+    ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits.xR8OPmCRvwORGCO4G4OxPO3_ = tpc_code->dpd_tpc_lv_ch0;
+    ((hh503_tx_phy_rate_stru *)(&tx_data_rate))->bits.xR8OPmCRvwOCtwOl48_ = tpc_code->cfr_idx;
 
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x138, tx_phy_mode);
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x58, tx_data_rate);
@@ -101,25 +101,25 @@ static osal_void hh503_set_tpc_rts_autorate_1_2(hal_to_dmac_device_stru *hal_dev
     pow_code = fe_tpc_rate_pow_get_rate_tpc_code(hal_device->wifi_channel_status.band,
         WLAN_11B_PHY_PROTOCOL_MODE, rate, WLAN_BAND_ASSEMBLE_20M, pow_level);
     tpc_code = (tpc_code_params_stru *)(&pow_code);
-    rts_autorate1.bits._6Ngw_LCwuiTW_whWG_wqGowLu6w6Q_ = tpc_code->tpc_ch0;
-    rts_autorate1.bits._Ct2OwRsOGvqmwOomzwOPzxO4G4ORGCOxP_ = tpc_code->dpd_tpc_lv_ch0;
-    rts_autorate1.bits._6Ngw_LCwuiTW_whWG_wqGow6N_wBFP_ = tpc_code->cfr_idx;
-    rts_autorate1.bits._6Ngw_LCwLu6w_GLWwCWLwSiFW_ = 0; /* 0：新增Autorate模式 1：原始Autorate模式 */
+    rts_autorate1.bits.x6Ngw_LCwuiTW_whWG_wqGowLu6w6Q_ = tpc_code->tpc_ch0;
+    rts_autorate1.bits.xCt2OwRsOGvqmwOomzwOPzxO4G4ORGCOxP_ = tpc_code->dpd_tpc_lv_ch0;
+    rts_autorate1.bits.x6Ngw_LCwuiTW_whWG_wqGow6N_wBFP_ = tpc_code->cfr_idx;
+    rts_autorate1.bits.x6Ngw_LCwLu6w_GLWwCWLwSiFW_ = 0; /* 0：新增Autorate模式 1：原始Autorate模式 */
     /* RTS_AUTORATE2 rts速率档位0 normal far */
     pow_level = HAL_POW_MAX_POW_LEVEL; /* normal */
     pow_code = fe_tpc_rate_pow_get_rate_tpc_code(hal_device->wifi_channel_status.band,
         WLAN_11B_PHY_PROTOCOL_MODE, rate, WLAN_BAND_ASSEMBLE_20M, pow_level);
     tpc_code = (tpc_code_params_stru *)(&pow_code);
-    rts_autorate2.bits._Ct2OwRsOGvqmwOovwIzxOPzxORGCOCA_ = tpc_code->tpc_ch0;
-    rts_autorate2.bits._6Ngw_LCwuiTW_whi_SGowqGowFuFwLu6woq_ = tpc_code->dpd_tpc_lv_ch0;
-    rts_autorate2.bits._Ct2OwRsOGvqmwOovwIzxOPzxOCtwOl48_ = tpc_code->cfr_idx;
+    rts_autorate2.bits.xCt2OwRsOGvqmwOovwIzxOPzxORGCOCA_ = tpc_code->tpc_ch0;
+    rts_autorate2.bits.x6Ngw_LCwuiTW_whi_SGowqGowFuFwLu6woq_ = tpc_code->dpd_tpc_lv_ch0;
+    rts_autorate2.bits.xCt2OwRsOGvqmwOovwIzxOPzxOCtwOl48_ = tpc_code->cfr_idx;
     pow_level = HAL_POW_RF_LIMIT_POW_LEVEL; /* far */
     pow_code = fe_tpc_rate_pow_get_rate_tpc_code(hal_device->wifi_channel_status.band,
         WLAN_11B_PHY_PROTOCOL_MODE, rate, WLAN_BAND_ASSEMBLE_20M, pow_level);
     tpc_code = (tpc_code_params_stru *)(&pow_code);
-    rts_autorate2.bits._6Ngw_LCwuiTW_wNG_wqGowLu6w6Q_ = tpc_code->tpc_ch0;
-    rts_autorate2.bits._Ct2OwRsOGvqmwOtzwOPzxO4G4ORGCOxP_ = tpc_code->dpd_tpc_lv_ch0;
-    rts_autorate2.bits._6Ngw_LCwuiTW_wNG_wqGow6N_wBFP_ = tpc_code->cfr_idx;
+    rts_autorate2.bits.x6Ngw_LCwuiTW_wNG_wqGowLu6w6Q_ = tpc_code->tpc_ch0;
+    rts_autorate2.bits.xCt2OwRsOGvqmwOtzwOPzxO4G4ORGCOxP_ = tpc_code->dpd_tpc_lv_ch0;
+    rts_autorate2.bits.x6Ngw_LCwuiTW_wNG_wqGow6N_wBFP_ = tpc_code->cfr_idx;
 
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x13C, rts_autorate1.u32);
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x140, rts_autorate2.u32);
@@ -128,9 +128,9 @@ static osal_void hh503_set_tpc_rts_autorate_1_2(hal_to_dmac_device_stru *hal_dev
 static osal_void hh503_set_tpc_rts_autorate(hal_to_dmac_device_stru *hal_device, u_rts_autorate3 rts_autorate3,
     u_rts_autorate4 rts_autorate4)
 {
-    osal_u8 rate[] = {rts_autorate3.bits._6Ngw_LCw_GLWw_GhKwqGoywS6C_, rts_autorate3.bits._Ct2OwRsOwzRmOwzodOPzxrOICs_,
-        rts_autorate3.bits._6Ngw_LCw_GLWw_GhKwqGoVwS6C_, rts_autorate3.bits._6Ngw_LCw_GLWw_GhKwqGokwS6C_,
-        rts_autorate4.bits._Ct2OwRsOwzRmOwzodOPzxKOICs_, rts_autorate4.bits._6Ngw_LCw_GLWw_GhKwqGoxwS6C_};
+    osal_u8 rate[] = {rts_autorate3.bits.x6Ngw_LCw_GLWw_GhKwqGoywS6C_, rts_autorate3.bits.xCt2OwRsOwzRmOwzodOPzxrOICs_,
+        rts_autorate3.bits.x6Ngw_LCw_GLWw_GhKwqGoVwS6C_, rts_autorate3.bits.x6Ngw_LCw_GLWw_GhKwqGokwS6C_,
+        rts_autorate4.bits.xCt2OwRsOwzRmOwzodOPzxKOICs_, rts_autorate4.bits.x6Ngw_LCw_GLWw_GhKwqGoxwS6C_};
     osal_u8 reg_index;
     osal_u8 bits_index;
     osal_u8 rate_index;
@@ -188,22 +188,22 @@ osal_void hh503_set_tpc_rts_pow(osal_void)
     rts_autorate4.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x148);
 
     /* 配置RTS_AUTORATE1/RTS_AUTORATE2 (rts_rate_rank0) */
-    rate = rts_autorate3.bits._6Ngw_LCw_GLWw_GhKwqGoywS6C_;
+    rate = rts_autorate3.bits.x6Ngw_LCw_GLWw_GhKwqGoywS6C_;
     hh503_set_tpc_rts_autorate_1_2(hal_device, rate);
 
     /* 配置RTS_AUTORATE5~RTS_AUTORATE11 */
     hh503_set_tpc_rts_autorate(hal_device, rts_autorate3, rts_autorate4);
 
     /* 配置RTS_AUTORATE12 由于寄存器12配置包含速率6(暂不支持)，因此单独配置 */
-    rate = rts_autorate4.bits._6Ngw_LCw_GLWw_GhKwqGoxwS6C_;
+    rate = rts_autorate4.bits.x6Ngw_LCw_GLWw_GhKwqGoxwS6C_;
     rts_autorate.u32 = hal_reg_read(HH503_MAC_CTRL1_BANK_BASE_0x168);
     pow_level = HAL_POW_RF_LIMIT_POW_LEVEL; /* far */
     pow_code = fe_tpc_rate_pow_get_rate_tpc_code(hal_device->wifi_channel_status.band,
         WLAN_11B_PHY_PROTOCOL_MODE, rate_pow_idx, WLAN_BAND_ASSEMBLE_20M, pow_level);
     tpc_code = (tpc_code_params_stru *)(&pow_code);
-    rts_autorate.bits._Ct2OwRsOGvqmwOAl2AOPzxORGCOCA_ = tpc_code->tpc_ch0;
-    rts_autorate.bits._6Ngw_LCwuiTW_wQBgQwqGowFuFwLu6woq_ = tpc_code->dpd_tpc_lv_ch0;
-    rts_autorate.bits._Ct2OwRsOGvqmwOAl2AOPzxOCtwOl48_ = tpc_code->cfr_idx;
+    rts_autorate.bits.xCt2OwRsOGvqmwOAl2AOPzxORGCOCA_ = tpc_code->tpc_ch0;
+    rts_autorate.bits.x6Ngw_LCwuiTW_wQBgQwqGowFuFwLu6woq_ = tpc_code->dpd_tpc_lv_ch0;
+    rts_autorate.bits.xCt2OwRsOGvqmwOAl2AOPzxOCtwOl48_ = tpc_code->cfr_idx;
     hal_reg_write(HH503_MAC_CTRL1_BANK_BASE_0x168, rts_autorate.u32);
 }
 #endif /* end of _PRE_WLAN_FEATURE_TPC */

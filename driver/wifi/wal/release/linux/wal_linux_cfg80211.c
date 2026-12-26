@@ -56,6 +56,10 @@
 #ifdef CONTROLLER_CUSTOMIZATION
 #include "hmac_mgmt_sta.h"
 #endif
+#ifdef _PRE_WLAN_FEATURE_DFR
+#include "wal_linux_dfx.h"
+#include "hmac_dfr.h"
+#endif
 
 #include "wal_linux_android_cmd.h"
 
@@ -87,6 +91,7 @@ extern "C" {
 
 #define TMP_5G_CENTER_FREQ 5210
 #define TMP_5G_BANDWIDTH 3
+#define WLAN_BAND_CAP_IFTYPE_NUM 1
 /* 设备支持的速率 */
 OAL_STATIC oal_ieee80211_rate wf51_rates[] = {
     ratetab_ent(10,  0x1,   0),
@@ -318,6 +323,11 @@ static const struct ieee80211_txrx_stypes wal_cfg80211_default_mgmt_stypes[NUM_N
 
 #endif   /* LINUX_VERSION_CODE >= KERNEL_VERSION(3,10,44) */
 
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4,19,0))
+/* 默认置0, 初始化赋值 */
+OAL_STATIC struct ieee80211_sband_iftype_data g_iftype_data[WLAN_BAND_CAP_IFTYPE_NUM] = { 0 };
+#endif
+
 /* 每个bit 表示cookie array 中是否使用，1 - 已使用；0 - 未使用 */
 osal_u8 g_uc_cookie_array_bitmap_etc = 0;
 cookie_arry_stru g_cookie_array_etc[WAL_COOKIE_ARRAY_SIZE];
@@ -406,10 +416,6 @@ STATIC osal_void wal_parse_wpa_wpa2_ie_etc(oal_beacon_parameters *beacon_info,
     osal_u16               capability_info;
     osal_u8               *ie_tmp;
 
-    if (beacon_info->head_len < sizeof(oal_ieee80211_mgmt)) {
-        oam_error_log1(0, OAM_SF_ANY, "wal_parse_wpa_wpa2_ie_etc::beacon len [%d] error", beacon_info->head_len);
-        return;
-    }
     /* 判断是否加密 */
     mgmt = (oal_ieee80211_mgmt *)beacon_info->head;
 
@@ -500,8 +506,8 @@ STATIC osal_u32 wal_parse_wmm_ie_etc(oal_net_device_stru *net_dev, hmac_vap_stru
 
         ret = (osal_u32)wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(net_dev), WLAN_MSG_W2H_CFG_SET_THRUPUT_TEST,
             (osal_u8 *)&uapsd_param, OAL_SIZEOF(osal_u32));
-        if (OAL_UNLIKELY(ret != HI_SUCCESS)) {
-            ret = HI_FAILURE;
+        if (OAL_UNLIKELY(ret != EXT_SUCCESS)) {
+            ret = EXT_FAILURE;
             oam_warning_log2(0, OAM_SF_CFG, "vap_id[%d] {wal_parse_wmm_ie_etc::uapsd switch set failed[%d].}",
                              hmac_vap->vap_id, ret);
         }
@@ -509,7 +515,7 @@ STATIC osal_u32 wal_parse_wmm_ie_etc(oal_net_device_stru *net_dev, hmac_vap_stru
 #endif
     /*  wmm 开启/关闭 标记  */
     ret = wal_cfg80211_open_wmm_etc(hmac_vap, len, &wmm);
-    if (ret != HI_SUCCESS) {
+    if (ret != EXT_SUCCESS) {
         ret = OSAL_FALSE;
         oam_warning_log0(0, OAM_SF_TX, "{wal_parse_wmm_ie_etc::can not open wmm!}");
     }
@@ -1000,7 +1006,7 @@ OAL_STATIC osal_s32 wal_cfg80211_scan_start(oal_wiphy_stru *wiphy, oal_net_devic
     hmac_vap = (hmac_vap_stru *)netdev->ml_priv;
     if ((hmac_vap == NULL) || (((hmac_vap->vap_state == MAC_VAP_STATE_UP) ||
         (hmac_vap->vap_state == MAC_VAP_STATE_PAUSE)) && (hmac_vap->not_scan_flag == 1))) {
-        oam_warning_log1(0, OAM_SF_CFG, "{wal_cfg80211_scan_start::do not scan, null %d}", (hmac_vap == NULL) ? 1 : 0);
+        oam_notice_log1(0, OAM_SF_CFG, "{wal_cfg80211_scan_start::do not scan, null %d}", (hmac_vap == NULL) ? 1 : 0);
         return -OAL_EFAIL;
     }
 
@@ -1031,7 +1037,7 @@ OAL_STATIC osal_s32 wal_cfg80211_scan_start(oal_wiphy_stru *wiphy, oal_net_devic
     /* 等待上次的扫描请求完成 */
     if (osal_wait_interruptible(&scan_mgmt->wait_queue, wal_cfg80211_scan_start_wait_condition,
         scan_mgmt) < 0) {
-        oam_warning_log1(0, OAM_SF_CFG, "vap_id[%d] {uapi_cfg80211_scan::start new scan fail}", hmac_vap->vap_id);
+        oam_notice_log1(0, OAM_SF_CFG, "vap_id[%d] {uapi_cfg80211_scan::start new scan fail}", hmac_vap->vap_id);
         return -OAL_EFAIL;
     }
 
@@ -1092,6 +1098,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_scan(oal_wiphy_stru *wiphy,
             "{uapi_cfg80211_scan::null ptr, wiphy[%p], request[%p]!}", (uintptr_t)wiphy, (uintptr_t)request);
         return -OAL_EFAIL;
     }
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_scan::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EFAIL;
+    }
+#endif
 
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3,6,0))
     netdev = request->wdev->netdev;
@@ -1159,7 +1171,12 @@ osal_u16 wal_get_rsn_pmkid(const osal_u8 *rsn_ie)
     us_index += 2 + 4 * (osal_u8)akm_count; /* 再偏移(2 + 4 * akm_count) byte，获取rsn_capability */
     us_index += 2;                           /* 再偏移rsn_capability的长度 */
 
-    pmkid_count = oal_make_word16(rsn_ie[us_index], rsn_ie[us_index + 1]);
+    if ((us_index + 2) > (rsn_ie[1] + MAC_IE_HDR_LEN)) { // 2:确保有足够的长度包含PMKID COUNT IE
+        pmkid_count = 0;
+    } else {
+        pmkid_count = oal_make_word16(rsn_ie[us_index], rsn_ie[us_index + 1]);
+    }
+
     return pmkid_count;
 }
 #endif
@@ -1186,7 +1203,7 @@ OAL_STATIC osal_void wal_set_crypto_info(mac_conn_param_stru *conn_param, oal_cf
     }
 
     if (sme->privacy) {
-        if (sme->key_len != 0) {
+        if (sme->key_len != 0 && sme->key != OSAL_NULL) {
             /* 设置wep加密信息 */
             conn_param->wep_key               = sme->key;
             conn_param->wep_key_len            = sme->key_len;
@@ -1296,9 +1313,9 @@ OAL_STATIC osal_s32 wal_cfg80211_prepare_connect(oal_wiphy_stru *wiphy,
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3,9,0))
     /* 获取内核下发的pmf是使能的结果 */
     mac_conn_param->mfp = sme->mfp;
-    oam_warning_log4(0, OAM_SF_ANY,
-                     "{uapi_cfg80211_connect::start a new connect, ssid_len[%d], auth_type[%d], privacy[%d], mfp[%d]}",
-                     sme->ssid_len, sme->auth_type, sme->privacy, sme->mfp);
+    oam_notice_log4(0, OAM_SF_ANY,
+        "{uapi_cfg80211_connect::start a new connect, ssid_len[%d], auth_type[%d], privacy[%d], mfp[%d]}",
+        sme->ssid_len, sme->auth_type, sme->privacy, sme->mfp);
 #endif
 
 #ifdef _PRE_WLAN_FEATURE_WPA3
@@ -1339,9 +1356,15 @@ OAL_STATIC osal_s32  uapi_cfg80211_connect(oal_wiphy_stru *wiphy,
             (uintptr_t)wiphy, (uintptr_t)net_device, (uintptr_t)sme);
         return -OAL_EINVAL;
     }
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_notice_log1(0, OAM_SF_ANY, "uapi_cfg80211_connect::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EFAIL;
+    }
+#endif
     /* begin:禁止采用p2p device设备启动关联 */
     if (wal_is_p2p_device(net_device)) {
-        oam_warning_log0(0, OAM_SF_ANY, "uapi_cfg80211_connect:connect stop, p2p device should not connect.");
+        oam_notice_log0(0, OAM_SF_ANY, "uapi_cfg80211_connect:connect stop, p2p device should not connect.");
         return -OAL_EINVAL;
     }
     /* end:禁止采用p2p device设备启动关联 */
@@ -1361,7 +1384,7 @@ OAL_STATIC osal_s32  uapi_cfg80211_connect(oal_wiphy_stru *wiphy,
     /* 抛事件给驱动，启动关联 */
     ret = wal_cfg80211_start_connect_etc(net_device, &mac_conn_param);
     if (ret != OAL_SUCC) {
-        oam_warning_log1(0, OAM_SF_ANY, "{uapi_cfg80211_connect::wal_cfg80211_start_connect_etc fail %d!}", ret);
+        oam_notice_log1(0, OAM_SF_ANY, "{uapi_cfg80211_connect::wal_cfg80211_start_connect_etc fail %d!}", ret);
         return -OAL_EFAIL;
     }
 
@@ -1392,7 +1415,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_disconnect(oal_wiphy_stru *wiphy, oal_net_devi
             (uintptr_t)wiphy, (uintptr_t)net_device);
         return -OAL_EINVAL;
     }
-
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_disconnect::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EFAIL;
+    }
+#endif
     hmac_vap = (hmac_vap_stru *)net_device->ml_priv;
     if (hmac_vap == OAL_PTR_NULL) {
         oam_warning_log0(0, OAM_SF_ANY, "{uapi_cfg80211_disconnect::mac vap has already been del!}");
@@ -1455,7 +1483,7 @@ OAL_STATIC osal_s32 uapi_cfg80211_disconnect(oal_wiphy_stru *wiphy, oal_net_devi
 *****************************************************************************/
 OAL_STATIC osal_s32 uapi_cfg80211_add_key(oal_wiphy_stru *wiphy,
     oal_net_device_stru *netdev,
-#ifdef CONTROLLER_CUSTOMIZATION
+#if defined(LINUX_VERSION_CODE) && defined(HIGH_KERNEL_VERSION3) && (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION3)
     osal_s32 link_id,
 #endif
     osal_u8 key_index,
@@ -1473,6 +1501,13 @@ OAL_STATIC osal_s32 uapi_cfg80211_add_key(oal_wiphy_stru *wiphy,
     osal_s32 ret;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    /* DFR流程 AP恢复时允许add_key 其余情况返回 */
+    if ((plat_is_device_in_recovery() == OSAL_TRUE) && (wal_dfr_get_status() != WAL_DFR_STA_AP_RECOVERY)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_add_key::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     /* 1.1 入参检查 */
     if ((wiphy == OAL_PTR_NULL) || (netdev == OAL_PTR_NULL) || (params == OAL_PTR_NULL)) {
         oam_error_log3(0, OAM_SF_ANY, "{uapi_cfg80211_add_key::Param ERROR, wiphy, netdev, params %p, %p, %p!}",
@@ -1548,7 +1583,7 @@ OAL_STATIC osal_s32 uapi_cfg80211_add_key(oal_wiphy_stru *wiphy,
 *****************************************************************************/
 OAL_STATIC osal_s32 uapi_cfg80211_get_key(oal_wiphy_stru *wiphy,
     oal_net_device_stru *netdev,
-#ifdef CONTROLLER_CUSTOMIZATION
+#if defined(LINUX_VERSION_CODE) && defined(HIGH_KERNEL_VERSION3) && (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION3)
     osal_s32 link_id,
 #endif
     osal_u8 key_index,
@@ -1566,6 +1601,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_get_key(oal_wiphy_stru *wiphy,
     osal_u8                     auc_mac_addr[WLAN_MAC_ADDR_LEN];
     osal_s32 ret;
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_get_key::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EFAIL;
+    }
+#endif
     /* 1.1 入参检查 */
     if (OAL_UNLIKELY(wiphy == OAL_PTR_NULL || netdev == OAL_PTR_NULL ||
         cookie == OAL_PTR_NULL || callback == OAL_PTR_NULL)) {
@@ -1597,8 +1638,7 @@ OAL_STATIC osal_s32 uapi_cfg80211_get_key(oal_wiphy_stru *wiphy,
 
     payload_params.cookie = cookie;
     payload_params.callback = callback;
-    oam_info_log2(0, OAM_SF_ANY, "{uapi_cfg80211_get_key::key_idx:%d, pairwise:%d!}",
-        key_index, payload_params.pairwise);
+    oam_info_log2(0, OAM_SF_ANY, "{uapi_cfg80211_get_key::idx:%d, pairwise:%d!}", key_index, payload_params.pairwise);
     if (mac_addr != OAL_PTR_NULL) {
         oam_info_log4(0, OAM_SF_ANY, "{uapi_cfg80211_get_key::MAC ADDR: %02X:%02X:%02X:%02X:XX:XX}",
             /* 0:1:2:3:数组下标 */
@@ -1611,7 +1651,7 @@ OAL_STATIC osal_s32 uapi_cfg80211_get_key(oal_wiphy_stru *wiphy,
     if (ret != OAL_SUCC) {
         oam_warning_log1(0, OAM_SF_ANY, "{uapi_cfg80211_get_key::ret val[%d],change to -1}", ret);
         /* 对linux kernel的异常返回值要与内核异常定义匹配; 用自定义值可能会导致内核处理异常卡死 */
-        ret = -1;
+        ret = -OAL_EFAIL;
     }
     return ret;
 }
@@ -1637,7 +1677,7 @@ OAL_STATIC osal_s32 uapi_cfg80211_get_key(oal_wiphy_stru *wiphy,
 *****************************************************************************/
 OAL_STATIC osal_s32 uapi_cfg80211_remove_key(oal_wiphy_stru *wiphy,
     oal_net_device_stru *netdev,
-#ifdef CONTROLLER_CUSTOMIZATION
+#if defined(LINUX_VERSION_CODE) && defined(HIGH_KERNEL_VERSION3) && (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION3)
     osal_s32 link_id,
 #endif
     osal_u8 key_index,
@@ -1660,7 +1700,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_remove_key(oal_wiphy_stru *wiphy,
             (uintptr_t)wiphy, (uintptr_t)netdev);
         return -OAL_EINVAL;
     }
-
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_remove_key::dfr ing... status[%d]", wal_dfr_get_status());
+        return OAL_SUCC;
+    }
+#endif
     /* 2.1 消息参数准备 */
     payload_params.key_index = key_index;
     memset_s(payload_params.mac_addr, OAL_MAC_ADDR_LEN, 0, OAL_MAC_ADDR_LEN);
@@ -1716,7 +1761,7 @@ OAL_STATIC osal_s32 uapi_cfg80211_remove_key(oal_wiphy_stru *wiphy,
 
 *****************************************************************************/
 OAL_STATIC osal_s32 uapi_cfg80211_set_default_key(oal_wiphy_stru *wiphy, oal_net_device_stru *netdev,
-#ifdef CONTROLLER_CUSTOMIZATION
+#if defined(LINUX_VERSION_CODE) && defined(HIGH_KERNEL_VERSION3) && (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION3)
     osal_s32 link_id,
 #endif
     osal_u8 key_index,
@@ -1747,7 +1792,7 @@ OAL_STATIC osal_s32 uapi_cfg80211_set_default_key(oal_wiphy_stru *wiphy, oal_net
 
 *****************************************************************************/
 osal_s32 uapi_cfg80211_set_default_mgmt_key_etc(oal_wiphy_stru *wiphy, oal_net_device_stru *netdev,
-#ifdef CONTROLLER_CUSTOMIZATION
+#if defined(LINUX_VERSION_CODE) && defined(HIGH_KERNEL_VERSION3) && (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION3)
     osal_s32 link_id,
 #endif
     osal_u8 key_index)
@@ -1811,7 +1856,156 @@ OAL_STATIC osal_s32 uapi_cfg80211_set_channel(oal_wiphy_stru *wiphy, oal_ieee802
                      "{uapi_cfg80211_set_channel::should not call this function. call uapi_witp_set_channel!}");
     return -OAL_EFAIL;
 }
+#elif defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE <= KERNEL_VERSION(3, 5, 7))
+OAL_STATIC osal_s32 uapi_cfg80211_set_channel(oal_wiphy_stru *wiphy, oal_net_device_stru *netdev,
+    oal_ieee80211_channel *chan, oal_nl80211_channel_type channel_type)
+{
+    osal_u32 channel;
+    osal_s32 ret;
+    hmac_vap_stru *hmac_vap;
+
+    if (wiphy == OAL_PTR_NULL || chan == OAL_PTR_NULL || netdev == OAL_PTR_NULL) {
+        oam_warning_log0(0, OAM_SF_ANY, "{uapi_cfg80211_set_channel::invalid params}");
+        return -OAL_EINVAL;
+    }
+
+    hmac_vap = (hmac_vap_stru *)netdev->ml_priv;
+    if (hmac_vap == OAL_PTR_NULL) {
+        oam_warning_log0(0, OAM_SF_ANY, "{uapi_cfg80211_set_channel::hmac_vap is NULL}");
+        return -OAL_EINVAL;
+    }
+
+    hmac_vap->channel.band = chan->band;
+    hmac_vap->channel.en_bandwidth = WLAN_BAND_WIDTH_20M;
+    if (channel_type == NL80211_CHAN_HT40MINUS) {
+        hmac_vap->channel.en_bandwidth = WLAN_BAND_WIDTH_40MINUS;
+    } else if (channel_type == NL80211_CHAN_HT40PLUS) {
+        hmac_vap->channel.en_bandwidth = WLAN_BAND_WIDTH_40PLUS;
+    }
+
+    channel = (osal_u32)oal_ieee80211_frequency_to_channel((osal_s32)chan->center_freq);
+    ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(netdev), WLAN_MSG_W2H_CFG_CURRENT_CHANEL,
+        (osal_u8 *)&channel, OAL_SIZEOF(channel));
+    if (ret != OAL_SUCC) {
+        oam_warning_log0(0, OAM_SF_ANY, "{uapi_cfg80211_set_channel::failed.}");
+        return -OAL_EFAIL;
+    }
+
+    return OAL_SUCC;
+}
 #endif
+
+OAL_STATIC osal_u32 wal_cfg80211_get_channel(hmac_vap_stru *hmac_vap, oal_cfg80211_chan_def *chan_def)
+{
+    osal_u8 chan_idx;
+    osal_s32 ret;
+    if (hmac_vap->channel.band != WLAN_BAND_2G) {
+        return OAL_FAIL;
+    }
+
+    chan_idx = hmac_vap->channel.chan_idx;
+    /* 2.4G 信道对应信道下标 0 ~ 13 */
+    if (chan_idx < 0 || chan_idx > 13) {
+        return OAL_FAIL;
+    }
+
+    chan_def->chan = &g_ast_supported_channels_2ghz_info[chan_idx];
+    chan_def->width = wlan_bandwidth_to_ieee_chan_width(hmac_vap->channel.en_bandwidth,
+        mac_mib_get_high_throughput_option_implemented(hmac_vap));
+    ret = wal_get_center_freq1_from_freq_and_band(chan_def->chan->center_freq, chan_def->chan->band,
+        hmac_vap->channel.en_bandwidth, &chan_def->center_freq1);
+    chan_def->center_freq2 = 0;
+    if (ret != OAL_SUCC) {
+        oam_warning_log3(0, OAM_SF_ANY, "wal_cfg80211_get_channel fail:freq %d, band %d, bw %d",
+            chan_def->chan->center_freq, chan_def->chan->band, chan_def->width);
+        return OAL_FAIL;
+    }
+    return OAL_SUCC;
+}
+
+#ifdef _PRE_WLAN_FEATURE_P2P
+/*****************************************************************************
+ 功能描述  : 根据当前 vap 工作信道频宽，获取操作类
+*****************************************************************************/
+osal_u32 wal_cfg80211_get_operating_class(hmac_vap_stru *hmac_vap, osal_u8 *op_class)
+{
+    osal_u32 ret;
+    oal_cfg80211_chan_def chan_def = {0};
+    ret = wal_cfg80211_get_channel(hmac_vap, &chan_def);
+    if (ret != OAL_SUCC) {
+        oam_warning_log3(0, OAM_SF_ANY,
+            "wal_cfg80211_get_operating_class fail:band %hhu, chan_idx %hhu, bandwidth %hhu",
+            hmac_vap->channel.band, hmac_vap->channel.chan_idx, hmac_vap->channel.en_bandwidth);
+        return OAL_FAIL;
+    }
+
+    /* 2412 ~ 2472, channels 1 ~ 13 */
+    if (chan_def.center_freq1 >= 2412 && chan_def.center_freq1 <= 2472) {
+        if (chan_def.width > NL80211_CHAN_WIDTH_40) {
+            oam_warning_log4(0, OAM_SF_ANY,
+                "wal_cfg80211_get_operating_class fail:center_freq %hu, width %u, center_freq1 %d, center_freq2 %d",
+                chan_def.chan->center_freq, chan_def.width, chan_def.center_freq1, chan_def.center_freq2);
+            return OAL_FAIL;
+        }
+
+        if (chan_def.width == NL80211_CHAN_WIDTH_40) {
+            if (chan_def.center_freq1 > chan_def.chan->center_freq) {
+                *op_class = 83; /* 83 HT40+ */
+            } else {
+                *op_class = 84; /* 84 HT40- */
+            }
+        } else {
+            *op_class = 81; /* 20M 都是 81 */
+        }
+
+        return OAL_SUCC;
+    }
+
+    /* 暂不支持除 2G(1...13) 其他信道频段，后续新增需要适配 */
+
+    oam_warning_log4(0, OAM_SF_ANY,
+        "wal_cfg80211_get_operating_class fail:center_freq %hu, width %u, center_freq1 %d, center_freq2 %d",
+        chan_def.chan->center_freq, chan_def.width, chan_def.center_freq1, chan_def.center_freq2);
+
+    return OAL_FAIL;
+}
+#endif
+
+/*****************************************************************************
+ 功能描述  : 获取设备工作的频段，信道和带宽
+*****************************************************************************/
+osal_s32 uapi_cfg80211_get_channel(oal_wiphy_stru *wiphy, oal_wireless_dev_stru *wdev,
+#if defined(LINUX_VERSION_CODE) && defined(HIGH_KERNEL_VERSION1) && (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION1)
+    unsigned int link_id,
+#endif
+    oal_cfg80211_chan_def *chandef)
+{
+    hmac_vap_stru *hmac_vap;
+    oal_net_device_stru *netdev;
+    osal_u32 ret;
+
+    if (OAL_UNLIKELY(wiphy == OAL_PTR_NULL || wdev == OAL_PTR_NULL || chandef == OAL_PTR_NULL)) {
+        oam_warning_log0(0, OAM_SF_ANY, "{uapi_cfg80211_get_channel::invalid params}");
+        return -OAL_EINVAL;
+    }
+
+    netdev = wdev->netdev;
+    if (OAL_UNLIKELY(netdev == OAL_PTR_NULL)) {
+        return -OAL_EINVAL;
+    }
+
+    hmac_vap = (hmac_vap_stru *)netdev->ml_priv;
+    if (OAL_UNLIKELY(hmac_vap == OAL_PTR_NULL)) {
+        return -OAL_EINVAL;
+    }
+
+    ret = wal_cfg80211_get_channel(hmac_vap, chandef);
+    if (ret != OAL_SUCC) {
+        return -OAL_EFAIL;
+    }
+
+    return OAL_SUCC;
+}
 
 /*****************************************************************************
  功能描述  : 设置wiphy设备的 参数，RTS 门限阈值，分片门限阈值
@@ -1911,6 +2105,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_set_beacon(oal_wiphy_stru        *wiphy, oal_n
     osal_u8                ssid_len;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_set_beacon::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     if ((wiphy == OAL_PTR_NULL) || (dev == OAL_PTR_NULL) || (beacon_info == OAL_PTR_NULL)) {
         oam_error_log3(0, OAM_SF_ANY,
             "{uapi_cfg80211_set_beacon::wiphy = %x, dev = %x, beacon_info = %x!}", wiphy, dev,
@@ -2040,9 +2240,14 @@ OAL_STATIC osal_s32 uapi_cfg80211_add_beacon(oal_wiphy_stru *wiphy, oal_net_devi
     osal_u8 ssid_len = 0;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_add_beacon::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     if ((wiphy == OAL_PTR_NULL) || (net_dev == OAL_PTR_NULL) || (beacon_info == OAL_PTR_NULL)) {
-        oam_error_log3(0, OAM_SF_ANY,
-            "{uapi_cfg80211_add_beacon::wiphy = %x, net_dev = %x, beacon_info = %x!}",
+        oam_error_log3(0, OAM_SF_ANY, "{uapi_cfg80211_add_beacon::wiphy = %x, net_dev = %x, beacon_info = %x!}",
             wiphy, net_dev, beacon_info);
         return -OAL_EINVAL;
     }
@@ -2111,6 +2316,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_del_beacon(oal_wiphy_stru *wiphy, oal_net_devi
     osal_u8          vap_id;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_del_beacon::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     /* 参数合法性检查 */
     if ((wiphy == OAL_PTR_NULL) || (netdev == OAL_PTR_NULL)) {
         oam_error_log2(0, OAM_SF_ANY, "{uapi_cfg80211_del_beacon::wiphy = %x, netdev = %x!}",
@@ -2353,7 +2564,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_change_beacon(oal_wiphy_stru *wiphy, oal_net_d
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
     oam_info_log0(0, OAM_SF_ANY, "{uapi_cfg80211_change_beacon::enter here.}");
-
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_change_beacon::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     /* 参数合法性检查 */
     if ((OAL_PTR_NULL == wiphy) || (OAL_PTR_NULL == netdev) || (OAL_PTR_NULL == beacon_info)) {
         oam_error_log3(0, OAM_SF_ANY,
@@ -2486,7 +2702,7 @@ OAL_STATIC osal_s32 wal_cfg80211_set_channel_info(oal_wiphy_stru *wiphy, oal_net
     /* 获取vap id */
     hmac_vap = (hmac_vap_stru *)netdev->ml_priv;
     vap_id   = hmac_vap->vap_id;
-#ifdef CONTROLLER_CUSTOMIZATION
+#if defined(LINUX_VERSION_CODE) && defined(HIGH_KERNEL_VERSION2) && (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION2)
     chan_def = &(netdev->ieee80211_ptr->u.ap.preset_chandef);
 #else
     chan_def = &(netdev->ieee80211_ptr->preset_chandef);
@@ -2502,7 +2718,7 @@ OAL_STATIC osal_s32 wal_cfg80211_set_channel_info(oal_wiphy_stru *wiphy, oal_net
     l_center_freq2 = chan_def->center_freq2;
     l_channel      = chan_def->chan->hw_value;
 
-    oam_warning_log4(0, OAM_SF_ANY,
+    oam_notice_log4(0, OAM_SF_ANY,
         "{wal_cfg80211_set_channel_info::l_bandwidth = %d, l_center_freq1 = %d, l_center_freq2 = %d, l_channel = %d.}",
         l_bandwidth, l_center_freq1, l_center_freq2, l_channel);
 
@@ -2665,7 +2881,13 @@ OAL_STATIC osal_s32 uapi_cfg80211_start_ap(oal_wiphy_stru *wiphy, oal_net_device
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
     oam_info_log0(0, OAM_SF_ANY, "{uapi_cfg80211_start_ap::enter here.}");
-
+#ifdef _PRE_WLAN_FEATURE_DFR
+    /* DFR流程 AP恢复时允许start_ap 其余情况返回 */
+    if ((plat_is_device_in_recovery() == OSAL_TRUE) && (wal_dfr_get_status() != WAL_DFR_STA_AP_RECOVERY)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_start_ap::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     /* 参数合法性检查 */
     if ((wiphy == OAL_PTR_NULL) || (netdev == OAL_PTR_NULL) || (ap_settings == OAL_PTR_NULL)) {
         oam_error_log3(0, OAM_SF_ANY, "{uapi_cfg80211_start_ap::wiphy=%p,netdev=%p,ap_settings=%p!}",
@@ -2743,7 +2965,7 @@ return_handle:
 
 *****************************************************************************/
 OAL_STATIC osal_s32 uapi_cfg80211_stop_ap(oal_wiphy_stru *wiphy, oal_net_device_stru *netdev
-#ifdef CONTROLLER_CUSTOMIZATION
+#if defined(LINUX_VERSION_CODE) && defined(HIGH_KERNEL_VERSION1) && (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION1)
     , osal_u32 link_id
 #endif
 )
@@ -2760,6 +2982,13 @@ OAL_STATIC osal_s32 uapi_cfg80211_stop_ap(oal_wiphy_stru *wiphy, oal_net_device_
     (osal_void)memset_s(&vap_info, OAL_SIZEOF(vap_info), 0, OAL_SIZEOF(vap_info));
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    /* DFR流程, 仅允许P2P恢复时接受此命令(GO DOWN需要) */
+    if ((plat_is_device_in_recovery() == OSAL_TRUE) && (wal_dfr_get_status() != WAL_DFR_P2P_RECOVERY)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_stop_ap::dfr ing... status[%d]", wal_dfr_get_status());
+        return OAL_SUCC;
+    }
+#endif
     /* 参数合法性检查 */
     if ((OAL_PTR_NULL == wiphy) || (OAL_PTR_NULL == netdev)) {
         oam_error_log2(0, OAM_SF_ANY, "{uapi_cfg80211_stop_ap::wiphy = %p, netdev = %p!}",
@@ -2926,6 +3155,12 @@ static osal_s32 wal_cfg80211_sched_scan_do_start(oal_net_device_stru *netdev,
     osal_s32 ret;
     osal_s32 l_loop;
 
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "wal_cfg80211_sched_scan_do_start:dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EFAIL;
+    }
+#endif
     /* 初始化pno扫描的结构体信息 */
     memset_s(&pno_scan_info, OAL_SIZEOF(pno_scan_info), 0, OAL_SIZEOF(pno_scan_info));
 
@@ -2938,8 +3173,7 @@ static osal_s32 wal_cfg80211_sched_scan_do_start(oal_net_device_stru *netdev,
     for (l_loop = 0; l_loop < OAL_MIN(request->n_match_sets, MAX_PNO_SSID_COUNT); l_loop++) {
         ssid_tmp = &(request->match_sets[l_loop].ssid);
         if (ssid_tmp->ssid_len >= WLAN_SSID_MAX_LEN) {
-            oam_warning_log1(0, OAM_SF_SCAN,
-                "{uapi_cfg80211_sched_scan_start:: wrong ssid_len[%d]!}", ssid_tmp->ssid_len);
+            oam_warning_log1(0, OAM_SF_SCAN, "{uapi_cfg80211_sched_scan_start:ssid_len [%d]! err}", ssid_tmp->ssid_len);
             continue;
         }
         if (memcpy_s(pno_scan_info.match_ssid_set[l_loop].ssid, sizeof(pno_scan_info.match_ssid_set[l_loop].ssid),
@@ -2972,8 +3206,7 @@ static osal_s32 wal_cfg80211_sched_scan_do_start(oal_net_device_stru *netdev,
     ret = wal_sync_post2hmac_no_rsp(wal_util_get_vap_id(netdev), WLAN_MSG_W2H_CFG_CFG80211_START_SCHED_SCAN,
         (osal_u8 *)&pno_scan_info, OAL_SIZEOF(mac_pno_scan_stru));
     if (ret != OAL_SUCC) {
-        oam_warning_log1(0, OAM_SF_SCAN,
-            "{uapi_cfg80211_sched_scan_start::wal_sync_post2hmac_no_rsp fail[%d]!}", ret);
+        oam_warning_log1(0, OAM_SF_SCAN, "{uapi_cfg80211_sched_scan_start::wal_sync_post2hmac_no_rsp fail[%d]!}", ret);
         return -OAL_EBUSY;
     }
 
@@ -2992,6 +3225,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_sched_scan_start(oal_wiphy_stru *wiphy,
     osal_s32 ret;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_sched_scan_start::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     /* 参数合法性检查 */
     if ((wiphy == OAL_PTR_NULL) || (netdev == OAL_PTR_NULL) || (request == OAL_PTR_NULL)) {
         oam_error_log3(0, OAM_SF_CFG,
@@ -3054,6 +3293,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_sched_scan_stop(oal_wiphy_stru *wiphy, oal_net
     osal_s32 ret;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_sched_scan_stop::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     /* 参数合法性检查 */
     if ((OAL_PTR_NULL == wiphy) || (OAL_PTR_NULL == netdev)) {
         oam_error_log2(0, OAM_SF_CFG,
@@ -3112,9 +3357,28 @@ static osal_s32 wal_cfg80211_change_virtual_intf_check(oal_wiphy_stru *wiphy,
     return OAL_CONTINUE;
 }
 
+static osal_s32 wal_cfg80211_handle_station_mode(oal_net_device_stru *net_dev,
+    wlan_p2p_mode_enum_uint8 *p2p_mode, wlan_vap_mode_enum_uint8 *vap_mode)
+{
+    osal_s32 ret;
+
+#if defined(_PRE_PRODUCT_ID_HOST)
+    if (net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_AP) {
+        /* 下电APUT，切换netdev状态为station */
+        ret = wal_netdev_stop_ap_etc(net_dev);
+        if (ret != OAL_SUCC) {
+            return ret;
+        }
+        return wal_netdev_open_etc(net_dev, OAL_TRUE);
+    }
+#endif
+    return OAL_SUCC;
+}
+
 static osal_s32 wal_cfg80211_get_vap_mode_by_iftype(oal_net_device_stru *net_dev,
     enum nl80211_iftype type, wlan_p2p_mode_enum_uint8 *p2p_mode, wlan_vap_mode_enum_uint8 *vap_mode)
 {
+    osal_s32 ret;
     switch (type) {
         case NL80211_IFTYPE_MONITOR:
         case NL80211_IFTYPE_WDS:
@@ -3124,12 +3388,10 @@ static osal_s32 wal_cfg80211_get_vap_mode_by_iftype(oal_net_device_stru *net_dev
             return -OAL_EINVAL;
 
         case NL80211_IFTYPE_STATION:
-#if defined(_PRE_PRODUCT_ID_HOST)
-            if (net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_AP) {
-                /* 下电APUT，切换netdev状态为station */
-                return wal_netdev_stop_ap_etc(net_dev);
+            ret = wal_cfg80211_handle_station_mode(net_dev, p2p_mode, vap_mode);
+            if (ret != OAL_SUCC) {
+                return ret;
             }
-#endif
             if ((net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_GO) ||
                 (net_dev->ieee80211_ptr->iftype == NL80211_IFTYPE_P2P_CLIENT)) {
                 *vap_mode = WLAN_VAP_MODE_BSS_STA;
@@ -3169,6 +3431,44 @@ static osal_s32 wal_cfg80211_get_vap_mode_by_iftype(oal_net_device_stru *net_dev
 
 #endif /* _PRE_WLAN_FEATURE_P2P */
 
+osal_s32 wal_cfg80211_change_virtual_intf(oal_net_device_stru *net_dev, hmac_cfg_del_vap_param_stru *del_vap_param,
+    hmac_cfg_add_vap_param_stru *add_vap_param, enum nl80211_iftype type)
+{
+#ifdef _PRE_WLAN_FEATURE_P2P
+    hmac_vap_stru *hmac_vap = (hmac_vap_stru *)net_dev->ml_priv;
+    hmac_device_stru *hmac_device = hmac_res_get_mac_dev_etc(hmac_vap->device_id);
+    /* 在GC/GO的连接中将p2p_dev_clear置1，避免在删除vap成功后出现没vap存在情况下时清空hmac_device，清除上次的扫描结果 */
+    hmac_device->set_mode_iftype = type;
+    /* 如果当前模式和目的模式不同，则需要:
+        1. 停止 VAP
+        2. 删除 VAP
+        3. 重新创建对应模式VAP
+        4. 启动VAP
+    */
+    /* 停止VAP */
+    wal_netdev_stop_etc(net_dev);
+    /* 删除VAP */
+    del_vap_param->net_dev = net_dev;
+    /* 设备p2p 模式需要从net_device 中获取 */
+    del_vap_param->add_vap.p2p_mode = wal_wireless_iftype_to_mac_p2p_mode_etc(net_dev->ieee80211_ptr->iftype);
+    if (wal_cfg80211_del_vap_etc(del_vap_param)) {
+        return -OAL_EFAIL;
+    }
+
+    /* 重新创建对应模式VAP */
+    add_vap_param->net_dev = net_dev;
+
+    if (osal_unlikely(wal_cfg80211_add_vap_etc(add_vap_param) != OAL_SUCC)) {
+        oam_warning_log0(0, OAM_SF_CFG, "{uapi_cfg80211_change_virtual_intf_etc:wal_cfg80211_add_vap_etc return FAIL}");
+        return -OAL_EFAIL;
+    }
+
+    /* 启动VAP */
+    wal_netdev_open_etc(net_dev, OAL_FALSE);
+#endif // end of #ifdef _PRE_WLAN_FEATURE_P2P
+    return OAL_CONTINUE;
+}
+
 /*****************************************************************************
  转换AP，STA 状态
 *****************************************************************************/
@@ -3192,9 +3492,16 @@ osal_s32 uapi_cfg80211_change_virtual_intf_etc(oal_wiphy_stru *wiphy, osal_s32 l
     hmac_cfg_add_vap_param_stru add_vap_param = {0};
     osal_s32 ret;
     hmac_vap_stru *hmac_vap = (hmac_vap_stru *)net_dev->ml_priv;
-    hmac_device_stru *hmac_device;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    /* 如果是DFR流程中, 仅在P2P恢复时允许change */
+    if ((plat_is_device_in_recovery() == OSAL_TRUE) && (wal_dfr_get_status() != WAL_DFR_P2P_RECOVERY)) {
+        /* 记录下来 */
+        wal_dfr_save_p2p_change_record((hmac_vap_stru *)net_dev->ml_priv);
+        return -OAL_EINVAL;
+    }
+#endif
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE < KERNEL_VERSION(2,6,34))
     oal_net_device_stru *net_dev = OAL_PTR_NULL;
     ret = wal_cfg80211_change_virtual_intf_check(wiphy, l_ifindex, &net_dev, params, type);
@@ -3209,60 +3516,35 @@ osal_s32 uapi_cfg80211_change_virtual_intf_etc(oal_wiphy_stru *wiphy, osal_s32 l
     if ((ret != OAL_CONTINUE)) {
         return (ret > 0) ? -OAL_EFAIL : ret;
     }
+#endif /* _PRE_WLAN_FEATURE_P2P */
 
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 34))
 #if defined(_PRE_PRODUCT_ID_HOST)
     if (type == NL80211_IFTYPE_AP) {
         oam_warning_log0(0, OAM_SF_CFG, "uapi_cfg80211_change_virtual_intf_etc, change to ap.");
-        ret = wal_setup_ap_etc(net_dev);
-        return (ret > 0) ? -OAL_EFAIL : ret;
+        return (wal_setup_ap_etc(net_dev) == 0) ? OAL_SUCC : -OAL_EFAIL;
     }
 #endif
+#endif
 
+#ifdef _PRE_WLAN_FEATURE_P2P
     /* 设备为P2P 设备才需要进行change virtual interface */
     if (hmac_vap == OAL_PTR_NULL) {
         oam_error_log0(0, OAM_SF_CFG, "{uapi_cfg80211_change_virtual_intf_etc::dev->ml_priv fail!}");
         return -OAL_EFAIL;
     }
 
-    hmac_device = hmac_res_get_mac_dev_etc(hmac_vap->device_id);
-    /* 在GC/GO的连接中将p2p_dev_clear置1，避免在删除vap成功后出现没vap存在情况下时清空hmac_device，清除上次的扫描结果 */
-    hmac_device->set_mode_iftype = type;
-
-    /* 如果当前模式和目的模式不同，则需要:
-       1. 停止 VAP
-       2. 删除 VAP
-       3. 重新创建对应模式VAP
-       4. 启动VAP
-    */
-    /* 停止VAP */
-    wal_netdev_stop_etc(net_dev);
-    /* 删除VAP */
-    del_vap_param.net_dev = net_dev;
-    /* 设备p2p 模式需要从net_device 中获取 */
-    del_vap_param.add_vap.p2p_mode = wal_wireless_iftype_to_mac_p2p_mode_etc(net_dev->ieee80211_ptr->iftype);
-    if (wal_cfg80211_del_vap_etc(&del_vap_param)) {
-        return -OAL_EFAIL;
-    }
-
-    /* 重新创建对应模式VAP */
-    add_vap_param.net_dev = net_dev;
     add_vap_param.add_vap.vap_mode = vap_mode;
     add_vap_param.add_vap.p2p_mode = p2p_mode;
-    if (osal_unlikely(wal_cfg80211_add_vap_etc(&add_vap_param) != OAL_SUCC)) {
-        oam_warning_log0(0, OAM_SF_CFG, "{uapi_cfg80211_change_virtual_intf_etc:wal_cfg80211_add_vap_etc return FAIL}");
-        return -OAL_EFAIL;
+    ret = wal_cfg80211_change_virtual_intf(net_dev, &del_vap_param, &add_vap_param, type);
+    if (ret != OAL_CONTINUE) {
+        return ret;
     }
-
-    /* 启动VAP */
-    wal_netdev_open_etc(net_dev, OAL_FALSE);
-#endif /* _PRE_WLAN_FEATURE_P2P */
-
-#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(2,6,34))
-    net_dev->ieee80211_ptr->iftype = type;
-#endif
-#ifdef _PRE_WLAN_FEATURE_P2P
     oam_warning_log3(0, OAM_SF_CFG, "uapi_cfg80211_change_virtual_intf_etc, vap_mode[%d], p2p_mode[%d] iftype[%d].",
         vap_mode, p2p_mode, type);
+#endif /* _PRE_WLAN_FEATURE_P2P */
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(2,6,34))
+    net_dev->ieee80211_ptr->iftype = type;
 #endif
     return OAL_SUCC;
 }
@@ -3335,6 +3617,13 @@ OAL_STATIC osal_s32 uapi_cfg80211_del_station(oal_wiphy_stru        *wiphy,
 #endif
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    /* DFR流程 AP恢复时允许add_key 其余情况返回 */
+    if ((plat_is_device_in_recovery() == OSAL_TRUE) && (wal_dfr_get_status() != WAL_DFR_STA_AP_RECOVERY)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_del_station::dfr ing... status[%d]", wal_dfr_get_status());
+        return OAL_SUCC;
+    }
+#endif
     if (OAL_PTR_NULL == wiphy || OAL_PTR_NULL == dev) {
         return -OAL_EFAUL;
     }
@@ -3412,6 +3701,9 @@ OAL_STATIC osal_void wal_cfg80211_fill_station_stats(oal_station_info_stru *sta_
     sta_info->tx_packets = stats->tx_packets;
     sta_info->rx_bytes  = stats->rx_bytes;
     sta_info->tx_bytes  = stats->tx_bytes;
+    sta_info->bss_param.flags = stats->bss_param.flags;
+    sta_info->bss_param.dtim_period = stats->bss_param.dtim_period;
+    sta_info->bss_param.beacon_interval = stats->bss_param.beacon_interval;
 
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0))
     /* 适配linux 4.0.修改为BIT(NL80211_STA_INFO_SIGNAL)等. */
@@ -3570,6 +3862,7 @@ OAL_STATIC osal_void wal_cfg80211_fill_station_info(oal_station_info_stru *sta_i
     sta_info->filled |= BIT(NL80211_STA_INFO_TX_FAILED);
     sta_info->filled |= BIT(NL80211_STA_INFO_RX_DROP_MISC);
     sta_info->filled |= BIT(NL80211_STA_INFO_TX_BITRATE);
+    sta_info->filled |= BIT(NL80211_STA_INFO_BSS_PARAM);
 #else
     sta_info->filled |= STATION_INFO_SIGNAL;
     sta_info->filled |= STATION_INFO_RX_PACKETS;
@@ -3577,6 +3870,7 @@ OAL_STATIC osal_void wal_cfg80211_fill_station_info(oal_station_info_stru *sta_i
 
     sta_info->filled |= STATION_INFO_RX_BYTES;
     sta_info->filled |= STATION_INFO_TX_BYTES;
+    sta_info->filled |= STATION_INFO_BSS_PARAM;
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(2, 6, 37))
     sta_info->filled |= STATION_INFO_TX_RETRIES;
     sta_info->filled |= STATION_INFO_TX_FAILED;
@@ -3654,6 +3948,23 @@ OAL_STATIC osal_s32 wal_cfg80211_get_station_event_proc(oal_net_device_stru *dev
     return OAL_SUCC;
 }
 
+static osal_void wal_cfg80211_fill_station_info_ext(oal_station_info_stru *sta_info, hmac_vap_stru *hmac_vap)
+{
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 5, 0))
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE < KERNEL_VERSION(4, 14, 0))
+#ifdef KERNEL_4_9_ADAP
+    sta_info->filled |= BIT(NL80211_STA_INFO_NOISE);
+    sta_info->noise = hmac_vap->station_info.noise;
+    sta_info->filled |= BIT(NL80211_STA_INFO_SNR);
+    sta_info->snr = OAL_MAX(hmac_vap->station_info_extend.c_snr_ant0,
+                            hmac_vap->station_info_extend.c_snr_ant1);
+    sta_info->filled |= BIT(NL80211_STA_INFO_CNAHLOAD);
+    sta_info->chload = hmac_vap->station_info.chload;
+#endif
+#endif
+#endif
+}
+
 /*****************************************************************************
  功能描述  : 获取station信息
  输入参数  : oal_wiphy_stru        *wiphy,
@@ -3673,6 +3984,12 @@ osal_s32 uapi_cfg80211_get_station(oal_wiphy_stru *wiphy, oal_net_device_stru *d
     mac_station_info_stru info = {0};
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_get_station::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     if ((wiphy == OSAL_NULL) || (dev == OSAL_NULL) || (mac == OSAL_NULL) || (sta_info == OSAL_NULL)) {
         oam_error_log3(0, 0, "uapi_cfg80211_get_station::null ptr, wiphy[0x%p],dev[0x%p],mac[0x%p]!",
             (uintptr_t)wiphy, (uintptr_t)dev, (uintptr_t)mac);
@@ -3711,40 +4028,7 @@ osal_s32 uapi_cfg80211_get_station(oal_wiphy_stru *wiphy, oal_net_device_stru *d
 
     /* 正常结束  */
     wal_cfg80211_fill_station_info(sta_info, &hmac_vap->station_info);
-
-#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 5, 0))
-#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE < KERNEL_VERSION(4, 14, 0))
-#ifdef KERNEL_4_9_ADAP
-    sta_info->filled |= BIT(NL80211_STA_INFO_NOISE);
-    sta_info->noise = hmac_vap->station_info.noise;
-    sta_info->filled |= BIT(NL80211_STA_INFO_SNR);
-    sta_info->snr = OAL_MAX(hmac_vap->station_info_extend.c_snr_ant0,
-                            hmac_vap->station_info_extend.c_snr_ant1);
-    sta_info->filled |= BIT(NL80211_STA_INFO_CNAHLOAD);
-    sta_info->chload = hmac_vap->station_info.chload;
-#endif
-#endif
-#endif
-    return OAL_SUCC;
-}
-
-/*****************************************************************************
- 功能描述  : 删除用户
- 输入参数  : oal_wiphy_stru *wiphy
-             oal_net_device *dev
-             osal_u8 *mac         用户mac 地址
-             oal_station_parameters_stru *sta_parms 用户参数
- 输出参数  : 无
- 返 回 值  : OAL_STATIC osal_s32
-
- 修改历史      :
-  1.日    期   : 2013年11月13日
-    修改内容   : 新生成函数
-
-*****************************************************************************/
-OAL_STATIC osal_s32 uapi_cfg80211_dump_station(oal_wiphy_stru *wiphy, oal_net_device_stru *dev,
-    osal_s32 int_index, osal_u8 *mac, oal_station_info_stru *sta_info)
-{
+    wal_cfg80211_fill_station_info_ext(sta_info, hmac_vap);
     return OAL_SUCC;
 }
 
@@ -3919,6 +4203,12 @@ OAL_STATIC oal_wireless_dev_stru *uapi_cfg80211_add_virtual_intf(oal_wiphy_stru 
     (osal_void)memset_s(&vap_info, OAL_SIZEOF(vap_info), 0, OAL_SIZEOF(vap_info));
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_add_virtual_intf::dfr ing... status[%d]", wal_dfr_get_status());
+        return ERR_PTR(-EINVAL);
+    }
+#endif
     /* 1.1 入参检查 */
     if ((OAL_PTR_NULL == wiphy) || (OAL_PTR_NULL == name) || (OAL_PTR_NULL == params)) {
         oam_error_log3(0, OAM_SF_CFG, "{uapi_cfg80211_add_virtual_intf:: ptr null, wiphy %p, name %p, params %p!}",
@@ -4066,6 +4356,7 @@ OAL_STATIC oal_wireless_dev_stru *uapi_cfg80211_add_virtual_intf(oal_wiphy_stru 
 #if defined (_PRE_WLAN_WIRELESS_EXT) && defined(CONFIG_WIRELESS_EXT)
     net_dev->wireless_handlers             = &g_st_iw_handler_def_etc;
 #endif
+    net_dev->netdev_ops                    = &g_st_wal_net_dev_ops_etc;
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 10, 44))
     net_dev->ethtool_ops                   = &g_st_wal_ethtool_ops_etc;
 #endif
@@ -4203,6 +4494,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_del_virtual_intf(oal_wiphy_stru *wiphy, oal_wi
     osal_s32 ret;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_del_virtual_intf::dfr ing..status[%d]", wal_dfr_get_status());
+        return OAL_SUCC;
+    }
+#endif
     if (OAL_UNLIKELY((OAL_PTR_NULL == wiphy) || (OAL_PTR_NULL == wdev))) {
         oam_error_log2(0, OAM_SF_ANY, "{uapi_cfg80211_del_virtual_intf::wiphy or wdev null ptr error %p, %p!}",
             (uintptr_t)wiphy, (uintptr_t)wdev);
@@ -4396,6 +4693,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_set_pmksa(oal_wiphy_stru *wiphy,
     mac_cfg_pmksa_param_stru cfg_pmksa_param;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_set_pmksa::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     (osal_void)memset_s(&cfg_pmksa_param, OAL_SIZEOF(cfg_pmksa_param), 0, OAL_SIZEOF(cfg_pmksa_param));
     cfg_pmksa = &cfg_pmksa_param;
 
@@ -4453,6 +4756,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_del_pmksa(oal_wiphy_stru *wiphy,
     mac_cfg_pmksa_param_stru cfg_pmksa_param;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_del_pmksa::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     (osal_void)memset_s(&cfg_pmksa_param, OAL_SIZEOF(cfg_pmksa_param), 0, OAL_SIZEOF(cfg_pmksa_param));
     cfg_pmksa = &cfg_pmksa_param;
 
@@ -4509,6 +4818,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_flush_pmksa(oal_wiphy_stru *wiphy, oal_net_dev
     hmac_vap_stru                   *hmac_vap;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_flush_pmksa::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     if ((OAL_PTR_NULL == wiphy) || (OAL_PTR_NULL == net_device)) {
         oam_error_log2(0, OAM_SF_CFG, "{uapi_cfg80211_flush_pmksa::param null! wiphy[%p], net_device[%p]!!}",
             (uintptr_t)wiphy, (uintptr_t)net_device);
@@ -4655,6 +4970,49 @@ OAL_STATIC osal_s32 wal_drv_remain_on_channel_event_proc(oal_wireless_dev_stru *
     return OAL_SUCC;
 }
 
+osal_s32 wal_cfg80211_remain_on_channel_wait_condition(const void *param)
+{
+    hmac_vap_stru *hmac_vap = (hmac_vap_stru *)param;
+    /* 判断当前状态是否能进入 listen req，wait_scan 状态下再进行 listen req 扫描，状态机处理会异常 */
+    return (hmac_vap->vap_state != MAC_VAP_STATE_STA_WAIT_SCAN);
+}
+
+OAL_STATIC osal_s32 wal_drv_remain_on_channel_state_prepare(hmac_device_stru *hmac_device, hmac_vap_stru *hmac_vap,
+    oal_net_device_stru *netdev, wlan_ieee80211_roc_type_uint8 roc_type)
+{
+    osal_s32 ret;
+    hmac_scan_stru *scan_mgmt = OAL_PTR_NULL;
+    if (hmac_vap->vap_state == MAC_VAP_STATE_LISTEN) {
+        /* tx mgmt roc 优先级低,可以被自己的80211 roc以及80211 scan打断 */
+        oam_warning_log2(0, OAM_SF_P2P, "vap_id[%d] {wal_drv_remain_on_channel::new roc type[%d],cancel old roc!}",
+            hmac_vap->vap_id, roc_type);
+        ret = wal_p2p_stop_roc(hmac_vap, netdev);
+        if (ret < 0) {
+            return -OAL_EFAIL;
+        }
+    }
+
+    scan_mgmt = &(hmac_device->scan_mgmt);
+    if (osal_wait_interruptible(&scan_mgmt->roc_wait_queue, wal_cfg80211_remain_on_channel_wait_condition,
+        hmac_vap) < 0) {
+        oam_warning_log1(0, OAM_SF_CFG, "vap_id[%d] {wal_drv_remain_on_channel::start new roc fail}",
+            hmac_vap->vap_id);
+        return -OAL_EFAIL;
+    }
+
+    return OAL_SUCC;
+}
+
+OAL_STATIC osal_void wal_increase_remain_on_channel_cookie(hmac_device_stru *hmac_device, osal_u64 *cookie)
+{
+    *cookie = ++hmac_device->st_p2p_info.ull_last_roc_id;
+    /* 自加为0，再加一次 */
+    if (*cookie == 0) {
+        *cookie = ++hmac_device->st_p2p_info.ull_last_roc_id;
+    }
+    return;
+}
+
 /*****************************************************************************
  保持在指定信道
 *****************************************************************************/
@@ -4674,16 +5032,15 @@ OAL_STATIC osal_s32 wal_drv_remain_on_channel(oal_wiphy_stru *wiphy, oal_wireles
         return l_ret;
     }
 
-    /* tx mgmt roc 优先级低,可以被自己的80211 roc以及80211 scan打断 */
     netdev = wdev->netdev;
     hmac_vap = (hmac_vap_stru *)netdev->ml_priv;
-    if (hmac_vap->vap_state == MAC_VAP_STATE_LISTEN) {
-        oam_warning_log2(0, OAM_SF_P2P, "vap_id[%d] {wal_drv_remain_on_channel::new roc type[%d],cancel old roc!}",
-            hmac_vap->vap_id, roc_type);
-        l_ret = wal_p2p_stop_roc(hmac_vap, netdev);
-        if (l_ret < 0) {
-            return -OAL_EFAIL;
-        }
+    hmac_device = (hmac_device_stru *)hmac_res_get_mac_dev_etc(hmac_vap->device_id);
+
+    l_ret = wal_drv_remain_on_channel_state_prepare(hmac_device, hmac_vap, netdev, roc_type);
+    if (l_ret != OAL_SUCC) {
+        oam_warning_log1(0, OAM_SF_P2P, "vap_id[%d] {wal_drv_remain_on_channel::check state failed!}",
+            hmac_vap->vap_id);
+        return l_ret;
     }
 
     /* 2.1 消息参数准备 */
@@ -4697,14 +5054,21 @@ OAL_STATIC osal_s32 wal_drv_remain_on_channel(oal_wiphy_stru *wiphy, oal_wireles
     if (roc_type == IEEE80211_ROC_TYPE_NORMAL) {
         /* 将cookie+1值提前，保证驱动侧扫描的cookie值一致避免两次扫描cookie值弄混的现象 */
         /* 设置cookie 值. cookie值上层调用需要判断是否是这次的发送导致的callback */
-        hmac_device = (hmac_device_stru *)hmac_res_get_mac_dev_etc(hmac_vap->device_id);
-        *pull_cookie = ++hmac_device->st_p2p_info.ull_last_roc_id;
-        if (*pull_cookie == 0) {
-            *pull_cookie = ++hmac_device->st_p2p_info.ull_last_roc_id;
-        }
-
+        wal_increase_remain_on_channel_cookie(hmac_device, pull_cookie);
         /* 保存cookie 值，下发给HMAC 和DMAC */
         remain_param.cookie = hmac_device->st_p2p_info.ull_last_roc_id;
+
+#ifdef _PRE_WLAN_FEATURE_P2P
+        if (is_p2p_go(hmac_vap)) {
+            /* P2P GO 场景下不做信道切离工作进行 p2p_listen 监听，保持 GO 工作信道做 listen */
+            oam_warning_log4(0, OAM_SF_P2P,
+                "{wal_drv_remain_on_channel::p2p go listen drop! l_channel=%d, duration=%d, cookie 0x%x, roc type=%d!}",
+            remain_param.listen_channel, duration, *pull_cookie, roc_type);
+            oal_cfg80211_ready_on_channel_etc(wdev, *pull_cookie, chan, duration, GFP_KERNEL);
+            /* 不返错误，避免打断wpa_supplicant p2p_find 和 p2p_listen 流程 */
+            return OAL_SUCC;
+        }
+#endif
     }
 
     /***************************************************************************
@@ -4748,6 +5112,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_remain_on_channel(oal_wiphy_stru *wiphy,
     osal_s32 ret;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_remain_on_channel::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     ret = wal_drv_remain_on_channel(wiphy, wdev, chan, duration, pull_cookie, IEEE80211_ROC_TYPE_NORMAL);
     return (ret > 0) ? -OAL_EFAIL : ret;
 }
@@ -4773,6 +5143,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_cancel_remain_on_channel(oal_wiphy_stru *wiphy
     osal_s32                        l_ret;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_cancel_remain_on_channel::dfr ing..[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     if ((OAL_PTR_NULL == wiphy) || (OAL_PTR_NULL == wdev)) {
         oam_error_log2(0, OAM_SF_P2P,
             "{uapi_cfg80211_cancel_remain_on_channel::wiphy or wdevis null,error %p, %p}",
@@ -4970,7 +5346,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_mgmt_tx(oal_wiphy_stru                *wiphy,
     offchan = params->offchan;
     wait    = params->wait;
 #endif
-
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_mgmt_tx::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     /* 1.1 入参检查 */
     if ((OAL_PTR_NULL == wiphy) || (OAL_PTR_NULL == wdev) ||
         (OAL_PTR_NULL == pull_cookie) || (OAL_PTR_NULL == buf)) {
@@ -5197,7 +5578,7 @@ osal_void uapi_cfg80211_mgmt_frame_register_etc(struct wiphy *wiphy, struct wire
 }
 
 osal_s32 uapi_cfg80211_set_bitrate_mask_etc(struct wiphy *wiphy, struct net_device *dev,
-#ifdef CONTROLLER_CUSTOMIZATION
+#if defined(LINUX_VERSION_CODE) && defined(HIGH_KERNEL_VERSION1) && (LINUX_VERSION_CODE >= HIGH_KERNEL_VERSION1)
     osal_u32 link_id,
 #endif
     const u8 *peer,
@@ -5428,6 +5809,12 @@ static osal_s32 uapi_cfg80211_set_power_mgmt(oal_wiphy_stru  *wiphy, oal_net_dev
     osal_s32                    l_ret;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if ((plat_is_device_in_recovery() == OSAL_TRUE) && (wal_dfr_get_status() != WAL_DFR_STA_AP_RECOVERY)) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_set_power_mgmt::dfr ing... status[%d]", wal_dfr_get_status());
+        return OAL_SUCC;
+    }
+#endif
     if (OAL_UNLIKELY((OAL_PTR_NULL == wiphy) || (OAL_PTR_NULL == netdev))) {
         oam_error_log2(0, OAM_SF_ANY,
             "{uapi_cfg80211_set_power_mgmt::wiphy or wdev null ptrerror %p, %p!}",
@@ -5473,6 +5860,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_update_ft_ies(oal_wiphy_stru *wiphy,
     mac_cfg80211_ft_ies_stru cfg_mac_ft_ies;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_update_ft_ies::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EINVAL;
+    }
+#endif
     (osal_void)memset_s(&cfg_mac_ft_ies, OAL_SIZEOF(cfg_mac_ft_ies), 0, OAL_SIZEOF(cfg_mac_ft_ies));
     mac_ft_ies = &cfg_mac_ft_ies;
 
@@ -5530,6 +5923,13 @@ osal_s32 uapi_cfg80211_dump_survey_etc(oal_wiphy_stru *wiphy, oal_net_device_str
 {
     hmac_survey_info_stru survey_info = {0};
     osal_s32 ret;
+
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_dump_survey_etc::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EFAIL;
+    }
+#endif
     ret = hmac_cfg80211_dump_survey_etc(wiphy, netdev, l_idx, &survey_info);
 
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4,0,0))
@@ -5565,6 +5965,12 @@ OAL_STATIC osal_void uapi_cfg80211_abort_scan(oal_wiphy_stru *wiphy, oal_wireles
     oal_net_device_stru *netdev;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_abort_scan::dfr ing... status[%d]", wal_dfr_get_status());
+        return;
+    }
+#endif
     /* 1.1 入参检查 */
     if ((OAL_PTR_NULL == wiphy) || (OAL_PTR_NULL == wdev)) {
         oam_error_log2(0, OAM_SF_CFG, "{uapi_cfg80211_abort_scan::wiphy or wdev is null, %p, %p!}",
@@ -5626,6 +6032,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_set_rekey_offload(oal_wiphy_stru *wiphy, oal_n
     osal_u32                 ret;
 
     wal_record_wifi_external_log(WLAN_WIFI_CFG80211_OPS, __func__);
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_set_rekey_offload::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_EFAIL;
+    }
+#endif
     if (memcpy_s(rekey_params.kck, MAC_REKEY_OFFLOAD_KCK_LEN,
                  rekey_info->kck, MAC_REKEY_OFFLOAD_KCK_LEN) != EOK) {
         oam_error_log0(0, OAM_SF_ANY, "{uapi_cfg80211_set_rekey_offload::kck mem safe function err!}");
@@ -5734,6 +6146,12 @@ OAL_STATIC osal_s32 uapi_cfg80211_update_p2p_ie(oal_wiphy_stru *wiphy, oal_net_d
     osal_u32 ie_len;
     osal_u16 code;
 
+#ifdef _PRE_WLAN_FEATURE_DFR
+    if (plat_is_device_in_recovery() == OSAL_TRUE) {
+        oam_warning_log1(0, OAM_SF_ANY, "uapi_cfg80211_update_p2p_ie::dfr ing... status[%d]", wal_dfr_get_status());
+        return -OAL_FAIL;
+    }
+#endif
     if (p2p_ie_info == OAL_PTR_NULL || p2p_ie_info->ie == OAL_PTR_NULL) {
         oam_warning_log0(0, OAM_SF_ANY, "{uapi_cfg80211_update_p2p_ie::para invalid.}");
         return -OAL_FAIL;
@@ -5770,7 +6188,7 @@ OAL_STATIC oal_cfg80211_ops_stru  g_wal_cfg80211_ops = {
 #else
     .set_default_mgmt_key     = uapi_cfg80211_set_default_key,
 #endif
-#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE <= KERNEL_VERSION(2,6,34))
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE <= KERNEL_VERSION(3, 5, 7))
     .set_channel              = uapi_cfg80211_set_channel,
 #endif
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(2,6,34))
@@ -5795,7 +6213,6 @@ OAL_STATIC oal_cfg80211_ops_stru  g_wal_cfg80211_ops = {
     .del_station              = uapi_cfg80211_del_station,
     .change_station           = uapi_cfg80211_change_station,
     .get_station              = uapi_cfg80211_get_station,
-    .dump_station             = uapi_cfg80211_dump_station,
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3,9,0))
     .dump_survey              = uapi_cfg80211_dump_survey_etc,
 #endif
@@ -5834,16 +6251,13 @@ OAL_STATIC oal_cfg80211_ops_stru  g_wal_cfg80211_ops = {
     .set_rekey_data           = uapi_cfg80211_set_rekey_offload,
 #endif
 #ifdef _PRE_WLAN_FEATURE_WPA3
-#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4,1,4))
-#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE < KERNEL_VERSION(5,11,0))
     .external_auth = uapi_cfg80211_external_auth_status,
-#endif
-#endif
     .update_owe_info = uapi_cfg80211_update_owe_info,
 #endif
 #ifdef CONTROLLER_CUSTOMIZATION
     .update_p2p_ie = uapi_cfg80211_update_p2p_ie,
 #endif
+    .get_channel = uapi_cfg80211_get_channel,
 };
 
 /*****************************************************************************
@@ -5942,12 +6356,114 @@ static osal_void wal_cfg_80211_init_p2p_wiphy(oal_wiphy_stru *wiphy, osal_u8 dev
 #endif   /* LINUX_VERSION_CODE >= KERNEL_VERSION(3,10,44) */
 }
 
+#ifdef _PRE_WLAN_FEATURE_11AX
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4,19,0))
+OSAL_STATIC osal_s32 wal_cfg_init_sta_he_cap_ext(oal_net_device_stru *net_dev,
+    struct ieee80211_sband_iftype_data *iftype_data)
+{
+    osal_s32 ret;
+    frw_msg cfg_info;
+    mac_sta_he_cap_info sta_he_cap_info = {0};
+
+    if (net_dev == OSAL_NULL || iftype_data == OSAL_NULL) {
+        return OAL_FAIL;
+    }
+
+    (void)memset_s(&cfg_info, sizeof(cfg_info), 0, sizeof(cfg_info));
+
+    cfg_msg_init(OSAL_NULL, 0, (osal_u8 *)&sta_he_cap_info, sizeof(sta_he_cap_info), &cfg_info);
+
+    ret = send_sync_cfg_to_host(wal_util_get_vap_id(net_dev), WLAN_MSG_W2H_CFG_GET_11AX_CAPINFO, &cfg_info);
+
+    if ((ret != OAL_SUCC) || (cfg_info.rsp == OSAL_NULL)) {
+        oam_warning_log1(0, OAM_SF_ANY, "{wal_cfg_init_sta_he_cap:: return err code %d!}", ret);
+        return OAL_FAIL;
+    }
+
+    if (memcpy_s(iftype_data->he_cap.he_cap_elem.mac_cap_info, sizeof(iftype_data->he_cap.he_cap_elem.mac_cap_info),
+        &sta_he_cap_info.mac_cap_info, sizeof(sta_he_cap_info.mac_cap_info)) != EOK) {
+        return OAL_FAIL;
+    }
+
+    if (memcpy_s(iftype_data->he_cap.he_cap_elem.phy_cap_info, sizeof(iftype_data->he_cap.he_cap_elem.phy_cap_info),
+        &sta_he_cap_info.phy_cap_info, sizeof(sta_he_cap_info.phy_cap_info)) != EOK) {
+        return OAL_FAIL;
+    }
+
+    if (memcpy_s(iftype_data->he_cap.ppe_thres, sizeof(iftype_data->he_cap.ppe_thres),
+        &sta_he_cap_info.ppe_thres, sizeof(sta_he_cap_info.ppe_thres)) != EOK) {
+        return OAL_FAIL;
+    }
+
+    if (memcpy_s(&iftype_data->he_cap.he_mcs_nss_supp, sizeof(iftype_data->he_cap.he_mcs_nss_supp),
+        &sta_he_cap_info.mcs_info, sizeof(sta_he_cap_info.mcs_info)) != EOK) {
+        return OAL_FAIL;
+    }
+    return OAL_SUCC;
+}
+
+osal_void wal_cfg_init_sta_he_cap(oal_net_device_stru *net_dev)
+{
+    osal_u8 i = 0;
+    hmac_device_stru *hmac_device = OSAL_NULL;
+    oal_wiphy_stru *wiphy = OSAL_NULL;
+    static osal_u8 set_flag = OSAL_FALSE;
+    /*
+        给wiphy赋sta he信息, IE从vap读取; 注意add vap(即open netdev)后才会有对应的he ie信息;
+        故此接口在open netdev后调用, 赋值一次即可
+    */
+    if (set_flag == OSAL_TRUE) {
+        return;
+    }
+
+    if (net_dev == OSAL_NULL) {
+        return;
+    }
+
+    hmac_device = hmac_res_get_mac_dev_etc(0);
+    if (hmac_device == OSAL_NULL) {
+        return;
+    }
+
+    wiphy = hmac_device->wiphy;
+    if (wiphy == OSAL_NULL) {
+        return;
+    }
+
+    wifi_printf("wal_cfg_init_sta_he_cap num[%d]\r\n", WLAN_BAND_CAP_IFTYPE_NUM);
+
+    (void)memset_s(g_iftype_data, WLAN_BAND_CAP_IFTYPE_NUM * sizeof(struct ieee80211_sband_iftype_data),
+        0, WLAN_BAND_CAP_IFTYPE_NUM * sizeof(struct ieee80211_sband_iftype_data));
+
+    for (; i < WLAN_BAND_CAP_IFTYPE_NUM; i++) {
+        g_iftype_data[i].he_cap.has_he = OSAL_TRUE;
+        g_iftype_data[i].types_mask = BIT(NL80211_IFTYPE_STATION);
+        /* 初始化无效值, 由实际能力填写 */
+        (void)memset_s(&g_iftype_data[i].he_cap.he_mcs_nss_supp, sizeof(g_iftype_data[i].he_cap.he_mcs_nss_supp),
+            0xff, sizeof(g_iftype_data[i].he_cap.he_mcs_nss_supp));
+        /* 根据vap信息填充he能力 */
+        if (wal_cfg_init_sta_he_cap_ext(net_dev, &g_iftype_data[i]) != OAL_SUCC) {
+            return;
+        }
+    }
+    g_st_supported_band_2ghz_info.n_iftype_data = WLAN_BAND_CAP_IFTYPE_NUM;
+    g_st_supported_band_2ghz_info.iftype_data = (struct ieee80211_sband_iftype_data *)g_iftype_data;
+    /* 标识已赋过he信息, 无需重复进入 */
+    set_flag = OSAL_TRUE;
+}
+#endif
+#endif /* end of _PRE_WLAN_FEATURE_11AX */
+
 static osal_void wal_cfg_80211_init_wiphy(oal_wiphy_stru *wiphy, osal_u8 dev_id)
 {
     wiphy->interface_modes = BIT(NL80211_IFTYPE_STATION) | BIT(NL80211_IFTYPE_AP);
 
     wal_cfg_80211_init_p2p_wiphy(wiphy, dev_id);
     wiphy->max_scan_ssids             = WLAN_SCAN_REQ_MAX_SSID;
+
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE <= KERNEL_VERSION(3, 5, 7))
+    wiphy->flags |= WIPHY_FLAG_HAVE_AP_SME;
+#endif
 
 #if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(2,6,34))
     wiphy->max_scan_ie_len = WAL_MAX_SCAN_IE_LEN;
@@ -5970,8 +6486,11 @@ static osal_void wal_cfg_80211_init_wiphy(oal_wiphy_stru *wiphy, osal_u8 dev_id)
     wiphy->flags |= 0x200; /* 0x200 offload 标志 */
 #endif
 
-#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3,14,0))
-    /* linux 3.14 版本升级，管制域重新修改 */
+#if defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4,0,0))
+    /* 4.0 版本开始，新增REGULATORY_WIPHY_SELF_MANAGED字段，允许驱动向内核同步管制域，与REGULATORY_CUSTOM_REG字段互斥 */
+    wiphy->regulatory_flags |= REGULATORY_WIPHY_SELF_MANAGED;
+#elif defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3,14,0))
+    /* linux 3.14~4.0 版本，管制域配置为REGULATORY_CUSTOM_REG */
     wiphy->regulatory_flags |= REGULATORY_CUSTOM_REG;
 #elif defined(LINUX_VERSION_CODE) &&  (LINUX_VERSION_CODE >= KERNEL_VERSION(2,6,34))
     /* 管制域配置 */
@@ -6015,6 +6534,7 @@ static osal_u32 wal_init_vap(hmac_device_stru *hmac_device, osal_u8 dev_id)
         return (osal_u32)ret;
     }
 #if defined(WSCFG_WLAN_INIT_VAP_COUNT) &&(WSCFG_WLAN_INIT_VAP_COUNT >= WLAN_INIT_WLAN0_P2P0_VAP_CNT)
+#ifdef _PRE_WLAN_FEATURE_P2P
     ret = wal_init_wlan_netdev_etc(hmac_device->wiphy, NL80211_IFTYPE_P2P_DEVICE);
     if (ret != OAL_SUCC) {
         oam_warning_log2(0, OAM_SF_P2P, "wal_init_vap p2p[%u] failed.return:%d", dev_id, ret);
@@ -6023,6 +6543,7 @@ static osal_u32 wal_init_vap(hmac_device_stru *hmac_device, osal_u8 dev_id)
         oal_net_unregister_netdev(hmac_device->st_p2p_info.p2p_net_device);
         return (osal_u32)ret;
     }
+#endif
 #endif
 #if defined(WSCFG_WLAN_INIT_VAP_COUNT) &&(WSCFG_WLAN_INIT_VAP_COUNT >= WLAN_INIT_WLAN0_WLAN1_P2P0_VAP_CNT)
     ret = wal_init_wlan_netdev_etc(hmac_device->wiphy, NL80211_IFTYPE_AP);
@@ -6038,8 +6559,7 @@ static osal_u32 wal_init_vap(hmac_device_stru *hmac_device, osal_u8 dev_id)
 
     return (osal_u32)ret;
 }
-static osal_u32 wal_cfg80211_init_single_chip(hmac_device_stru *hmac_device, mac_board_stru *hmac_board,
-    osal_u32 chip, osal_u8 device, osal_u8 dev_id)
+static osal_u32 wal_cfg80211_init_single_chip(hmac_device_stru *hmac_device, osal_u8 dev_id)
 {
     mac_wiphy_priv_stru *wiphy_priv = OAL_PTR_NULL;
     osal_s32 ret;
@@ -6078,47 +6598,22 @@ static osal_u32 wal_cfg80211_init_single_chip(hmac_device_stru *hmac_device, mac
     return wal_init_vap(hmac_device, dev_id);
 }
 
-static osal_u32 wal_cfg80211_init_chip(osal_u32 chip, mac_board_stru *hmac_board)
-{
-    osal_u8 device;
-    osal_s32 l_return;
-    osal_u8 dev_id;
-    hmac_device_stru *hmac_device = OAL_PTR_NULL;
-
-    for (device = 0; device < hmac_board->chip[chip].device_nums; device++) {
-        /* 获取device_id */
-        dev_id = hmac_board->chip[chip].device_id[device];
-        hmac_device = hmac_res_get_mac_dev_etc(dev_id);
-        if (OAL_UNLIKELY(hmac_device == OAL_PTR_NULL)) {
-            oam_error_log0(0, OAM_SF_ANY, "{wal_cfg80211_init_etc::hmac_res_get_mac_dev_etc,dev null!}");
-            return OAL_FAIL;
-        }
-
-        l_return = wal_cfg80211_init_single_chip(hmac_device, hmac_board, chip, device, dev_id);
-        if (l_return != OAL_SUCC) {
-            return l_return;
-        }
-    }
-    return OAL_SUCC;
-}
-
 /*****************************************************************************
  wal_linux_cfg80211加载初始化
 *****************************************************************************/
 osal_u32 wal_cfg80211_init_etc(osal_void)
 {
-    osal_u32           chip;
     osal_u32           ret;
-    osal_u32           chip_max_num;
-    mac_board_stru       *hmac_board = OAL_PTR_NULL;
+    hmac_device_stru *hmac_device = hmac_res_get_mac_dev_etc(0);
 
-    hmac_board_get_instance_etc(&hmac_board);
-    chip_max_num = oal_bus_get_chip_num_etc();
-    for (chip = 0; chip < chip_max_num; chip++) {
-        ret = wal_cfg80211_init_chip(chip, hmac_board);
-        if (ret != OAL_SUCC) {
-            return ret;
-        }
+    if (OAL_UNLIKELY(hmac_device == OAL_PTR_NULL)) {
+        oam_error_log0(0, OAM_SF_ANY, "{wal_cfg80211_init_etc::hmac_res_get_mac_dev_etc,dev null!}");
+        return OAL_FAIL;
+    }
+
+    ret = wal_cfg80211_init_single_chip(hmac_device, 0);
+    if (ret != OAL_SUCC) {
+        return ret;
     }
 
     return OAL_SUCC;
@@ -6136,57 +6631,41 @@ osal_u32 wal_cfg80211_init_etc(osal_void)
 *****************************************************************************/
 osal_void  wal_cfg80211_exit_etc(osal_void)
 {
-    osal_u32          chip;
-    osal_u8           device;
-    osal_u8           dev_id;
     hmac_device_stru   *hmac_device;
-    osal_u32          chip_max_num;
-    mac_board_stru     *hmac_board;
     oal_wireless_dev_stru *wdev;
 
-    hmac_board_get_instance_etc(&hmac_board);
-
-    chip_max_num = oal_bus_get_chip_num_etc(); /* 这个地方待确定 */
-
-    for (chip = 0; chip < chip_max_num; chip++) {
-        for (device = 0; device < hmac_board->chip[chip].device_nums; device++) {
-            /* 获取device_id */
-            dev_id = hmac_board->chip[chip].device_id[device];
-
-            hmac_device = hmac_res_get_mac_dev_etc(dev_id);
-            if (OAL_PTR_NULL == hmac_device) {
-                oam_error_log0(0, OAM_SF_ANY, "{wal_cfg80211_exit_etc::hmac_res_get_mac_dev_etc device is null!}");
-                return;
-            }
+    hmac_device = hmac_res_get_mac_dev_etc(0);
+    if (OAL_PTR_NULL == hmac_device) {
+        oam_error_log0(0, OAM_SF_ANY, "{wal_cfg80211_exit_etc::hmac_res_get_mac_dev_etc device is null!}");
+        return;
+    }
 #if defined(_PRE_PRODUCT_ID_HOST)
-            /* 释放wlan网络设备资源 */
-            wdev = OAL_NETDEVICE_WDEV(hmac_device->st_p2p_info.primary_net_device);
-            oal_net_unregister_netdev(hmac_device->st_p2p_info.primary_net_device);
-            oal_mem_free(wdev, OAL_TRUE);
-            /* 释放p2p网络设备资源 */
-            if (hmac_device->st_p2p_info.p2p_net_device != NULL) {
-                wdev = OAL_NETDEVICE_WDEV(hmac_device->st_p2p_info.p2p_net_device);
-                oal_net_unregister_netdev(hmac_device->st_p2p_info.p2p_net_device);
-                oal_mem_free(wdev, OAL_TRUE);
-            }
+    /* 释放wlan网络设备资源 */
+    wdev = OAL_NETDEVICE_WDEV(hmac_device->st_p2p_info.primary_net_device);
+    oal_net_unregister_netdev(hmac_device->st_p2p_info.primary_net_device);
+    oal_mem_free(wdev, OAL_TRUE);
+    /* 释放p2p网络设备资源 */
+    if (hmac_device->st_p2p_info.p2p_net_device != NULL) {
+        wdev = OAL_NETDEVICE_WDEV(hmac_device->st_p2p_info.p2p_net_device);
+        oal_net_unregister_netdev(hmac_device->st_p2p_info.p2p_net_device);
+        oal_mem_free(wdev, OAL_TRUE);
+    }
 
-            if (hmac_device->st_p2p_info.second_net_device != NULL) {
-                wdev = OAL_NETDEVICE_WDEV(hmac_device->st_p2p_info.second_net_device);
-                oal_net_unregister_netdev(hmac_device->st_p2p_info.second_net_device);
-                oal_mem_free(wdev, OSAL_TRUE);
-            }
+    if (hmac_device->st_p2p_info.second_net_device != NULL) {
+        wdev = OAL_NETDEVICE_WDEV(hmac_device->st_p2p_info.second_net_device);
+        oal_net_unregister_netdev(hmac_device->st_p2p_info.second_net_device);
+        oal_mem_free(wdev, OSAL_TRUE);
+    }
 #endif
 #if defined(_PRE_PRODUCT_ID_HOST) && (defined(LINUX_VERSION_CODE) && (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0)))
-            wal_cfgvendor_deinit_etc(hmac_device->wiphy);
+    wal_cfgvendor_deinit_etc(hmac_device->wiphy);
 #endif
 
-            /* 注销注册 wiphy device */
-            oal_wiphy_unregister(hmac_device->wiphy);
+    /* 注销注册 wiphy device */
+    oal_wiphy_unregister(hmac_device->wiphy);
 
-            /* 卸载wiphy device */
-            oal_wiphy_free(hmac_device->wiphy);
-        }
-    }
+    /* 卸载wiphy device */
+    oal_wiphy_free(hmac_device->wiphy);
 
     return;
 }
@@ -6247,22 +6726,14 @@ osal_s32 wal_cfg80211_trigger_external_auth(hmac_vap_stru *hmac_vap, frw_msg *ms
     oal_external_auth_stru external_auth = {0};
     hmac_external_auth_stru *ext_auth = (hmac_external_auth_stru *)(msg->data);
 
-    if (ext_auth->ssid == OSAL_NULL) {
-        oam_error_log0(0, OAM_SF_ASSOC, "{wal_cfg80211_trigger_external_auth::ssid is null!}");
-        return OAL_ERR_CODE_PTR_NULL;
-    }
     if (memcpy_s(external_auth.ssid.ssid, sizeof(external_auth.ssid.ssid), ext_auth->ssid, ext_auth->ssid_len) != EOK) {
         oam_error_log0(0, OAM_SF_ASSOC, "{wal_cfg80211_trigger_external_auth::mem safe function err!}");
-        oal_mem_free(ext_auth->ssid, OSAL_TRUE);
-        ext_auth->ssid = OSAL_NULL;
         return OAL_FAIL;
     }
     external_auth.ssid.ssid_len = ext_auth->ssid_len;
 
     if (memcpy_s(external_auth.bssid, WLAN_MAC_ADDR_LEN, ext_auth->bssid, WLAN_MAC_ADDR_LEN) != EOK) {
         oam_error_log0(0, OAM_SF_ASSOC, "{wal_cfg80211_trigger_external_auth::mem safe function err!}");
-        oal_mem_free(ext_auth->ssid, OSAL_TRUE);
-        ext_auth->ssid = OSAL_NULL;
         return OAL_FAIL;
     }
 
@@ -6281,8 +6752,6 @@ osal_s32 wal_cfg80211_trigger_external_auth(hmac_vap_stru *hmac_vap, frw_msg *ms
         /* 0/1/2/3 MAC地址位数 */
         external_auth.bssid[0], external_auth.bssid[1], external_auth.bssid[2], external_auth.bssid[3]);
     oam_warning_log1(0, OAM_SF_ASSOC, "{wal_cfg80211_trigger_external_auth Action[%d]!}", external_auth.action);
-    oal_mem_free(ext_auth->ssid, OSAL_TRUE);
-    ext_auth->ssid = OSAL_NULL;
     return OAL_SUCC;
 }
 

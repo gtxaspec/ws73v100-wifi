@@ -90,7 +90,7 @@ ext_errno zdiag_tx_send_host_log2diag(td_u8 *hcc_buf, td_u16 len)
     zdiag_print("zdiag_tx_send_host_log2diag length %d\n", length);
     zdiag_print("zdiag_tx_send_host_log2diag len %d\n", len);
 
-    buf = (osal_u8 *)osal_kmalloc(len, OSAL_GFP_KERNEL);
+    buf = (osal_u8 *)osal_kmalloc(len, OSAL_GFP_ATOMIC);
     if (buf == OSAL_NULL) {
         return (ext_errno)OAL_FAIL;
     }
@@ -126,8 +126,8 @@ static td_u32 zdiag_local_file_output(td_u8 *buf, td_u16 buf_len)
     tmp = *(td_u32 *)(mem + 1); // save msp_diag_head_ind_stru(struct)[cmd_id(td_u16)+param_size(td_u16)]
     *(td_u32 *)(mem + 1) = buf_len - all_heads_len;
     ret = zdiag_offline_log_output((td_u8 *)(mem + 1), buf_len - sizeof(msp_mux_packet_head_stru));
-    if (ret == EXT_ERR_DIAG_NOT_SUPPORT) {
-        oam_error("diag offline switch off, config not support! \n");
+    if (ret == EXT_ERR_FS_IO_ERROR) {
+        oam_error("diag offline write failed! \n");
     } else if (ret == EXT_ERR_PTR_NULL) {
         oam_error("diag offline null ptr! \n");
     } else if (ret != EXT_SUCCESS) {
@@ -167,7 +167,6 @@ td_u32 zdiag_tx_output_buf_adapt(td_u8 *buf, td_u16 buf_len)
     return ret;
 }
 
-/* Description : send data:hi_dms_chl_tx_data_s* (and stat dataPrams) to hso by port. */
 static td_u32 zdiag_send_data_to_pc(const diag_msg_que *msg)
 {
     if ((msg->buf == 0) || (msg->len == 0)) {
@@ -315,9 +314,7 @@ ext_errno zdiag_tx_proc_exit(td_void)
     ctx->tx_all_cnt = 0;
 
     osal_wait_destroy(&ctx->diag_tx_wait);
-    if (ctx->tx_q_spinlock.lock != TD_NULL) {
-        osal_spin_lock_destroy(&ctx->tx_q_spinlock);
-    }
+    osal_spin_lock_destroy(&ctx->tx_q_spinlock);
 
     return EXT_ERR_SUCCESS;
 }

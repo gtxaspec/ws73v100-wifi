@@ -21,6 +21,15 @@ extern "C" {
 
 OSAL_STATIC struct osal_list_head g_ccpriv_cmd;
 
+osal_void hmac_ccpriv_register_array(const ccpriv_cmd_func_stru cmd_func[], osal_u32 cmd_fun_len)
+{
+    osal_u32 i;
+ 
+    for (i = 0; i < cmd_fun_len; i++) {
+        hmac_ccpriv_register(cmd_func[i].cmd_name, cmd_func[i].func);
+    }
+}
+
 /* 注意：cmd_name一定要传入常量字符串，否则注册有问题 */
 osal_void hmac_ccpriv_register(const osal_s8 *cmd_name, hmac_ccpriv_cmd_func func)
 {

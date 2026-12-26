@@ -17,7 +17,7 @@
 
 /* Number of Cipher Suites Implemented */
 #define WLAN_PAIRWISE_CIPHER_SUITES         2
-#define WLAN_AUTHENTICATION_SUITES          2
+#define WLAN_AUTHENTICATION_SUITES          5
 
 #define MAC_PAIRWISE_CIPHER_SUITES_NUM      2   /* 表征WPA2有CCMP和TKIP两种加密套件，WPA有WEP和WEP104两种加密套件 */
 #define MAC_AUTHENTICATION_SUITE_NUM        2   /* 表示RSN 认证方法数 */

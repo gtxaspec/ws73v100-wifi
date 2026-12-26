@@ -26,4 +26,4 @@ osal_u32 hal_get_ant_sel_phy_cfg_man(osal_void);
 #endif
 #endif
 
-#endif 
+#endif

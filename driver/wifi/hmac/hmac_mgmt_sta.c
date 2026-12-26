@@ -124,7 +124,8 @@ hmac_data_rate_stru g_st_data_rates[DATARATES_80211G_NUM] = {
     {224, 0x60, 0x08, WLAN_LEGACY_OFDM_PHY_PROTOCOL_MODE}, /* 48 Mbps  */
     {236, 0x6C, 0x0C, WLAN_LEGACY_OFDM_PHY_PROTOCOL_MODE}  /* 54 Mbps  */
 };
-
+/* Sta最后一次连接的状态码，如果成功则为0，否则为对端Ap回应的错误码或者驱动产生的私有错误码 */
+osal_u16 g_last_reason_code = 0;
 /*****************************************************************************
   函数定义
 *****************************************************************************/
@@ -133,6 +134,16 @@ OAL_STATIC osal_void hmac_update_mu_edca_machw_sta(hmac_vap_stru *hmac_vap);
 #endif
 OAL_STATIC osal_u32 hmac_sta_rx_deauth_req(hmac_vap_stru *hmac_vap, osal_u8 *mac_hdr,
     oal_bool_enum_uint8 is_protected);
+
+osal_void hmac_sta_set_last_reason_code(osal_u16 reason_code)
+{
+    g_last_reason_code = reason_code;
+}
+
+osal_void hmac_sta_print_last_reason_code(osal_void)
+{
+    wifi_printf("Sta_last_connect Status code is [%d]\r\n", g_last_reason_code);
+}
 
 /*****************************************************************************
  函 数 名  : hmac_multi_vap_state_check
@@ -923,12 +934,12 @@ osal_u32 hmac_sta_wait_join_etc(hmac_vap_stru *hmac_vap, osal_void *msg)
     /* 发送JOIN成功消息给SME */
     hmac_send_rsp_to_sme_sta_etc(hmac_vap, HMAC_SME_JOIN_RSP, (osal_u8 *)&join_rsp);
 
-    oam_info_log4(0, OAM_SF_ASSOC,
+    oam_notice_log4(0, OAM_SF_ASSOC,
         "vap_id[%d] {hmac_sta_wait_join_etc::Join AP[%08x] HT=%d VHT=%d SUCC.}",
         hmac_vap->vap_id, mac_addr(join_req->bss_dscr.bssid),
         join_req->bss_dscr.ht_capable, join_req->bss_dscr.vht_capable);
 
-    oam_warning_log4(0, OAM_SF_ASSOC,
+    oam_notice_log4(0, OAM_SF_ASSOC,
         "{hmac_sta_wait_join_etc::Join AP channel=%d idx=%d, bandwidth=%d Beacon Period=%d SUCC.}",
         join_req->bss_dscr.st_channel.chan_number,
         join_req->bss_dscr.st_channel.chan_idx,
@@ -972,17 +983,11 @@ osal_u32 hmac_report_ext_auth_event(hmac_vap_stru *hmac_vap)
     {
         ssid = mac_mib_get_desired_ssid(hmac_vap);
         sta_ext_auth.ssid_len = (osal_u32)osal_strlen((const osal_char *)ssid);
-        sta_ext_auth.ssid = oal_mem_alloc(OAL_MEM_POOL_ID_LOCAL, (osal_u16)sta_ext_auth.ssid_len, OSAL_TRUE);
-        if (sta_ext_auth.ssid == OAL_PTR_NULL) {
-            return OAL_FAIL;
-        }
 
-        if (memcpy_s(sta_ext_auth.ssid, sta_ext_auth.ssid_len, ssid, sta_ext_auth.ssid_len) != EOK) {
-            oal_mem_free(sta_ext_auth.ssid, OSAL_TRUE);
+        if (memcpy_s(sta_ext_auth.ssid, sizeof(sta_ext_auth.ssid), ssid, sta_ext_auth.ssid_len) != EOK) {
             return OAL_FAIL;
         }
         if (memcpy_s(sta_ext_auth.bssid, WLAN_MAC_ADDR_LEN, hmac_vap->bssid, WLAN_MAC_ADDR_LEN) != EOK) {
-            oal_mem_free(sta_ext_auth.ssid, OSAL_TRUE);
             return OAL_FAIL;
         }
     }
@@ -991,7 +996,6 @@ osal_u32 hmac_report_ext_auth_event(hmac_vap_stru *hmac_vap)
 
     ret = frw_asyn_host_post_msg(WLAN_MSG_H2W_EXTERNAL_AUTH, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
     if (ret != OAL_SUCC) {
-        oal_mem_free(sta_ext_auth.ssid, OSAL_TRUE);
         return OAL_FAIL;
     }
     return (osal_u32)ret;
@@ -1043,7 +1047,7 @@ OAL_STATIC osal_u32 hmac_sta_wait_auth_proc(hmac_vap_stru *hmac_vap, hmac_auth_r
     if (auth_len == 0) {
         hmac_dft_print_drop_frame_info(THIS_FILE_ID, __LINE__, 1, OAL_PTR_NULL);
         /* 组帧失败 */
-        oam_warning_log0(0, OAM_SF_AUTH, "hmac_sta_wait_auth_proc:hmac_mgmt_encap_auth_req_etc fail.");
+        oam_notice_log0(0, OAM_SF_AUTH, "hmac_sta_wait_auth_proc:hmac_mgmt_encap_auth_req_etc fail.");
 
         hmac_fsm_change_state_etc(hmac_vap, MAC_VAP_STATE_STA_FAKE_UP);
         oal_netbuf_free(auth_frame);
@@ -1071,7 +1075,7 @@ OAL_STATIC osal_u32 hmac_sta_wait_auth_proc(hmac_vap_stru *hmac_vap, hmac_auth_r
         ret = hmac_tx_mgmt_send_event_etc(hmac_vap, auth_frame, auth_len);
         if (ret != OAL_SUCC) {
             oal_netbuf_free(auth_frame);
-            oam_warning_log1(0, OAM_SF_AUTH, "hmac_sta_wait_auth_proc:: hmac_tx_mgmt_send_event_etc fail[%d].", ret);
+            oam_notice_log1(0, OAM_SF_AUTH, "hmac_sta_wait_auth_proc:: hmac_tx_mgmt_send_event_etc fail[%d].", ret);
             return ret;
         }
 
@@ -1243,21 +1247,18 @@ OAL_STATIC osal_u32 hmac_sta_wait_auth_seq2_rx_process(hmac_vap_stru *hmac_vap, 
     osal_void *fhook = hmac_get_feature_fhook(HMAC_FHOOK_DFX_USER_CONN_ABNORMAL_RECORD);
 
     memset_s(&auth_rsp, sizeof(auth_rsp), 0, sizeof(auth_rsp));
-#ifdef _PRE_WLAN_DFT_STAT
-    if ((dfx_get_service_control() & SERVICE_CONTROL_MGMT_FRAME_RX) != 0) {
-        wifi_printf("[service]vap_id[%d] {hmac_sta_wait_auth_seq2_rx_process:auth_alg[%d].status[%d]}\r\n",
-            hmac_vap->vap_id, mac_get_auth_alg(mac_hdr), mac_get_auth_status(mac_hdr));
-    }
-#endif
 
     auth_rsp.status_code = mac_get_auth_status(mac_hdr);
+    /* 刷新auth resp返回的状态码 */
+    hmac_sta_set_last_reason_code(auth_rsp.status_code);
+
     if (auth_rsp.status_code != MAC_SUCCESSFUL_STATUSCODE) {
         /* 收到seq = 2 的认证帧，并且正常处理，取消定时器 */
         frw_destroy_timer_entry(&hmac_vap->mgmt_timer);
 
         /* 上报给SME认证结果 */
         hmac_send_rsp_to_sme_sta_etc(hmac_vap, HMAC_SME_AUTH_RSP, (osal_u8 *)&auth_rsp);
-        oam_warning_log2(0, OAM_SF_AUTH, "vap_id[%d] {hmac_sta_wait_auth_seq2_rx_etc::AP refuse STA auth reason[%d]!}",
+        oam_notice_log2(0, OAM_SF_AUTH, "vap_id[%d] {hmac_sta_wait_auth_seq2_rx_etc::AP refuse STA auth reason[%d]!}",
             hmac_vap->vap_id, auth_rsp.status_code);
         if (fhook != OSAL_NULL) {
             ((dfx_user_conn_abnormal_record_cb)fhook)(hmac_vap->vap_id, hmac_vap->bssid, STA_CONN_AUTH_RSP_ERR,
@@ -1283,7 +1284,7 @@ osal_u32 hmac_sta_wait_auth_seq2_rx_etc(hmac_vap_stru *hmac_vap, osal_void *msg)
     hmac_wlan_crx_event_stru *crx_event = OAL_PTR_NULL;
     mac_rx_ctl_stru *pst_rx_ctrl = OAL_PTR_NULL;                    /* 每一个MPDU的控制信息 */
     osal_u8 *mac_hdr = OAL_PTR_NULL;
-    osal_u16 auth_alg, auth_seq;
+    osal_u16 auth_alg, auth_seq, err_code;
     osal_u32 ul_ret;
     osal_bool is_protected;
 
@@ -1298,7 +1299,8 @@ osal_u32 hmac_sta_wait_auth_seq2_rx_etc(hmac_vap_stru *hmac_vap, osal_void *msg)
     /* AUTH alg CHECK */
     auth_alg = mac_get_auth_alg(mac_hdr);
     auth_seq = mac_get_auth_seq_num(mac_hdr, mac_get_rx_cb_payload_len(pst_rx_ctrl));
-    if (auth_seq < WLAN_AUTH_TRASACTION_NUM_ONE || auth_seq > WLAN_AUTH_TRASACTION_NUM_BUTT) {
+    if ((mac_get_frame_type_and_subtype(mac_hdr) == (WLAN_FC0_SUBTYPE_AUTH | WLAN_FC0_TYPE_MGT)) &&
+        (auth_seq < WLAN_AUTH_TRASACTION_NUM_ONE || auth_seq > WLAN_AUTH_TRASACTION_NUM_BUTT)) {
         return OAL_FAIL;
     }
 #ifdef _PRE_WLAN_FEATURE_WPA3
@@ -1313,9 +1315,12 @@ osal_u32 hmac_sta_wait_auth_seq2_rx_etc(hmac_vap_stru *hmac_vap, osal_void *msg)
         auth_seq != WLAN_AUTH_TRASACTION_NUM_TWO) {
         if ((mac_get_frame_type_and_subtype(mac_hdr) == (WLAN_FC0_SUBTYPE_DEAUTH | WLAN_FC0_TYPE_MGT)) ||
             (mac_get_frame_type_and_subtype(mac_hdr) == (WLAN_FC0_SUBTYPE_DISASSOC | WLAN_FC0_TYPE_MGT))) {
-            oam_warning_log0(0, OAM_SF_RX, "{hmac_sta_wait_auth_seq2_rx_etc::recv deauth or disassoc.}");
             is_protected = mac_is_protectedframe(mac_hdr);
+            err_code = OAL_MAKE_WORD16(mac_hdr[MAC_80211_FRAME_LEN], mac_hdr[MAC_80211_FRAME_LEN + 1]);
+            /* 关联阶段收到deauth或者disassoc需要记录错误码 */
+            hmac_sta_set_last_reason_code(err_code);
             hmac_sta_rx_deauth_req(hmac_vap, mac_hdr, is_protected);
+            oam_notice_log1(0, OAM_SF_RX, "{hmac_sta_wait_auth_seq2_rx_etc:recv deauth or disassoc err[%d]}", err_code);
         }
         return OAL_SUCC;
     }
@@ -1387,13 +1392,6 @@ osal_u32 hmac_sta_wait_auth_seq4_rx_etc(hmac_vap_stru *hmac_vap, osal_void *p_ms
                 hmac_vap->vap_id, mac_get_auth_status(mac_hdr));
             /* 等待定时器超时 */
         }
-
-#ifdef _PRE_WLAN_DFT_STAT
-        if ((dfx_get_service_control() & SERVICE_CONTROL_MGMT_FRAME_RX) != 0) {
-            wifi_printf("[service]vap[%d] {hmac_sta_wait_auth_seq4_rx_etc::transaction num.status[%d]}\r\n",
-                hmac_vap->vap_id, mac_get_auth_status(mac_hdr));
-        }
-#endif
     }
 
     return OAL_SUCC;
@@ -1417,7 +1415,7 @@ OAL_STATIC osal_u32 hmac_sta_wait_asoc_create_frame(hmac_vap_stru *hmac_vap, oal
     *asoc_frame_len = asoc_req_frame_len;
 
     if (asoc_req_frame_len == 0) {
-        oam_warning_log1(0, OAM_SF_ASSOC, "vap_id[%d] {hmac_sta_wait_asoc_etc::hmac_mgmt_encap_asoc_req_sta_etc null.}",
+        oam_notice_log1(0, OAM_SF_ASSOC, "vap_id[%d] {hmac_sta_wait_asoc_etc::hmac_mgmt_encap_asoc_req_sta_etc null.}",
             hmac_vap->vap_id);
         return OAL_FAIL;
     }
@@ -1460,7 +1458,7 @@ OAL_STATIC osal_void hmac_sta_wait_asoc_fill_timeout_timer_param(hmac_vap_stru *
     hmac_vap->mgmt_timetout_param.state = MAC_VAP_STATE_STA_WAIT_ASOC;
     hmac_vap->mgmt_timetout_param.user_index = hmac_user->assoc_id;
     hmac_vap->mgmt_timetout_param.vap_id = hmac_vap->vap_id;
-    hmac_vap->mgmt_timetout_param.status_code = MAC_AUTH_TIMEOUT;
+    hmac_vap->mgmt_timetout_param.status_code = MAC_ASOC_RSP_TIMEOUT;
 }
 
 /*****************************************************************************
@@ -2999,19 +2997,14 @@ osal_u32 hmac_sta_wait_asoc_rx_etc(hmac_vap_stru *hmac_vap, osal_void *msg)
             hmac_vap->vap_id, frame_sub_type);
         return OAL_FAIL;
     }
-
+    /* 刷新assoc resp返回的状态码 */
+    hmac_sta_set_last_reason_code(asoc_status);
     if ((asoc_status != MAC_SUCCESSFUL_STATUSCODE)
 #ifdef _PRE_WLAN_FEATURE_WPA3
         && ((asoc_status != MAC_STATUS_INVALID_PMKID) || (hmac_vap->sae_have_pmkid != OAL_TRUE))
 #endif
     ) {
-#ifdef _PRE_WLAN_DFT_STAT
-        if ((dfx_get_service_control() & SERVICE_CONTROL_MGMT_FRAME_RX) != 0) {
-            wifi_printf("[service]vap[%d] {hmac_sta_wait_asoc_rx_etc:: AP refuse STA assoc reason=%d.}\r\n",
-                hmac_vap->vap_id, asoc_status);
-        }
-#endif
-        oam_warning_log2(0, OAM_SF_ASSOC, "vap_id[%d] {hmac_sta_wait_asoc_rx_etc:: AP refuse STA assoc reason=%d.}",
+        oam_notice_log2(0, OAM_SF_ASSOC, "vap_id[%d] {hmac_sta_wait_asoc_rx_etc:: AP refuse STA assoc reason=%d.}",
             hmac_vap->vap_id, asoc_status);
 
         if (fhook != OSAL_NULL) {
@@ -3058,7 +3051,7 @@ osal_u32 hmac_sta_wait_asoc_rx_etc(hmac_vap_stru *hmac_vap, osal_void *msg)
 #ifdef _PRE_WLAN_FEATURE_WPA3
     /* SAE assoc失败流程上报 */
     if (hmac_sta_wait_asoc_rx_fail_handle_for_sae(hmac_vap, asoc_rsp) != OAL_SUCC) {
-        oam_warning_log1(0, 0, "{hmac_sta_wait_asoc_rx_fail_handle_for_sae::sae rx asoc status[%d].}", asoc_status);
+        oam_notice_log1(0, 0, "{hmac_sta_wait_asoc_rx_fail_handle_for_sae::sae rx asoc status[%d].}", asoc_status);
         return OAL_SUCC;
     }
 #endif
@@ -3166,7 +3159,7 @@ osal_u32 hmac_sta_auth_timeout_etc(hmac_vap_stru *hmac_vap, osal_void *p_param)
     } else if (hmac_vap->vap_state == MAC_VAP_STATE_STA_WAIT_AUTH_SEQ4) {
         auth_rsp.status_code = MAC_AUTH_RSP4_TIMEOUT;
     } else {
-        auth_rsp.status_code = HMAC_MGMT_TIMEOUT;
+        auth_rsp.status_code = MAC_AUTH_RSP_TIMEOUT;
     }
 
     /* Send the response to host now. */

@@ -92,6 +92,11 @@ typedef struct {
     dft_excp_record excp_record[OAM_EXCP_TYPE_BUTT];
 } dft_exception_ctx;
 
+typedef struct {
+    osal_u32  tot_retry_mpdu_num;
+    osal_u32  tot_mpdu_num;
+} retry_ratio_report_stru;
+
 #ifndef DIAG_CMD_ID_WIFI_START
 #define DIAG_CMD_ID_WIFI_START 0x7400
 #endif

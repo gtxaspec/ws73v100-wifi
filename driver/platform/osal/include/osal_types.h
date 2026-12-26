@@ -7,6 +7,9 @@
 #ifndef __OSAL_TYPES_H__
 #define __OSAL_TYPES_H__
 
+#ifdef BUILD_UT
+#include "stdint.h"
+#endif
 /* 基本数据类型定义 */
 typedef unsigned char           osal_uchar;
 typedef unsigned char           osal_u8;
@@ -26,19 +29,10 @@ typedef unsigned long           osal_size_t;
 typedef unsigned long           osal_length_t;
 typedef osal_u32                osal_handle;
 typedef osal_u8                 osal_bool;
-// typedef unsigned int            uintptr_t;
 typedef void                    osal_void;
 typedef void*                   osal_pvoid;
 typedef osal_u8                 osal_byte;
 typedef osal_byte*              osal_pbyte;
-typedef unsigned long long      uint64_t;
-typedef unsigned char           uint8_t;
-typedef unsigned short          uint16_t;
-typedef unsigned int            uint32_t;
-
-typedef signed char             int8_t;
-typedef short                   int16_t;
-typedef int                     int32_t;
 typedef unsigned int            osal_uintptr_t;
 typedef unsigned int            osal_phys_addr_t;
 typedef unsigned int            osal_virt_addr_t;

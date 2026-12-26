@@ -4,7 +4,7 @@
  */
 
 #if defined(_PRE_PRODUCT_ID_HOST)
-
+#ifndef CONFIG_NO_SUPPORT_INI
 #include "hmac_cali_mgmt.h"
 
 #include "oam_struct.h"
@@ -188,5 +188,5 @@ osal_s32 hmac_save_cali_event_etc(osal_u8 *data, osal_u16 data_len)
 }
 #endif
 #endif
-
+#endif  // CONFIG_NO_SUPPORT_INI
 #endif

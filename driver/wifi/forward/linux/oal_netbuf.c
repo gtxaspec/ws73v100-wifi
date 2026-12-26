@@ -5,6 +5,9 @@
 
 #include "oal_netbuf.h"
 #include "oal_skbuff.h"
+#ifdef _PRE_WLAN_FEATURE_FORWARD_LAYER
+#include "mdrv_bmi_forward_layer.h"
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -46,13 +49,21 @@ oal_netbuf_stru* oal_netbuf_alloc(td_u32 size, td_u32 reserve, td_u32 align)
 
 td_u32 oal_netbuf_free(oal_netbuf_stru *netbuf)
 {
+#ifdef _PRE_WLAN_FEATURE_FORWARD_LAYER
+    mdrv_forward_layer_free_skb(netbuf);
+#else
     dev_kfree_skb_any(netbuf);
+#endif
     return OAL_SUCC;
 }
 
 td_void  oal_netbuf_free_any(oal_netbuf_stru *netbuf)
 {
+#ifdef _PRE_WLAN_FEATURE_FORWARD_LAYER
+    mdrv_forward_layer_free_skb(netbuf);
+#else
     dev_kfree_skb_any(netbuf);
+#endif
 }
 
 #ifdef __cplusplus

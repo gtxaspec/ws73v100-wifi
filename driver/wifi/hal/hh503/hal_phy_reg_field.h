@@ -17215,4 +17215,4 @@
 #define HH503_PHY_QEQIKE_OFFSET    0
 #define HH503_PHY_QEQIKE_MASK 0x3
 
-#endif 
+#endif // __HAL_PHY_REG_FIELD_H__

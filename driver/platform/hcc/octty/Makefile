@@ -5,8 +5,9 @@ securec_inc = $(securec_dir)/include
 securec_src = $(securec_dir)/src
 target = octty
 CFLAG =-I$(securec_inc)
-all_src := octty.c
+all_src :=
 all_src += $(wildcard $(securec_src)/*.c)
+all_src += $(wildcard *.c)
 ifeq ($(WSCFG_CROSS_COMPILE),)
 $(error "WSCFG_CROSS_COMPILE not define")
 endif

@@ -12,6 +12,9 @@
 /* 宏定义 */
 #define OCTTY_DEBUG
 
+#define OCTTY_ERRCODE_SUCC 0
+#define OCTTY_ERRCODE_FAIL (-1)
+
 /* for huawei's BT, FM, GNSS, WLAN chip */
 #define N_HW_BFG 29
 #define ARM_NCCS 19
@@ -24,7 +27,9 @@
 #define OCTTY_DBG printf
 #define OCTTY_WARNING printf
 /* Paramaters to set the baud rate */
+#ifndef BOTHER
 #define BOTHER  0x00001000
+#endif
 #define TCGETS2 _IOR('T', 0x2A, struct termios2)
 #define TCSETS2 _IOW('T', 0x2B, struct termios2)
 
@@ -39,5 +44,7 @@ struct termios2 {
     speed_t c_ispeed;    /* input speed */
     speed_t c_ospeed;    /* output speed */
 };
+
+int octty_chip_detect(int argc, char *argv[]);
 
 #endif /* end of octty.h */

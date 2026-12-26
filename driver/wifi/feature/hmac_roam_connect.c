@@ -331,12 +331,12 @@ OAL_STATIC osal_s32 hmac_roam_connect_msg_to_wpas(const hmac_vap_stru *hmac_vap,
             roam_rsp->bssid[0], roam_rsp->bssid[1], roam_rsp->bssid[2], roam_rsp->bssid[3]);
 
         msg_info.data = (osal_u8 *)asoc_rsp;
-        msg_info.data_len = OAL_SIZEOF(hmac_asoc_rsp_stru);
+        msg_info.data_len = OAL_SIZEOF(hmac_asoc_rsp_stru) + asoc_rsp->asoc_rsp_ie_len;
 
         return frw_asyn_host_post_msg(WLAN_MSG_H2W_ASOC_COMP_STA, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
     } else {
         msg_info.data = (osal_u8 *)roam_rsp;
-        msg_info.data_len = OAL_SIZEOF(hmac_roam_rsp_stru);
+        msg_info.data_len = OAL_SIZEOF(hmac_roam_rsp_stru) + roam_rsp->asoc_rsp_ie_len;
 
         return frw_asyn_host_post_msg(WLAN_MSG_H2W_ROAM_COMP_STA, FRW_POST_PRI_LOW, hmac_vap->vap_id, &msg_info);
     }
@@ -348,63 +348,68 @@ OAL_STATIC osal_s32 hmac_roam_connect_msg_to_wpas(const hmac_vap_stru *hmac_vap,
  输出参数  : 无
  返 回 值  : OAL_SUCC 或 失败错误码
 *****************************************************************************/
-OAL_STATIC osal_u32 hmac_roam_connect_notify_wpas(hmac_roam_info_stru *roam_info, osal_u8 *mac_hdr,
-    osal_u16 msg_len)
+OAL_STATIC osal_u32 hmac_roam_connect_notify_wpas(hmac_roam_info_stru *roam_info, osal_u8 *mac_hdr, osal_u16 msg_len)
 {
-    hmac_asoc_rsp_stru               asoc_rsp;
-    hmac_roam_rsp_stru               roam_rsp;
-    hmac_vap_stru                   *hmac_vap;
-    hmac_user_stru                  *hmac_user;
-    osal_u8                       *mgmt_data;
+    hmac_asoc_rsp_stru               *asoc_rsp = OSAL_NULL;
+    hmac_roam_rsp_stru               *roam_rsp = OSAL_NULL;
+    hmac_vap_stru                    *hmac_vap = roam_info->hmac_vap;
+    hmac_user_stru                   *hmac_user = OSAL_NULL;
+    osal_u8                          *mgmt_data = OSAL_NULL;
+    osal_u32                          asoc_rsp_len;
 
-    memset_s(&asoc_rsp, OAL_SIZEOF(hmac_asoc_rsp_stru), 0, OAL_SIZEOF(hmac_asoc_rsp_stru));
-    memset_s(&roam_rsp, OAL_SIZEOF(hmac_roam_rsp_stru), 0, OAL_SIZEOF(hmac_roam_rsp_stru));
-    /* 获取AP的mac地址 */
-    mac_get_address3(mac_hdr, roam_rsp.bssid);
-    mac_get_address3(mac_hdr, asoc_rsp.addr_ap);
+    /* 记录关联响应帧的部分内容，用于上报给内核 */
+    if (msg_len < OAL_ASSOC_RSP_IE_OFFSET) {
+        oam_error_log2(0, 0, "vap_id[%d]{hmac_roam_connect_notify_wpas:msg_len is err,%d}", hmac_vap->vap_id, msg_len);
+        return OAL_ERR_CODE_ALLOC_MEM_FAIL;
+    }
+    asoc_rsp_len = msg_len - OAL_ASSOC_RSP_IE_OFFSET;
 
-    hmac_vap  = roam_info->hmac_vap;
     hmac_user = (hmac_user_stru *)mac_res_get_hmac_user_etc(hmac_vap->assoc_vap_id);
     if (hmac_user == OAL_PTR_NULL) {
-        oam_warning_log1(0, OAM_SF_ROAM, "{hmac_roam_connect_notify_wpas, hmac_user[%d] = NULL!}",
-            hmac_vap->assoc_vap_id);
+        oam_warning_log1(0, OAM_SF_ROAM, "{hmac_roam_connect_notify_wpas hmac_user[%d] NULL}", hmac_vap->assoc_vap_id);
         return OAL_ERR_CODE_PTR_NULL;
     }
 
+    asoc_rsp = (hmac_asoc_rsp_stru *)oal_memalloc(asoc_rsp_len + sizeof(hmac_asoc_rsp_stru));
+    if (asoc_rsp == OAL_PTR_NULL) {
+        return OAL_ERR_CODE_ALLOC_MEM_FAIL;
+    }
+    memset_s(asoc_rsp, OAL_SIZEOF(hmac_asoc_rsp_stru) + asoc_rsp_len, 0, OAL_SIZEOF(hmac_asoc_rsp_stru) + asoc_rsp_len);
+
+    roam_rsp = (hmac_roam_rsp_stru *)oal_memalloc(asoc_rsp_len + sizeof(hmac_roam_rsp_stru));
+    if (roam_rsp == OAL_PTR_NULL) {
+        oal_free(asoc_rsp);
+        return OAL_ERR_CODE_ALLOC_MEM_FAIL;
+    }
+    memset_s(roam_rsp, OAL_SIZEOF(hmac_roam_rsp_stru) + asoc_rsp_len, 0, OAL_SIZEOF(hmac_roam_rsp_stru) + asoc_rsp_len);
+
+    /* 获取AP的mac地址 */
+    mac_get_address3(mac_hdr, roam_rsp->bssid);
+    mac_get_address3(mac_hdr, asoc_rsp->addr_ap);
+
     /* 获取关联请求帧信息 */
-    roam_rsp.asoc_req_ie_buff = hmac_user->assoc_req_ie_buff;
-    roam_rsp.asoc_req_ie_len   = hmac_user->assoc_req_ie_len;
-    asoc_rsp.asoc_req_ie_buff = hmac_user->assoc_req_ie_buff;
-    asoc_rsp.asoc_req_ie_len   = hmac_user->assoc_req_ie_len;
+    roam_rsp->asoc_req_ie_buff = hmac_user->assoc_req_ie_buff;
+    roam_rsp->asoc_req_ie_len   = hmac_user->assoc_req_ie_len;
+    asoc_rsp->asoc_req_ie_buff = hmac_user->assoc_req_ie_buff;
+    asoc_rsp->asoc_req_ie_len   = hmac_user->assoc_req_ie_len;
 
-    /* 记录关联响应帧的部分内容，用于上报给内核 */
-    /* asoc_rsp 帧拷贝一份上报上层,防止帧内容上报wal侧处理后被hmac侧释放 */
-    if (msg_len < OAL_ASSOC_RSP_IE_OFFSET) {
-        oam_error_log2(0, OAM_SF_ASSOC, "vap_id[%d] {hmac_handle_asoc_rsp_sta_etc::msg_len is too short, %d.}",
-            hmac_vap->vap_id, msg_len);
-        return OAL_ERR_CODE_ALLOC_MEM_FAIL;
-    }
+    mgmt_data = (osal_u8 *)roam_rsp + sizeof(hmac_roam_rsp_stru);
+    (osal_void)memcpy_s(mgmt_data, asoc_rsp_len, (osal_u8 *)(mac_hdr + OAL_ASSOC_RSP_IE_OFFSET), asoc_rsp_len);
+    roam_rsp->asoc_rsp_ie_buff = mgmt_data;
+    roam_rsp->asoc_rsp_ie_len = asoc_rsp_len;
 
-    mgmt_data = (osal_u8 *)oal_memalloc(msg_len - OAL_ASSOC_RSP_IE_OFFSET);
-    if (mgmt_data == OAL_PTR_NULL) {
-        oam_error_log2(0, OAM_SF_ASSOC, "vap_id[%d] {hmac_handle_asoc_rsp_sta_etc::mgmt_data alloc null,size %d.}",
-            hmac_vap->vap_id, (msg_len - OAL_ASSOC_RSP_IE_OFFSET));
-        return OAL_ERR_CODE_ALLOC_MEM_FAIL;
-    }
-    roam_rsp.asoc_rsp_ie_len   = msg_len - OAL_ASSOC_RSP_IE_OFFSET;
-    (osal_void)memcpy_s(mgmt_data, roam_rsp.asoc_rsp_ie_len,
-        (osal_u8 *)(mac_hdr + OAL_ASSOC_RSP_IE_OFFSET), roam_rsp.asoc_rsp_ie_len);
-    roam_rsp.asoc_rsp_ie_buff = mgmt_data;
-    asoc_rsp.asoc_rsp_ie_len = roam_rsp.asoc_rsp_ie_len;
-    asoc_rsp.asoc_rsp_ie_buff = roam_rsp.asoc_rsp_ie_buff;
+    mgmt_data = (osal_u8 *)asoc_rsp + sizeof(hmac_asoc_rsp_stru);
+    (osal_void)memcpy_s(mgmt_data, asoc_rsp_len, (osal_u8 *)(mac_hdr + OAL_ASSOC_RSP_IE_OFFSET), asoc_rsp_len);
+    asoc_rsp->asoc_rsp_ie_buff = mgmt_data;
+    asoc_rsp->asoc_rsp_ie_len = asoc_rsp_len;
 
 #ifdef _PRE_WLAN_FEATURE_WS92_MERGE
-    roam_rsp.st_channel.chan_number = roam_info->connect.bss_dscr->st_channel.chan_number;
+    roam_rsp->st_channel.chan_number = roam_info->connect.bss_dscr->st_channel.chan_number;
 #endif
 
-    if (hmac_roam_connect_msg_to_wpas(hmac_vap, roam_info, &roam_rsp, &asoc_rsp) != OAL_SUCC) {
-        oal_free(mgmt_data);
-    }
+    hmac_roam_connect_msg_to_wpas(hmac_vap, roam_info, roam_rsp, asoc_rsp);
+    oal_free(roam_rsp);
+    oal_free(asoc_rsp);
     return OAL_SUCC;
 }
 

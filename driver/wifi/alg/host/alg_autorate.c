@@ -10,6 +10,9 @@
 #include "alg_autorate.h"
 #include "frw_util.h"
 #include "hmac_alg_notify.h"
+#ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
+#include "soc_customize_wifi.h"
+#endif
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -51,6 +54,13 @@ OAL_STATIC osal_void alg_autorate_para_sync_fill_fix_rate(alg_autorate_dev_stru 
 
 OSAL_STATIC osal_void alg_autorate_para_sync_fill_part(alg_autorate_dev_stru *autorate_dev)
 {
+    autorate_dev->descend_bw_gdpt_better_thrd = ALG_AUTORATE_DESCEND_BW_GDPT_BETTER_THRD;
+    autorate_dev->ascend_bw_gdpt_better_thrd = ALG_AUTORATE_ASCEND_BW_GDPT_BETTER_THRD;
+    autorate_dev->descend_bw_event_trig_per_thrd = ALG_AUTORATE_DESCEND_BW_EVENT_TRIG_PER_THRD;
+    autorate_dev->descend_bw_event_trig_cnt_thrd = ALG_AUTORATE_DESCEND_BW_MAX_EVENT_TRIG_PKTCNT_THRD;
+    autorate_dev->ascend_bw_rate_keep_cnt_thrd = ALG_AUTORATE_ASCEND_BW_RATE_KEEPCNT_THRD;
+    autorate_dev->descend_bw_rate_keep_cnt_thrd = ALG_AUTORATE_DESCEND_BW_RATE_KEEPCNT_THRD;
+
     autorate_dev->bw_probe_pktcnt_min_thrd = ALG_AUTORATE_BW_MIN_PROBE_INTVL_PKTNUM;
     autorate_dev->min_probe_intvl_pktnum = ALG_AUTORATE_MIN_PROBE_INTVL_PKTNUM;
     autorate_dev->max_probe_intvl_pktnum = ALG_AUTORATE_MAX_PROBE_INTVL_PKTNUM;
@@ -91,6 +101,9 @@ OSAL_STATIC osal_u32 alg_autorate_para_sync_fill(alg_param_sync_stru *data)
 {
     alg_param_sync_autorate_stru *sync_data = &data->autorate_para;
     alg_autorate_dev_stru  *autorate_dev = &sync_data->autorate_dev;
+#ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
+    osal_s32 priv_value = 0;
+#endif
 
     memset_s(autorate_dev, sizeof(alg_autorate_dev_stru), 0, sizeof(alg_autorate_dev_stru));
 
@@ -130,14 +143,15 @@ OSAL_STATIC osal_u32 alg_autorate_para_sync_fill(alg_param_sync_stru *data)
     autorate_dev->intf_adj_min_th = ALG_AUTORATE_INTF_ADJ_MIN_TH;
     autorate_dev->intf_adj_max_th = ALG_AUTORATE_INTF_ADJ_MAX_TH;
 
-    autorate_dev->descend_bw_gdpt_better_thrd = ALG_AUTORATE_DESCEND_BW_GDPT_BETTER_THRD;
-    autorate_dev->ascend_bw_gdpt_better_thrd = ALG_AUTORATE_ASCEND_BW_GDPT_BETTER_THRD;
-    autorate_dev->descend_bw_event_trig_per_thrd = ALG_AUTORATE_DESCEND_BW_EVENT_TRIG_PER_THRD;
-    autorate_dev->descend_bw_event_trig_cnt_thrd = ALG_AUTORATE_DESCEND_BW_MAX_EVENT_TRIG_PKTCNT_THRD;
-    autorate_dev->ascend_bw_rate_keep_cnt_thrd = ALG_AUTORATE_ASCEND_BW_RATE_KEEPCNT_THRD;
-    autorate_dev->descend_bw_rate_keep_cnt_thrd = ALG_AUTORATE_DESCEND_BW_RATE_KEEPCNT_THRD;
-
     alg_autorate_para_sync_fill_part(autorate_dev);
+
+#ifdef _PRE_PLAT_FEATURE_CUSTOMIZE
+    if (hwifi_get_init_priv_value(WLAN_CFG_PRIV_CROSS_PROT_ENABLE, &priv_value) == OAL_SUCC) {
+        if (priv_value == OSAL_TRUE || priv_value == OSAL_FALSE) {
+            autorate_dev->enable_cross_protocol = priv_value;
+        }
+    }
+#endif
 
     return OAL_SUCC;
 }

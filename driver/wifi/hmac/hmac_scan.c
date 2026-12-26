@@ -93,6 +93,9 @@
 #include "hmac_promisc.h"
 #include "common_log_dbg_rom.h"
 
+#ifdef _PRE_WLAN_FEATURE_STA_CHANNEL_SCORING
+#include "hmac_sta_channel_scoring.h"
+#endif
 #ifdef __cplusplus
 #if __cplusplus
 extern "C" {
@@ -238,6 +241,72 @@ OAL_STATIC osal_void hmac_scan_set_vap_mac_addr_by_scan_state(hmac_device_stru *
 }
 
 /*****************************************************************************
+ 函 数 名  : hmac_scan_get_bss_max_nss
+ 功能描述  : 获取某个BSS的最大支持空间流
+*****************************************************************************/
+wlan_nss_enum_uint8 hmac_scan_get_bss_max_nss(const hmac_vap_stru *hmac_vap, const oal_netbuf_stru *netbuf,
+    osal_u16 frame_len, oal_bool_enum_uint8 assoc_status)
+{
+    osal_u8 *frame_body = OSAL_NULL; /* 获取帧体起始指针 */
+    osal_u8 *ht_mcs_bitmask = OSAL_NULL;
+    wlan_nss_enum_uint8 nss = WLAN_SINGLE_NSS;
+    osal_u16 vht_mcs_map;
+    osal_u16 offset = MAC_TIME_STAMP_LEN + MAC_BEACON_INTERVAL_LEN + MAC_CAP_INFO_LEN; /* 设置Beacon帧的field偏移量 */
+    osal_u8 *ie = OSAL_NULL;
+
+    if (osal_unlikely(hmac_vap == OSAL_NULL || netbuf == OSAL_NULL)) {
+        oam_error_log0(0, OAM_SF_SCAN, "{hmac_scan_get_bss_max_nss::param null.}");
+        return WLAN_USER_HT_NSS_LIMIT;
+    }
+
+    frame_body = oal_netbuf_rx_data(netbuf); /* 获取帧体起始指针 */
+    ie = mac_find_ie_etc(MAC_EID_HT_CAP, frame_body + offset, frame_len - offset); /* 查ht ie */
+    if (ie != OSAL_NULL) {
+        ht_mcs_bitmask = &ie[MAC_IE_HDR_LEN + MAC_HT_CAPINFO_LEN + MAC_HT_AMPDU_PARAMS_LEN];
+        for (nss = WLAN_SINGLE_NSS; nss < WLAN_USER_HT_NSS_LIMIT; nss++) {
+            if (ht_mcs_bitmask[nss] == 0) {
+                break;
+            }
+        }
+
+        if (nss != WLAN_SINGLE_NSS) {
+            --nss;
+        }
+
+        /* 如果是考虑up状态，并且是ht协议时，按照此值返回 */
+        if (assoc_status == OSAL_TRUE && (hmac_vap->protocol == WLAN_HT_MODE ||
+            hmac_vap->protocol == WLAN_HT_ONLY_MODE || hmac_vap->protocol ==  WLAN_HT_11G_MODE)) {
+            return nss;
+        }
+    }
+
+    ie = hmac_ie_find_vht_ie(frame_body, frame_len);
+    if (ie != OSAL_NULL) {
+        vht_mcs_map = oal_make_word16(ie[MAC_IE_HDR_LEN + MAC_VHT_CAP_INFO_FIELD_LEN],
+            ie[MAC_IE_HDR_LEN + MAC_VHT_CAP_INFO_FIELD_LEN + 1]);
+
+        for (nss = WLAN_SINGLE_NSS; nss < WLAN_USER_VHT_NSS_LIMIT; nss++) {
+            if (wlan_get_vht_max_support_mcs(vht_mcs_map & 0x3) == WLAN_INVALD_VHT_MCS) { /* 0x3 取低2位 */
+                break;
+            }
+            vht_mcs_map >>= 2;  /* 右移2位 */
+        }
+
+        if (nss != WLAN_SINGLE_NSS) {
+            --nss;
+        }
+
+        /* 如果是考虑up状态，并且是vht协议时，按照此值返回 */
+        if (assoc_status == OSAL_TRUE && (hmac_vap->protocol == WLAN_VHT_MODE ||
+            hmac_vap->protocol == WLAN_VHT_ONLY_MODE || hmac_vap->protocol == WLAN_HE_MODE)) {
+            return nss;
+        }
+    }
+
+    return nss;
+}
+
+/*****************************************************************************
  功能描述  : 上报扫描结果到host侧，不区分02还是51，统一上报
 *****************************************************************************/
 OAL_STATIC osal_u32 hmac_scan_report_scanned_bss(hmac_vap_stru *hmac_vap, oal_netbuf_stru *netbuf)
@@ -277,8 +346,8 @@ OAL_STATIC osal_u32 hmac_scan_report_scanned_bss(hmac_vap_stru *hmac_vap, oal_ne
     }
 
     frame_len -= MAC_80211_FRAME_LEN;
+    scan_result_ext_info.support_max_nss = hmac_scan_get_bss_max_nss(hmac_vap, netbuf, frame_len, OSAL_FALSE);
 #ifdef _PRE_WLAN_FEATURE_M2S
-    scan_result_ext_info.support_max_nss = hmac_m2s_get_bss_max_nss(hmac_vap, netbuf, frame_len, OSAL_FALSE);
     /* 获取帧信息 */
     frame_hdr = (mac_ieee80211_frame_stru *)mac_get_rx_cb_mac_hdr(&(rx_ctrl->rx_info));
     frame_body = oal_netbuf_rx_data(netbuf);
@@ -519,7 +588,7 @@ osal_u32 hmac_scan_mgmt_filter(hmac_vap_stru *hmac_vap, oal_netbuf_stru *netbuf,
     osal_u8 *go_on)
 {
     /* !!! 注意:dmac_rx_process_mgmt_not_report 会根据pen_report_bss 决定是否需要释放netbuf,根据pen_go_on标志是否需要继续上报 */
-    /* 如果pen_report_bss返回为HI_TRUE代表扫描接口已经上报,hmac_rx_filter_mgmt则不会释放netbuf,
+    /* 如果pen_report_bss返回为TRUE代表扫描接口已经上报,hmac_rx_filter_mgmt则不会释放netbuf,
        否则根据pen_go_on标志继续上报或释放netbuf
     */
     dmac_rx_ctl_stru *rx_ctrl = OSAL_NULL;
@@ -652,6 +721,13 @@ osal_u8 hmac_scan_get_scan_para_from_config(osal_u8 type)
         value = g_hmac_scan_config_info.probe_req_send_times;
     } else if (type == PARA_TYPE_SCAN_TIME) {
         value = g_hmac_scan_config_info.single_scan_time;
+#ifdef _PRE_WLAN_FEATURE_P2P
+        /* P2P连接时安卓下发扫描会导致P2P掉坑, 此场景为避免ini中扫描时间修改过大导致掉坑太多, 将扫描时间调整为默认20ms */
+        if ((mac_device_is_p2p_connected_etc(hmac_res_get_mac_dev_etc(0)) == OAL_SUCC) &&
+            (value > WLAN_DEFAULT_ACTIVE_SCAN_TIME)) {
+            value = WLAN_DEFAULT_ACTIVE_SCAN_TIME;
+        }
+#endif
     } else if (type == PARA_TYPE_SCAN_COUNT) {
         value = g_hmac_scan_config_info.scan_count;
     }
@@ -965,9 +1041,9 @@ osal_u32 hmac_scan_handle_scan_req_entry(hmac_device_stru *hmac_device, hmac_vap
     /* 如果处于常发常收状态，则直接返回 */
     if ((hmac_device->curr_scan_state == MAC_SCAN_STATE_RUNNING) || (continue_flag == 0) ||
         ((hmac_vap->al_tx_flag == EXT_SWITCH_ON) && (hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_STA))) {
-        oam_warning_log3(0, OAM_SF_SCAN, "vap[%d] hmac_scan_handle_scan_req_entry:cann't scan, vap[%d], func[0x%02x]",
+        oam_notice_log3(0, OAM_SF_SCAN, "vap[%d] hmac_scan_handle_scan_req_entry:cann't scan, vap[%d], func[0x%02x]",
             hmac_vap->vap_id, hmac_device->scan_params.vap_id, hmac_device->scan_params.scan_func);
-        oam_warning_log4(0, OAM_SF_SCAN, "{hmac_scan_handle_scan_req_entry::cur[%d],req[%d],cookie[%x],flag[%d]}",
+        oam_notice_log4(0, OAM_SF_SCAN, "{hmac_scan_handle_scan_req_entry::cur[%d],req[%d],cookie[%x],flag[%d]}",
             hmac_device->scan_params.scan_mode, scan_req_params->scan_mode, scan_req_params->cookie,
             hmac_vap->al_tx_flag);
 
@@ -1762,6 +1838,31 @@ OAL_STATIC osal_u32 hmac_the_same_channel_switch_channel_off(hmac_device_stru *h
     return OAL_SUCC;
 }
 
+OAL_STATIC osal_void hmac_scan_do_channel_off_protect(hmac_device_stru *hmac_device,
+    hal_to_dmac_device_stru *hal_device, mac_channel_stru *next_scan_channel,
+    hmac_vap_stru **vap_tmp, osal_u8 up_vap_num)
+{
+    osal_u8 idx;
+
+    for (idx = 0; idx < up_vap_num; idx++) {
+#ifdef _PRE_WLAN_FEATURE_AP_P2P_COEX
+        /* 1.AP+P2P共存场景，需要配置的P2P find/listen信道与AP工作信道相同
+         * 2.切换信道&带宽与up vap相同，则不pause vap.另一个AP正常工作，也可正常关联
+         * 3.扫描时，带宽配置为20M，若设备工作在40M，会pause（窄带设备带宽可能为5/10M）
+         * */
+        if (vap_tmp[idx]->channel.chan_number == next_scan_channel->chan_number &&
+            vap_tmp[idx]->channel.en_bandwidth == next_scan_channel->en_bandwidth) {
+            continue;
+        }
+#endif
+        hmac_vap_pause_tx(vap_tmp[idx]);
+    }
+
+    for (idx = 0; idx < up_vap_num; idx++) {
+        hmac_switch_channel_off(hmac_device, vap_tmp[idx], next_scan_channel, hal_device->hal_scan_params.scan_time);
+    }
+}
+
 OAL_STATIC osal_void hmac_scan_do_channel_off_process(hmac_device_stru *hmac_device,
     hal_to_dmac_device_stru *hal_device, hmac_vap_stru *hmac_vap, mac_channel_stru *next_scan_channel)
 {
@@ -1817,14 +1918,7 @@ OAL_STATIC osal_void hmac_scan_do_channel_off_process(hmac_device_stru *hmac_dev
     }
 
     hal_device_handle_event(hal_device, HAL_DEVICE_EVENT_SCAN_SWITCH_CHANNEL_OFF, 0, OSAL_NULL);
-    for (idx = 0; idx < up_vap_num; idx++) {
-        hmac_vap_pause_tx(vap_tmp[idx]);
-    }
-
-    for (idx = 0; idx < up_vap_num; idx++) {
-        hmac_switch_channel_off(hmac_device, vap_tmp[idx], next_scan_channel, hal_device->hal_scan_params.scan_time);
-    }
-
+    hmac_scan_do_channel_off_protect(hmac_device, hal_device, next_scan_channel, vap_tmp, up_vap_num);
     return;
 }
 
@@ -1893,7 +1987,9 @@ osal_void hmac_scan_one_channel_start(hal_to_dmac_device_stru *hal_device, oal_b
 {
     hmac_vap_stru *hmac_vap = OSAL_NULL;
     hmac_device_stru *hmac_device = hmac_res_get_mac_dev_etc(0);
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
     osal_void *fhook = OSAL_NULL;
+#endif
 
     hmac_vap = mac_res_get_hmac_vap(hmac_device->scan_params.vap_id);
     if (hmac_vap == OSAL_NULL) {
@@ -1909,14 +2005,18 @@ osal_void hmac_scan_one_channel_start(hal_to_dmac_device_stru *hal_device, oal_b
         hmac_scan_set_vap_mac_addr_by_scan_state(hmac_device, hal_device, OSAL_TRUE);
     }
 
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
     /* 处于ps状态下，扫描等到bt的ps结束后来执行，置scan begin状态给btcoex */
     fhook = hmac_get_feature_fhook(HMAC_FHOOK_BTCOEX_PS_SET_SW_PREEMPT_TYPE);
     if (fhook != OSAL_NULL && hal_device->btcoex_sw_preempt.sw_preempt_type == HAL_BTCOEX_SW_POWSAVE_WORK) {
         ((hmac_btcoex_set_sw_preempt_type_cb)fhook)(hal_device, HAL_BTCOEX_SW_POWSAVE_SCAN_BEGIN);
     } else {
+#endif
         /* 在begin之前，switch_channel_off会将hal device切换到scan状态 */
         hmac_scan_begin(hmac_device, hal_device);
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
     }
+#endif
 }
 /*****************************************************************************
  功能描述  : 扫描切离home信道
@@ -2162,7 +2262,7 @@ OAL_STATIC osal_void hmac_scan_back_home_channel(const hal_scan_params_stru *hal
         }
 
         /* 抛事件会清扫描的标记,标记必须在切完信道后再清,否则会再次清硬件队列配信道 */
-        hal_device_handle_event(hal_device, scan_complete_event, 0, OSAL_NULL);
+        hal_device_handle_event(hal_device, scan_complete_event, 0, (osal_u8 *)(hmac_vap->hal_vap));
 
         /* scan end和switch back都需要先切hal device状态，再配置home信道工作 */
         hmac_scan_handle_switch_channel_back(hmac_device, hal_device, hal_scan_params);
@@ -2173,14 +2273,16 @@ OAL_STATIC osal_void hmac_scan_back_home_channel(const hal_scan_params_stru *hal
         /* 清fifo和删除tx队列中所有帧 */
         hmac_clear_hw_fifo_tx_queue(hal_device);
         hal_recover_machw_phy_and_pa(hal_device);
-        hal_device_handle_event(hal_device, scan_complete_event, 0, OSAL_NULL);
+        hal_device_handle_event(hal_device, scan_complete_event, 0, (osal_u8 *)(hmac_vap->hal_vap));
 
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
         fhook = hmac_get_feature_fhook(HMAC_FHOOK_BTCOEX_PS_SET_SW_PREEMPT_TYPE);
         if (fhook != OSAL_NULL && scan_complete_event == HAL_DEVICE_EVENT_SCAN_ABORT) {
             oam_warning_log2(0, 0, "vap_id[%d] {scan abort not need back home channel bt_sw_preempt_type[%d]!}",
                 hmac_vap->vap_id, hal_device->btcoex_sw_preempt.sw_preempt_type);
             ((hmac_btcoex_set_sw_preempt_type_cb)fhook)(hal_device, HAL_BTCOEX_SW_POWSAVE_SCAN_ABORT);
         }
+#endif
     }
     if (scan_complete_event != HAL_DEVICE_EVENT_SCAN_ABORT) {
         hmac_scan_check_scan_results(hmac_device, hal_device);
@@ -2241,7 +2343,11 @@ OAL_STATIC osal_void hmac_single_hal_device_scan_complete(hmac_device_stru *hmac
         "hmac_single_hal_device_scan_complete:vap[%d] time[%d] chan_cnt[%d] chan_0[%d] back[%d] event[%d] mode[%d]\r\n",
         hmac_vap->vap_id, run_time, hal_scan_params->channel_nums, hmac_device->scan_params.channel_list[0].chan_number,
         hal_scan_params->need_switch_back_home_channel, scan_complete_event, hal_scan_params->scan_mode);
-
+#ifdef _PRE_WLAN_FEATURE_STA_CHANNEL_SCORING
+    if (is_legacy_sta(hmac_vap)) {
+        hmac_write_channel_scoring_record(hmac_device, hal_scan_params->channel_nums);
+    }
+#endif
     hmac_scan_set_vap_mac_addr_by_scan_state(hmac_device, hal_device, OSAL_FALSE);
     /* 此路扫描完成优先回home channel工作 */
     hmac_scan_back_home_channel(hal_scan_params, scan_complete_event, hal_device, hmac_vap, hmac_device);
@@ -2344,17 +2450,16 @@ OAL_STATIC osal_u32 hmac_scan_send_bcast_probe(const hmac_device_stru *hmac_devi
         return OAL_ERR_CODE_PTR_NULL;
     }
 
-    /* 发探测请求时，需要临时更新vap的band信息，防止5G发11b */
-    band_tmp = hmac_vap->channel.band;
-
-    hmac_vap->channel.band = band;
-
     /* 获取本次扫描请求帧中需要携带的ssid ie信息 */
     ret = hmac_scan_get_ssid_ie_info(hmac_device, ac_ssid, WLAN_SSID_MAX_LEN, index);
     if (ret != OAL_SUCC) {
         oam_error_log1(0, OAM_SF_SCAN, "{hmac_scan_send_bcast_probe::get ssid failed, error[%d].}", ret);
         return ret;
     }
+
+    /* 发探测请求时，需要临时更新vap的band信息，防止5G发11b */
+    band_tmp = hmac_vap->channel.band;
+    hmac_vap->channel.band = band;
 
     /* P2P需要携带能力IE */
     if (!is_legacy_vap(hmac_vap)) {
@@ -2368,7 +2473,7 @@ OAL_STATIC osal_u32 hmac_scan_send_bcast_probe(const hmac_device_stru *hmac_devi
     for (loop = 0; loop < send_times; loop++) {
         ret = hmac_scan_send_probe_req_frame(hmac_vap, BROADCAST_MACADDR, ac_ssid, WLAN_SSID_MAX_LEN, is_send_cap_ie);
         if (ret != OAL_SUCC) {
-            oam_warning_log2(0, 0, "vap_id[%d] {hmac_scan_send_bcast_probe::hmac_mgmt_send_probe_request failed[%d].}",
+            oam_notice_log2(0, 0, "vap_id[%d] {hmac_scan_send_bcast_probe::hmac_mgmt_send_probe_request failed[%d].}",
                 hmac_vap->vap_id, ret);
             break;
         }
@@ -2382,7 +2487,9 @@ OAL_STATIC osal_u32 hmac_scan_send_bcast_probe(const hmac_device_stru *hmac_devi
 OAL_STATIC osal_u32 hmac_scan_time_out_switch_channel(hal_to_dmac_device_stru *hal_device,
     hal_scan_params_stru *hal_scan_params, hmac_device_stru *hmac_device)
 {
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
     osal_void *fhook = OSAL_NULL;
+#endif
 
     if ((hmac_device->scan_params.scan_func & (MAC_SCAN_FUNC_MEAS | MAC_SCAN_FUNC_STATS)) != OSAL_FALSE) {
         hmac_scan_report_channel_statistics_result(hal_device, (get_hal_dev_current_scan_idx(hal_device)));
@@ -2398,12 +2505,16 @@ OAL_STATIC osal_u32 hmac_scan_time_out_switch_channel(hal_to_dmac_device_stru *h
     }
     if (hmac_scan_need_switch_home_channel(hal_device) == OSAL_TRUE) {
         /* 需要回home channel时，如果处于ps状态，需要延迟，等到ps机制完成后回home channel */
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
         fhook = hmac_get_feature_fhook(HMAC_FHOOK_BTCOEX_PS_SET_SW_PREEMPT_TYPE);
         if (fhook != OSAL_NULL && hal_device->btcoex_sw_preempt.sw_preempt_type == HAL_BTCOEX_SW_POWSAVE_WORK) {
             ((hmac_btcoex_set_sw_preempt_type_cb)fhook)(hal_device, HAL_BTCOEX_SW_POWSAVE_SCAN_WAIT);
         } else {
+#endif
             hmac_scan_switch_home_channel_work(hmac_device, hal_device);
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
         }
+#endif
     } else {
         hmac_scan_one_channel_start(hal_device, OSAL_FALSE);
     }
@@ -2419,7 +2530,9 @@ OAL_STATIC osal_u32 hmac_scan_curr_channel_scan_time_out(osal_void *arg)
     hal_scan_params_stru *hal_scan_params = OSAL_NULL;
     hmac_device_stru *hmac_device = hmac_res_get_mac_dev_etc(0);
     hmac_vap_stru *hmac_vap = OSAL_NULL;
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
     osal_void *fhook = OSAL_NULL;
+#endif
 
     if (hal_device == OSAL_NULL) {
         oam_error_log0(0, OAM_SF_SCAN, "{hmac_scan_curr_channel_scan_time_out::arg is null.}");
@@ -2448,12 +2561,16 @@ OAL_STATIC osal_u32 hmac_scan_curr_channel_scan_time_out(osal_void *arg)
             return OAL_SUCC;
         }
     } else {
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
         fhook = hmac_get_feature_fhook(HMAC_FHOOK_BTCOEX_PS_SET_SW_PREEMPT_TYPE);
         if (fhook != OSAL_NULL && hal_device->btcoex_sw_preempt.sw_preempt_type == HAL_BTCOEX_SW_POWSAVE_WORK) {
             ((hmac_btcoex_set_sw_preempt_type_cb)fhook)(hal_device, HAL_BTCOEX_SW_POWSAVE_SCAN_BEGIN);
         } else {
+#endif
             hmac_scan_begin(hmac_device, hal_device);
+#ifdef _PRE_WLAN_FEATURE_BTCOEX
         }
+#endif
     }
 
     return OAL_SUCC;
@@ -3107,7 +3224,7 @@ OAL_STATIC osal_void hmac_scan_print_scan_params(const mac_scan_req_stru *scan_p
     return;
 }
 
-
+#ifdef _PRE_WLAN_DFT_STAT
 /*****************************************************************************
  功能描述  : 打印扫描到的bss信息
 *****************************************************************************/
@@ -3154,7 +3271,7 @@ osal_void hmac_scan_print_scanned_bss_info_etc(osal_u8 device_id)
 
     return;
 }
-
+#endif
 
 /*****************************************************************************
  功能描述  : 申请内存，存储扫描到的bss信息
@@ -3246,6 +3363,29 @@ OAL_STATIC osal_u32 hmac_scan_del_bss_from_list_nolock(hmac_scanned_bss_info *sc
     return OAL_SUCC;
 }
 
+static void hmac_scan_clean_scan_record(hmac_scan_record_stru *scan_record)
+{
+    memset_s(&scan_record->bss_mgmt.bss_list_head, sizeof(struct osal_list_head), 0, sizeof(struct osal_list_head));
+    scan_record->bss_mgmt.bss_num = 0;
+    memset_s(&scan_record->bss_mgmt.bss_list_exceed_info, sizeof(hmac_bss_list_exceed_info_stru), 0,
+        sizeof(hmac_bss_list_exceed_info_stru));
+    memset_s(scan_record->chan_results, sizeof(scan_record->chan_results), 0, sizeof(scan_record->chan_results));
+    scan_record->chan_numbers = 0;
+    scan_record->device_id = 0;
+    scan_record->chip_id = 0;
+    scan_record->vap_id = 0;
+    scan_record->scan_rsp_status = MAC_SCAN_STATUS_BUTT;
+    memset_s(&scan_record->scan_start_timestamp, sizeof(oal_time_us_stru), 0, sizeof(oal_time_us_stru));
+    scan_record->p_fn_cb = OSAL_NULL;
+#if (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
+    scan_record->is_any_scan = 0;
+    scan_record->n_is_mesh_sta_scan = 0;
+#endif
+    scan_record->ull_cookie = 0;
+    scan_record->vap_last_state = MAC_VAP_STATE_BUTT;
+    scan_record->scan_start_time = 0;
+    scan_record->is_chan_meas_scan = 0;
+}
 /*****************************************************************************
  功能描述  : 清除上次扫描请求相关的扫描记录信息: 包括扫描到的bss信息，并释放内存空间、以及其他信息清零
              并删除扫描超时定时器
@@ -3256,7 +3396,6 @@ osal_void hmac_scan_clean_scan(hmac_scan_stru *scan)
     struct osal_list_head             *entry;
     hmac_scanned_bss_info           *scanned_bss;
     hmac_bss_mgmt_stru              *bss_mgmt;
-    osal_spinlock lock_backup;
 
     /* 参数合法性检查 */
     if (scan == OAL_PTR_NULL) {
@@ -3275,6 +3414,9 @@ osal_void hmac_scan_clean_scan(hmac_scan_stru *scan)
     /* 遍历链表，删除扫描到的bss信息 */
     while (osal_list_empty(&(bss_mgmt->bss_list_head)) == OAL_FALSE) {
         entry = bss_mgmt->bss_list_head.next; // first list entry
+        if (entry == OSAL_NULL) {
+            break;
+        }
         osal_list_del(entry);
         scanned_bss = osal_list_entry(entry, hmac_scanned_bss_info, dlist_head);
 
@@ -3283,23 +3425,13 @@ osal_void hmac_scan_clean_scan(hmac_scan_stru *scan)
         /* 释放扫描队列里的内存 */
         oal_free(scanned_bss);
     }
-
-    /* 对链表写操作前加锁 */
-    osal_spin_unlock(&(bss_mgmt->lock));
-    /* lock中有内存申请，此处不能被清零 */
-    (osal_void)memcpy_s(&lock_backup, sizeof(lock_backup), &(bss_mgmt->lock), sizeof(bss_mgmt->lock));
-
-    /* 2.其它信息清零 */
-    memset_s(scan_record, OAL_SIZEOF(hmac_scan_record_stru), 0, OAL_SIZEOF(hmac_scan_record_stru));
-    scan_record->scan_rsp_status = MAC_SCAN_STATUS_BUTT;     /* 初始化扫描完成时状态码为无效值 */
-    scan_record->vap_last_state  = MAC_VAP_STATE_BUTT;       /* 必须置BUTT,否则aput停扫描会vap状态恢复错 */
-
-    /* 还原lock信息，lock在device去初始化时（即hmac_scan_exit_etc中）释放 */
-    (osal_void)memcpy_s(&(bss_mgmt->lock), sizeof(bss_mgmt->lock), &lock_backup, sizeof(lock_backup));
-
-    /* 3.重新初始化bss管理结果链表和锁 */
+    /* 2.清除扫描记录信息（链表锁不清除） */
+    hmac_scan_clean_scan_record(scan_record);
+    /* 3.重新初始化bss管理结果链表 */
     bss_mgmt = &(scan_record->bss_mgmt);
     OSAL_INIT_LIST_HEAD(&(bss_mgmt->bss_list_head));
+    /* 对链表写操作前加锁 */
+    osal_spin_unlock(&(bss_mgmt->lock));
 
     /* 4.删除扫描超时定时器 */
     if (scan->scan_timeout.is_registerd == OAL_TRUE) {
@@ -3554,6 +3686,9 @@ hmac_scanned_bss_info *hmac_scan_find_scanned_bss_by_bssid_etc(hmac_bss_mgmt_str
     /* 遍历链表，查找链表中是否已经存在相同bssid的bss信息 */
     osal_list_for_each(entry, &(bss_mgmt->bss_list_head)) {
         scanned_bss = osal_list_entry(entry, hmac_scanned_bss_info, dlist_head);
+        if (entry == OAL_PTR_NULL) {
+            break;
+        }
         if (scanned_bss == OAL_PTR_NULL) {
             continue;
         }
@@ -4096,7 +4231,7 @@ OAL_STATIC OAL_INLINE osal_u32 hmac_scan_update_bss_list_rates(mac_bss_dscr_stru
     osal_u8    num_rates    = 0;
     osal_u8    num_ex_rates;
     osal_u8    offset;
-    osal_u8    rates[MAC_DATARATES_PHY_80211G_NUM] = {0};
+    osal_u8    rates[WLAN_USER_MAX_SUPP_RATES] = {0};
 
     hmac_device_stru *hmac_device = hmac_res_get_mac_dev_etc(0);
 
@@ -5335,8 +5470,8 @@ OAL_STATIC osal_void hmac_scan_multi_bssid_proc(mac_scanned_result_extend_info_s
 
         /* 判决将动态申请的scan信息存于scan链表，beacon_offset即为重组的nontrans bss beacon帧长度 */
         if (hmac_scan_update_bss_dscr(nontrans_bss, scan_extend, vap_id, beacon_offset, channel_number) != OAL_SUCC) {
-            oam_error_log0(0, OAM_SF_SCAN, "{hmac_scan_multi_bssid_proc::update_bss_dscr failed.}");
             oal_free(nontrans_bss);
+            continue;
         }
 
         /* 基于nontransmitted BSSID实际的DTIM period/count，更新对应的扫描信息 */
@@ -5599,6 +5734,7 @@ OAL_STATIC osal_s32 hmac_scan_proc_scanned_bss_etc(hmac_vap_stru *hmac_vap,
         scan_result_ext_info, mgmt_len);
 }
 
+#ifdef _PRE_WLAN_DFT_STAT
 /*****************************************************************************
  功能描述  : 打印信道统计信息
 *****************************************************************************/
@@ -5671,6 +5807,7 @@ OAL_STATIC osal_void  hmac_scan_print_scan_record_info(hmac_vap_stru *hmac_vap,
 
     return;
 }
+#endif
 
 OAL_STATIC osal_void hmac_scan_proc_scan_comp_event_etc_proc(hmac_scan_stru *scan_mgmt,
     mac_scan_rsp_stru *d2h_scan_rsp_info, hmac_vap_stru *hmac_vap)
@@ -5678,8 +5815,7 @@ OAL_STATIC osal_void hmac_scan_proc_scan_comp_event_etc_proc(hmac_scan_stru *sca
     osal_void *fhook;
 
     /* 根据当前扫描的类型和当前vap的状态，决定切换vap的状态，如果是前景扫描，才需要切换vap的状态 */
-    if ((hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_STA) &&
-        (d2h_scan_rsp_info->scan_rsp_status != MAC_SCAN_PNO) &&
+    if ((hmac_vap->vap_mode == WLAN_VAP_MODE_BSS_STA) && (d2h_scan_rsp_info->scan_rsp_status != MAC_SCAN_PNO) &&
         (hmac_vap->vap_state == MAC_VAP_STATE_STA_WAIT_SCAN)) {
         hmac_fsm_change_state_etc(hmac_vap, MAC_VAP_STATE_STA_SCAN_COMP);
     }
@@ -5701,7 +5837,9 @@ OAL_STATIC osal_void hmac_scan_proc_scan_comp_event_etc_proc(hmac_scan_stru *sca
     scan_mgmt->scan_record_mgmt.scan_rsp_status = d2h_scan_rsp_info->scan_rsp_status;
     scan_mgmt->scan_record_mgmt.ull_cookie         = d2h_scan_rsp_info->cookie;
 
+#ifdef _PRE_WLAN_DFT_STAT
     hmac_scan_print_scan_record_info(hmac_vap, &(scan_mgmt->scan_record_mgmt));
+#endif
 
     /* 如果扫描回调函数不为空，则调用回调函数,abort也要通知内核防止内核死等 */
     if (scan_mgmt->scan_record_mgmt.p_fn_cb != OAL_PTR_NULL) {
@@ -6040,7 +6178,7 @@ OAL_STATIC osal_u32  hmac_scan_check_is_dispatch_scan_req(hmac_vap_stru *hmac_va
     }
 
     /* 2.判断当前扫描是否正在执行 */
-    if (hmac_device->scan_mgmt.is_scanning == OAL_TRUE) {
+    if (hmac_device->scan_mgmt.is_scanning == OAL_TRUE || hmac_device->curr_scan_state == MAC_SCAN_STATE_RUNNING) {
         oam_warning_log1(0, OAM_SF_SCAN,
             "vap_id[%d] {hmac_scan_check_is_dispatch_scan_req::the scan request is rejected.}",
             hmac_vap->vap_id);
@@ -6386,7 +6524,7 @@ osal_u32  hmac_scan_proc_scan_req_event_etc(hmac_vap_stru *hmac_vap, osal_void *
             hmac_vap_state_change_etc(hmac_vap, hmac_device->st_p2p_info.last_vap_state);
         }
 
-        oam_warning_log4(0, 0, "vap[%d] hmac_scan_check_is_dispatch_scan_req fail[%d] state[%d] p2p last state[%d]",
+        oam_notice_log4(0, 0, "vap[%d] hmac_scan_check_is_dispatch_scan_req fail[%d] state[%d] p2p last state[%d]",
             hmac_vap->vap_id, ret, hmac_vap->vap_state, hmac_device->st_p2p_info.last_vap_state);
         return ret;
     }
@@ -6478,6 +6616,7 @@ osal_void  hmac_scan_init_etc(hmac_device_stru *hmac_device)
 
     /* 初始化 wiphy_mgmt 结构 */
     osal_wait_init(&scan_mgmt->wait_queue);
+    osal_wait_init(&scan_mgmt->roc_wait_queue);
 
     /* 初始化扫描生成随机MAC 地址 */
     oal_random_ether_addr(hmac_device->scan_mgmt.random_mac, sizeof(hmac_device->scan_mgmt.random_mac));
@@ -6500,6 +6639,7 @@ osal_void  hmac_scan_exit_etc(hmac_device_stru *hmac_device)
 
     /* 清除扫描管理结构体信息 */
     osal_adapt_wait_destroy(&scan_mgmt->wait_queue);
+    osal_adapt_wait_destroy(&scan_mgmt->roc_wait_queue);
     memset_s(scan_mgmt, OAL_SIZEOF(hmac_scan_stru), 0, OAL_SIZEOF(hmac_scan_stru));
     scan_mgmt->is_scanning = OAL_FALSE;
 

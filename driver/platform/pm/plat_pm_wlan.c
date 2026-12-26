@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) CompanyNameMagicTag 2021-2023. All rights reserved.
  * Description: host platform wlan source file
  * Author: Huanghe
@@ -44,6 +44,7 @@
 #include "customize_bsle_ext.h"
 #include "plat_pm_dfr.h"
 #include "plat_pm_wlan.h"
+#include "hcc_heartbeat.h"
 #if defined(WSCFG_PLAT_DIAG_LOG_OUT)
 #include "diag_sample_data.h"
 #endif
@@ -57,6 +58,8 @@
 static osal_bool g_pm_is_bsle_open_close_cmd_enable = OSAL_TRUE;
 
 struct wlan_pm_s* g_wlan_pm_info = OAL_PTR_NULL;
+
+static pm_wlan_suspend_cb g_pm_wifi_suspend_prepare_cb_host = NULL;
 
 pm_wlan_suspend_cb g_pm_wifi_suspend_cb_host = NULL;
 pm_wlan_resume_cb g_pm_wifi_resume_cb_host = NULL;
@@ -92,7 +95,6 @@ void pm_resume_process_host_work_etc(struct work_struct *work);
 osal_s32 pm_svc_open(osal_u8 service, osal_bool is_insmod);
 osal_s32 pm_svc_close(osal_u8 service, osal_u8 is_rmmod);
 
-#ifdef CONFIG_HCC_SUPPORT_UART
 #define PLAT_PM_STR_TYPE_INI_STRING "str_lpm_mode"
 #define PM_STR_TYPE_DEFAULT    0     // 73 power off
 #define PM_STR_TYPE_LPM        1     // 73 enter low power mode
@@ -100,17 +102,19 @@ td_s32 g_pm_str_device_type = PM_STR_TYPE_DEFAULT;
 
 static td_u32 plat_custom_get_str_type(td_void)
 {
+#ifndef CONFIG_NO_SUPPORT_INI
     td_u32 ret = EXT_ERR_SUCCESS;
     td_char ini_string[DOWNLOAD_CHANNEL_LEN] = {0};
 
     // 获取
-    ret = get_cust_conf_string_etc(INI_MODU_PLAT, PLAT_PM_STR_TYPE_INI_STRING, ini_string, DOWNLOAD_CHANNEL_LEN);
+    ret = (td_u32)get_cust_conf_string_etc(INI_MODU_PLAT, PLAT_PM_STR_TYPE_INI_STRING, ini_string,
+        DOWNLOAD_CHANNEL_LEN);
     if (ret != EXT_ERR_SUCCESS) {
         oal_print_err("get ini_string[%s] custom configuration failed!\n", PLAT_PM_STR_TYPE_INI_STRING);
         return EXT_ERR_FAILURE;
     }
     g_pm_str_device_type = oal_strtol(ini_string, NULL, 10); /* 10 进制 */
-
+#endif
     return EXT_ERR_SUCCESS;
 }
 
@@ -118,12 +122,6 @@ static td_bool plat_check_str_lpm_type(td_void)
 {
     return (g_pm_str_device_type == PM_STR_TYPE_LPM);
 }
-#else
-static td_bool plat_check_str_lpm_type(td_void)
-{
-    return TD_FALSE;
-}
-#endif
 
 /* 获取全局wlan结构 */
 struct wlan_pm_s*  wlan_pm_get_drv_etc(oal_void)
@@ -146,9 +144,7 @@ void wlan_pm_para_init(struct wlan_pm_s *pst_wlan_pm)
     pst_wlan_pm->pm_svc_state[PM_SVC_SLE] = PM_SVC_STATE_SHUTDOWN;
     pst_wlan_pm->wlan_state = WLAN_STATE_SHUTDOWN;
 
-#ifdef CONFIG_HCC_SUPPORT_UART
     plat_custom_get_str_type();
-#endif
 }
 
 /* WLAN PM初始化接口 */
@@ -162,7 +158,7 @@ struct wlan_pm_s* wlan_pm_init_etc(oal_void)
         oal_print_err("wlan_pm_init_etc, get board info failed");
         return OAL_PTR_NULL;
     }
-    pst_wlan_pm = kzalloc(sizeof(struct wlan_pm_s), GFP_KERNEL);
+    pst_wlan_pm = osal_kzalloc(sizeof(struct wlan_pm_s), OSAL_GFP_KERNEL);
     if (pst_wlan_pm == NULL) {
         oal_print_err("no mem to allocate wlan_pm_data");
         return OAL_PTR_NULL;
@@ -170,14 +166,14 @@ struct wlan_pm_s* wlan_pm_init_etc(oal_void)
     pst_wlan_pm->pst_bus = hcc_get_channel_bus(HCC_CHANNEL_AP);
     if (pst_wlan_pm->pst_bus == NULL) {
         oal_print_err("hcc bus is NULL, failed to create wlan_pm_wq!");
-        kfree(pst_wlan_pm);
+        osal_kfree(pst_wlan_pm);
         return OAL_PTR_NULL;
     }
 
     ret = osal_spin_lock_init(&pst_wlan_pm->st_irq_lock);
     if (ret != OSAL_SUCCESS) {
         oal_print_err("osal_spin_lock_init failed");
-        kfree(pst_wlan_pm);
+        osal_kfree(pst_wlan_pm);
         return OAL_PTR_NULL;
     }
 
@@ -199,7 +195,7 @@ oal_uint wlan_pm_exit_etc(oal_void)
         return OAL_SUCC;
     }
     osal_spin_lock_destroy(&pst_wlan_pm->st_irq_lock);
-    kfree(pst_wlan_pm);
+    osal_kfree(pst_wlan_pm);
     g_wlan_pm_info = OAL_PTR_NULL;
     return OAL_SUCC;
 }
@@ -326,14 +322,10 @@ static oal_int32 wlan_open_etc(osal_void)
     // 在dfr流程中走到此处时hcc为关闭状态, 需要打开(默认流程中此处为开)
     hcc_switch_status(HCC_ON);
 
-    // dfr自愈流程, 此处强制下发hcc控制消息(默认关),确保后续数据消息顺利下发
-    hcc_force_update_queue_id(pst_bus, 1);
     if (wlan_open_data_cfg() == OAL_FAIL) {
         osal_mutex_unlock(&pm_data->host_mutex);
-        hcc_force_update_queue_id(pst_bus, 0);
         return OAL_FAIL;
     }
-    hcc_force_update_queue_id(pst_bus, 0);
 
     oam_warning_log0(0, OAM_SF_PWR, "wlan_open::wlan_open SUCC!!");
     raw_notifier_call_chain(&wifi_pm_chain, WIFI_PM_POWERUP_EVENT, (oal_void*)pst_wlan_pm); /* powerup chain */
@@ -524,6 +516,11 @@ oal_void pm_bsle_open(oal_void)
 #endif
 }
 
+oal_void pm_bsle_close(oal_void)
+{
+    hcc_service_deinit(HCC_CHANNEL_AP, HCC_ACTION_TYPE_BSLE_MSG);
+}
+
 oal_int32 pm_init_n_firmware_download(struct pm_drv_data *pm_data, osal_bool *is_first_svc)
 {
     oal_int32 ret;
@@ -597,7 +594,9 @@ osal_s32 pm_svc_open(osal_u8 service, osal_bool is_insmod)
             osal_mutex_unlock(&pm_data->host_mutex);
             return ret;
         }
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
         plat_dfr_enable_set(OSAL_TRUE);
+#endif
     }
 
     // 对BSLE进行初始化之后的处理
@@ -639,8 +638,8 @@ static osal_void pm_svc_close_etc(struct wlan_pm_s *pst_wlan_pm, struct pm_drv_d
         return;
     }
 
-    // 业务关闭处理
-    error = bd_info->bd_ops.wlan_power_off_etc();
+    // 业务关闭复位芯片
+    error = pm_svc_power_reset();
     if (error != OAL_SUCC) {
         oal_print_err("pm_svc_close_etc wifi_power_off_fail, error=%d \n", error);
         return;
@@ -696,6 +695,10 @@ osal_s32 pm_svc_close(osal_u8 service, osal_u8 is_rmmod)
         oal_print_err("pm_svc_close::wlan close, send message. \n");
     } else {
         bsle_open_close_cmd(service, OSAL_FALSE);
+        if (pst_wlan_pm->pm_svc_state[PM_SVC_BLE] == PM_SVC_STATE_SHUTDOWN &&
+            pst_wlan_pm->pm_svc_state[PM_SVC_SLE] == PM_SVC_STATE_SHUTDOWN) {
+            pm_bsle_close();
+        }
     }
 
     // 所有业务都关闭时对device进行复位
@@ -703,7 +706,9 @@ osal_s32 pm_svc_close(osal_u8 service, osal_u8 is_rmmod)
           pst_wlan_pm->pm_svc_state[PM_SVC_BLE] ||
           pst_wlan_pm->pm_svc_state[PM_SVC_SLE])) {
         oal_print_err("pm_svc_close::all svc closed, deinit! \n");
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
         plat_dfr_enable_set(OSAL_FALSE);
+#endif
         pm_svc_close_etc(pst_wlan_pm, pm_data);
     }
 
@@ -768,11 +773,21 @@ static void pm_plt_shutdown_cb_host(void)
 void pm_shutdown_process_host(void)
 {
     oal_print_warning("pm_shutdown_process_host! \r\n");
+
+    if (g_pm_wifi_suspend_prepare_cb_host != NULL) {
+        oal_print_warning("pm_suspend_process_host: call g_pm_wifi_suspend_prepare_cb_host(). \r\n");
+        g_pm_wifi_suspend_prepare_cb_host();
+    }
+
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
     wlan_set_dfr_recovery_flag(OSAL_TRUE);
     plat_update_device_recovery_flag(TD_TRUE);
     plat_dfr_enable_set(OSAL_FALSE);
+#endif
     hcc_switch_status(HCC_BUS_FORBID);
-
+#ifdef CONFIG_HCC_SUPPORT_USB
+    usb_log_enable_set(OSAL_FALSE);
+#endif
     pm_plt_shutdown_cb_host();
 
     if (g_pm_wifi_suspend_cb_host != NULL) {
@@ -789,11 +804,10 @@ void pm_shutdown_process_host(void)
     }
 }
 
-void pm_suspend_process_host(void)
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
+static void pm_suspend_dfr_proc(void)
 {
-    osal_s32 ret, dfr_status;
-    oal_print_warning("pm_suspend_process_host! \r\n");
-
+    osal_s32 dfr_status;
     plat_dfr_lock();
     dfr_status = plat_dfr_status_get();
     if (dfr_status >= DFR_ATOMIC_STATUS_DFR_PROCESS) {
@@ -812,6 +826,16 @@ void pm_suspend_process_host(void)
 
     wlan_set_dfr_recovery_flag(OSAL_TRUE);
     plat_update_device_recovery_flag(TD_TRUE);
+}
+#endif
+
+void pm_suspend_service(void)
+{
+    if (g_pm_wifi_suspend_prepare_cb_host != NULL) {
+        oal_print_warning("pm_suspend: wifi suspend prepare. \r\n");
+        g_pm_wifi_suspend_prepare_cb_host();
+    }
+
     hcc_switch_status(HCC_BUS_FORBID);
 
     if (g_pm_wifi_suspend_cb_host != NULL) {
@@ -826,7 +850,21 @@ void pm_suspend_process_host(void)
         oal_print_warning("pm_suspend: sle suspend. \r\n");
         g_pm_sle_suspend_cb_host();
     }
+}
+
+void pm_suspend_process_host(void)
+{
+    osal_s32 ret;
+
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
+    pm_suspend_dfr_proc();
+#endif
+
+    pm_suspend_service();
+
     if (plat_check_str_lpm_type()) {
+        hcc_heartbeat_stop();
+        hcc_heartbeat_device_disable();
         // 发送msg消息让device进入低功耗
         ret = hcc_send_message(HCC_CHANNEL_AP, H2D_MSG_HOST_SLP, HCC_ACTION_TYPE_TEST);
     } else {
@@ -843,13 +881,16 @@ void pm_suspend_process_host(void)
     oal_print_warning("pm_suspend: success!. \r\n");
 }
 
-static void plat_pm_resume_service(osal_bool *dfr_flag)
+ osal_void pm_resume_service(osal_bool *dfr_flag)
 {
     osal_s32 ret;
+
     // 重新禁止 hcc发数据
     hcc_switch_status(HCC_BUS_FORBID);
+    // dfr自愈流程, 此处强制下发hcc控制消息(默认关),确保后续数据消息顺利下发
+    hcc_force_update_queue_id(hcc_get_channel_bus(HCC_CHANNEL_AP), 1);
     if (g_pm_wifi_resume_cb_host != NULL) {
-        ret = g_pm_wifi_resume_cb_host();
+        ret = (osal_s32)g_pm_wifi_resume_cb_host();
         oal_print_warning("pm_resume: wifi resume, ret=[%d].\r\n", ret);
         if (ret != OAL_SUCC) {
             *dfr_flag = OSAL_TRUE;
@@ -870,10 +911,18 @@ static void plat_pm_resume_service(osal_bool *dfr_flag)
         }
     }
 
-    plat_update_device_recovery_flag(TD_FALSE);
+    if (*dfr_flag != OSAL_TRUE) {
+        hcc_switch_status(HCC_ON);
+    }
+}
+
+static void plat_pm_resume_service(osal_bool *dfr_flag)
+{
+    pm_resume_service(dfr_flag);
 
     oal_print_warning("pm_resume: success!\r\n");
-
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
+    plat_update_device_recovery_flag(TD_FALSE);
     plat_dfr_lock();
     plat_dfr_status_set(DFR_ATOMIC_STATUS_IDLE);
     if (plat_dfr_wait_flag_get() == OSAL_TRUE) {
@@ -881,6 +930,13 @@ static void plat_pm_resume_service(osal_bool *dfr_flag)
         plat_dfr_wait_flag_set(OSAL_FALSE);
     }
     plat_dfr_unlock();
+
+    // 若有处于等待中的DFR任务, 则触发
+    if (*dfr_flag == OSAL_TRUE) {
+        oal_print_warning("pm_resume work: dfr in waiting, process!\r\n");
+        plat_exception_reset_process(OSAL_FALSE);
+    }
+#endif
 }
 
 #ifdef CONFIG_STR_RESUME_ASYNC
@@ -898,12 +954,6 @@ static void plat_pm_resume_work_func(struct work_struct *work)
         dfr_flag = OSAL_TRUE;
     }
     plat_pm_resume_service(&dfr_flag);
-
-    // 若有处于等待中的DFR任务, 则触发
-    if (dfr_flag == OSAL_TRUE) {
-        oal_print_warning("pm_resume work: dfr in waiting, process!\r\n");
-        plat_exception_reset_process(OSAL_FALSE);
-    }
 }
 
 void pm_create_resume_workqueue(void)
@@ -929,30 +979,15 @@ void pm_resume_process_host_async(void)
     plat_dfr_status_set(DFR_ATOMIC_STATUS_STR_RESUME);
     plat_dfr_unlock();
 
-    if (plat_check_str_lpm_type()) {
-        // 发消息给device退出低功耗
-        ret = hcc_send_message(HCC_CHANNEL_AP, H2D_MSG_HOST_WORK, HCC_ACTION_TYPE_TEST);
-        if (ret != EOK) {
-            oal_print_err("pm_resume: hcc_send_message fail, ret[%d] \r\n", ret);
-            dfr_flag = OSAL_TRUE;
-        }
+    ret = ws73_board_power_on();
+    if (ret != PM_BOARD_POWER_SUCCESS) {
+        oal_print_err("resume board_power_on_fail, error=%d \n", ret);
+        dfr_flag = OSAL_TRUE;
     } else {
-        ret = ws73_board_power_on();
-        if (ret != PM_BOARD_POWER_SUCCESS) {
-            oal_print_err("resume board_power_on_fail, error=%d \n", ret);
-            dfr_flag = OSAL_TRUE;
-        } else {
-            queue_work(plat_pm_resume_workqueue, &plat_pm_resume_work);
-            return;
-        }
+        queue_work(plat_pm_resume_workqueue, &plat_pm_resume_work);
+        return;
     }
     plat_pm_resume_service(&dfr_flag);
-
-    // 若有处于等待中的DFR任务, 则触发
-    if (dfr_flag == OSAL_TRUE) {
-        oal_print_warning("pm_resume: dfr in waiting, process!\r\n");
-        plat_exception_reset_process(OSAL_FALSE);
-    }
 }
 #else
 void pm_resume_process_host(void)
@@ -960,40 +995,30 @@ void pm_resume_process_host(void)
     osal_s32 ret;
     osal_bool dfr_flag = OSAL_FALSE;
     oal_print_warning("pm_resume_process_host!\r\n");
+#if defined(CONFIG_PLAT_SUPPORT_DFR)
     plat_dfr_lock();
     plat_dfr_status_set(DFR_ATOMIC_STATUS_STR_RESUME);
     plat_dfr_unlock();
-
-    if (plat_check_str_lpm_type()) {
-        // 发消息给device退出低功耗
-        ret = hcc_send_message(HCC_CHANNEL_AP, H2D_MSG_HOST_WORK, HCC_ACTION_TYPE_TEST);
-    } else {
-        // 下载bin
-        ret = pm_svc_power_on();
-    }
+#endif
+    // 下载bin
+    ret = pm_svc_power_on();
     if (ret != OAL_SUCC) {
         oal_print_err("pm_resume type[%d] fail, ret[%d] \r\n", plat_check_str_lpm_type(), ret);
         dfr_flag = OSAL_TRUE;
     }
 
     plat_pm_resume_service(&dfr_flag);
-
-    // 若有处于等待中的DFR任务, 则触发
-    if (dfr_flag == OSAL_TRUE) {
-        oal_print_warning("pm_resume: dfr in waiting, process!\r\n");
-        plat_exception_reset_process(OSAL_FALSE);
-    }
 }
 #endif
+
+osal_void pm_wifi_suspend_prepare_cb_host_register(pm_wlan_suspend_cb cb)
+{
+    g_pm_wifi_suspend_prepare_cb_host = cb;
+}
 
 osal_void pm_wifi_suspend_cb_host_register(pm_wlan_suspend_cb cb)
 {
     g_pm_wifi_suspend_cb_host = cb;
-}
-
-pm_wlan_suspend_cb pm_wifi_suspend_cb_host_get(osal_void)
-{
-    return g_pm_wifi_suspend_cb_host;
 }
 
 osal_void pm_wifi_resume_cb_host_register(pm_wlan_resume_cb cb)
@@ -1001,29 +1026,14 @@ osal_void pm_wifi_resume_cb_host_register(pm_wlan_resume_cb cb)
     g_pm_wifi_resume_cb_host = cb;
 }
 
-pm_wlan_resume_cb pm_wifi_resume_cb_host_get(osal_void)
-{
-    return g_pm_wifi_resume_cb_host;
-}
-
 osal_void pm_ble_suspend_cb_host_register(pm_ble_suspend_cb cb)
 {
     g_pm_ble_suspend_cb_host = cb;
 }
 
-pm_ble_suspend_cb pm_ble_suspend_cb_host_get(osal_void)
-{
-    return g_pm_ble_suspend_cb_host;
-}
-
 osal_void pm_ble_resume_cb_host_register(pm_ble_resume_cb cb)
 {
     g_pm_ble_resume_cb_host = cb;
-}
-
-pm_ble_resume_cb pm_ble_resume_cb_host_get(osal_void)
-{
-    return g_pm_ble_resume_cb_host;
 }
 
 osal_void pm_ble_enable_reply_cb_host_register(pm_bsle_enable_reply_cb cb)
@@ -1041,19 +1051,9 @@ osal_void pm_sle_suspend_cb_host_register(pm_sle_suspend_cb cb)
     g_pm_sle_suspend_cb_host = cb;
 }
 
-pm_sle_suspend_cb pm_sle_suspend_cb_host_get(osal_void)
-{
-    return g_pm_sle_suspend_cb_host;
-}
-
 osal_void pm_sle_resume_cb_host_register(pm_sle_resume_cb cb)
 {
     g_pm_sle_resume_cb_host = cb;
-}
-
-pm_sle_resume_cb pm_sle_resume_cb_host_get(osal_void)
-{
-    return g_pm_sle_resume_cb_host;
 }
 
 osal_void pm_sle_enable_reply_cb_host_register(pm_bsle_enable_reply_cb cb)
@@ -1080,6 +1080,30 @@ osal_void pm_wifi_wkup_cb_host_register(pm_wow_wkup_cb cb)
     g_pm_wow_wkup_cb_host = cb;
 }
 
+#if defined(CONFIG_SUPPORT_UART_DEVICE_DETECT) && (CONFIG_SUPPORT_UART_DEVICE_DETECT != 0)
+osal_s32 uapi_pm_device_detect(osal_void)
+{
+#if defined(CONFIG_PLAT_UART_IO_CFG) && (CONFIG_PLAT_UART_IO_CFG != 0)
+    osal_s32 ret;
+
+    if (wlan_pm_is_poweron_etc() == OSAL_TRUE) {
+        return OSAL_SUCCESS;
+    }
+
+    ret = pm_device_detect_uart();
+    if (ret != OSAL_SUCCESS) {
+        return ret;
+    }
+
+    oal_print_warning("UART device detect succ!\r\n");
+    return OSAL_SUCCESS;
+#else
+    oal_print_warning("Not support UART IO CFG, fail!\r\n");
+    return OSAL_FAILURE;
+#endif
+}
+#endif
+
 EXPORT_SYMBOL_GPL(pm_svc_open);
 EXPORT_SYMBOL_GPL(pm_svc_close);
 EXPORT_SYMBOL_GPL(pm_ble_open);
@@ -1090,6 +1114,7 @@ EXPORT_SYMBOL_GPL(pm_sle_open);
 EXPORT_SYMBOL_GPL(pm_sle_close);
 EXPORT_SYMBOL_GPL(pm_sle_enable);
 EXPORT_SYMBOL_GPL(pm_sle_disable);
+EXPORT_SYMBOL_GPL(pm_wifi_suspend_prepare_cb_host_register);
 EXPORT_SYMBOL_GPL(pm_wifi_suspend_cb_host_register);
 EXPORT_SYMBOL_GPL(pm_wifi_resume_cb_host_register);
 EXPORT_SYMBOL_GPL(pm_ble_suspend_cb_host_register);
@@ -1099,4 +1124,7 @@ EXPORT_SYMBOL_GPL(pm_sle_suspend_cb_host_register);
 EXPORT_SYMBOL_GPL(pm_sle_resume_cb_host_register);
 EXPORT_SYMBOL_GPL(pm_sle_enable_reply_cb_host_register);
 EXPORT_SYMBOL_GPL(pm_wifi_wkup_cb_host_register);
+#if defined(CONFIG_SUPPORT_UART_DEVICE_DETECT) && (CONFIG_SUPPORT_UART_DEVICE_DETECT != 0)
+EXPORT_SYMBOL_GPL(uapi_pm_device_detect);
+#endif
 /* 平台管理业务启停 end */

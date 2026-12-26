@@ -218,6 +218,21 @@ extern "C" {
 #define OAL_IPV4_PERMANET_GROUP_ADDR           0x000000E0
 #define OAL_IPV4_IS_PERMANENT_GROUP(_a)       ((((_a) & 0x00FFFFFF) ^ OAL_IPV4_PERMANET_GROUP_ADDR) == 0)
 
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#ifdef _PRE_WLAN_ANDROID_SUPPORT
+#define HIGH_KERNEL_VERSION1 KERNEL_VERSION(5, 15, 41)
+#define HIGH_KERNEL_VERSION2 KERNEL_VERSION(5, 15, 41)
+#define HIGH_KERNEL_VERSION3 KERNEL_VERSION(5, 15, 41)
+#define HIGH_KERNEL_VERSION4 KERNEL_VERSION(5, 15, 94)
+#define HIGH_KERNEL_VERSION5 KERNEL_VERSION(6, 1, 0)
+#else
+#define HIGH_KERNEL_VERSION1 KERNEL_VERSION(5, 19, 2)
+#define HIGH_KERNEL_VERSION2 KERNEL_VERSION(6, 0, 0)
+#define HIGH_KERNEL_VERSION3 KERNEL_VERSION(6, 1, 0)
+#define HIGH_KERNEL_VERSION4 KERNEL_VERSION(6, 3, 0)
+#define HIGH_KERNEL_VERSION5 KERNEL_VERSION(6, 3, 0)
+#endif /* _PRE_WLAN_ANDROID_SUPPORT */
+#endif /* VERSION_LINUX */
 /*****************************************************************************
   3 枚举定义
 *****************************************************************************/
@@ -305,7 +320,6 @@ enum APP_IE_TYPE {
     OAL_APP_VENDOR_IE       = 11, /* vendor IE管理帧上报 */
     OAL_APP_IE_NUM
 };
-typedef osal_u8 app_ie_type_uint8;
 
 /*****************************************************************************
   7 STRUCT定义
@@ -1030,7 +1044,35 @@ static inline void *oal_wiphy_priv(oal_wiphy_stru *wiphy)
 static inline void oal_wiphy_apply_custom_regulatory(oal_wiphy_stru *wiphy,
     const oal_ieee80211_regdomain_stru *regd)
 {
-    wiphy_apply_custom_regulatory(wiphy, regd);
+    td_u32 regd_len = 0;
+    oal_ieee80211_regdomain_stru *regd_copy = NULL;
+
+    regd_len = sizeof(struct ieee80211_regdomain) + (regd->n_reg_rules * sizeof(struct ieee80211_reg_rule));
+    regd_copy = oal_memalloc(regd_len);
+    if (!regd_copy) {
+        return;
+    }
+
+    memcpy_s(regd_copy, regd_len, regd, regd_len);
+    if (wiphy) {
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 0, 0))
+        if (rtnl_is_locked()) {
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0))
+            wiphy_lock(wiphy);
+            regulatory_set_wiphy_regd_sync(wiphy, regd_copy);
+            wiphy_unlock(wiphy);
+#else
+            regulatory_set_wiphy_regd_sync_rtnl(wiphy, regd_copy);
+#endif /* LINUX_VERSION >= 5.12.0 */
+        } else {
+            regulatory_set_wiphy_regd(wiphy, regd_copy);
+        }
+#else
+        /* for 3.10 */
+        wiphy_apply_custom_regulatory(wiphy, regd_copy);
+#endif /* LINUX_VERSION >= 4.0.0 */
+    }
+    oal_free(regd_copy);
 }
 
 static inline td_u16 oal_eth_type_trans(oal_netbuf_stru *pst_netbuf, oal_net_device_stru *device)
@@ -1225,16 +1267,25 @@ static inline td_s32 oal_net_device_change_mtu(oal_net_device_stru *dev, td_s32 
     return OAL_SUCC;
 }
 
+static inline td_s32 oal_netif_rx_ni_ext(oal_netbuf_stru *pst_netbuf)
+{
+#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 18, 0))
+    return netif_rx_ni(pst_netbuf);
+#else
+    return netif_rx(pst_netbuf);
+#endif
+}
+
 #ifdef _PRE_SKB_TRACE
 #define oal_netif_rx_ni(pst_netbuf)                 \
 ({                                                  \
     mem_trace_delete_node((osal_ulong)(pst_netbuf)); \
-    netif_rx_ni(pst_netbuf);                        \
+    oal_netif_rx_ni_ext(pst_netbuf);                        \
 })
 #else
-static inline td_s32  oal_netif_rx_ni(oal_netbuf_stru *pst_netbuf)
+static inline td_s32 oal_netif_rx_ni(oal_netbuf_stru *pst_netbuf)
 {
-    return netif_rx_ni(pst_netbuf);
+    return oal_netif_rx_ni_ext(pst_netbuf);
 }
 #endif
 

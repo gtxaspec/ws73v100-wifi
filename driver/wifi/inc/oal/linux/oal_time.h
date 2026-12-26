@@ -72,27 +72,9 @@ typedef ktime_t oal_time_t_stru;
  功能描述  : 获取微妙精度级的时间戳
  输入参数  : usec: 时间结构体指针
 *****************************************************************************/
-OAL_STATIC OAL_INLINE osal_void  oal_time_get_stamp_us(oal_time_us_stru *usec)
-{
-    osal_timeval ts;
-    osal_gettimeofday(&ts);
-    usec->i_sec  = ts.tv_sec;
-    usec->i_usec = ts.tv_usec;
-}
-
 OAL_STATIC OAL_INLINE osal_u32 oal_get_seconds(osal_void)
 {
-    osal_timeval tv;
-    osal_gettimeofday(&tv);
-    return tv.tv_sec;
-}
-
-OAL_STATIC OAL_INLINE osal_u64 oal_get_ms(osal_void)
-{
-    osal_timeval tv;
-    osal_gettimeofday(&tv);
-    /* ms 单位1000 */
-    return tv.tv_sec * 1000 + tv.tv_usec / 1000;
+    return (osal_u32)osal_get_monotonic_boottime_s();
 }
 
 OAL_STATIC OAL_INLINE osal_u64 oal_get_us(oal_time_us_stru *usec)

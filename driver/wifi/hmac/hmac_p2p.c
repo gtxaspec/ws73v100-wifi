@@ -235,7 +235,7 @@ osal_u32 hmac_p2p_check_can_enter_state_etc(hmac_vap_stru *hmac_vap,
             continue;
         }
 
-        if ((vap_state_priority > input_priority) && (hmac_go_is_auth(other_vap))) {
+        if ((vap_state_priority > input_priority) && (hmac_go_is_auth(other_vap) == OAL_TRUE)) {
             oam_warning_log2(0, OAM_SF_CFG, "vap[%d] state is [%d], can not scan.", vap_idx, other_vap->vap_state);
             return OAL_ERR_CODE_CONFIG_BUSY;
         }

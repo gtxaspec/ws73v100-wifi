@@ -21,13 +21,24 @@
 #include "hcc_if.h"
 
 #ifdef CONFIG_HCC_SUPPORT_FLOW_CONTRL
+static td_bool g_hcc_flow_on = false;
+td_void hcc_flow_ctrl_set(td_bool en)
+{
+    g_hcc_flow_on = en;
+}
 #ifdef CONFIG_HCC_SUPPORT_FLOW_CONTRL_ACTIVE
 td_bool hcc_flow_ctrl_sched_check(hcc_trans_queue *queue)
 {
     if (queue->queue_ctrl->flow_type == HCC_FLOWCTRL_DATA &&
         !queue->fc_para.fc_back_para.flow_ctrl_open &&
         !hcc_is_list_empty(&queue->queue_info)) {
+#ifdef CONFIG_HCC_CPU_OPTIMIZE
+        if (g_hcc_flow_on == false) {
+            return TD_TRUE;
+        }
+#else
         return TD_TRUE;
+#endif
     }
 
     if (queue->queue_ctrl->flow_type == HCC_FLOWCTRL_CREDIT &&
@@ -315,6 +326,11 @@ ext_errno hcc_flow_ctrl_get_water_line(hcc_channel_name chl, hcc_queue_dir direc
 }
 
 td_void *g_hcc_flow_ctrl_credit_fn = TD_NULL;
+td_bool g_flow_ctrl_update = TD_FALSE;
+td_void hcc_flow_ctrl_update(td_bool update)
+{
+    g_flow_ctrl_update = update;
+}
 td_void hcc_flow_ctrl_credit_register(td_void *cb)
 {
     g_hcc_flow_ctrl_credit_fn = cb;
@@ -325,7 +341,19 @@ td_void hcc_flow_ctrl_credit_unregister(td_void)
     g_hcc_flow_ctrl_credit_fn = TD_NULL;
 }
 
+td_u32 g_hcc_reduce_pkt_num = 2;
+td_void hcc_flow_ctrl_set_reduce_pkt_num(td_u32 pkt_num)
+{
+    g_hcc_reduce_pkt_num = pkt_num;
+}
+td_u32 hcc_flow_ctrl_get_reduce_pkt_num(td_void)
+{
+    return g_hcc_reduce_pkt_num;
+}
 
+#define HCC_FLOW_CTRL_WAIT_INTERVAL 1
+#define HCC_FLOW_CTRL_FAIL_LIMIT 1024
+td_u32 g_hcc_flow_ctrl_cnt = 0;
 td_u16 hcc_flow_ctrl_credit_update(hcc_handler *hcc, hcc_trans_queue *queue, td_u16 remain_pkt_nums)
 {
     static td_u16 tx_credit_max = 0;
@@ -336,7 +364,7 @@ td_u16 hcc_flow_ctrl_credit_update(hcc_handler *hcc, hcc_trans_queue *queue, td_
         return remain_pkt_nums;
     }
 
-    if (tx_credit_max <= 1) {
+    if (tx_credit_max <= 1 || (g_flow_ctrl_update == TD_TRUE)) {
         if (queue->queue_id != DATA_UDP_DATA_QUEUE) {
             if (!hcc_bus_is_busy(hcc->bus, HCC_DIR_TX)) {
                 tx_credit_max = callback();
@@ -349,6 +377,23 @@ td_u16 hcc_flow_ctrl_credit_update(hcc_handler *hcc, hcc_trans_queue *queue, td_
     /* usb need reserve one control buf */
     tx_credit_max = (tx_credit_max >= 1) ? (tx_credit_max - 1) : 0;
 #endif
+
+#ifdef WSCFG_BUS_SDIO
+    // 防止device侧因内存不而丢包, 减少2个数据包的发送
+    tx_credit_max = (tx_credit_max >= hcc_flow_ctrl_get_reduce_pkt_num())
+                        ? (tx_credit_max - hcc_flow_ctrl_get_reduce_pkt_num())
+                        : 0;
+#endif
+    if (tx_credit_max == 0) {
+        g_hcc_flow_ctrl_cnt++;
+        if (g_hcc_flow_ctrl_cnt >= HCC_FLOW_CTRL_FAIL_LIMIT) {
+            osal_msleep(HCC_FLOW_CTRL_WAIT_INTERVAL); /* 在流控时暂时让出CPU，确保总线不会被读寄存器操作一直占用 */
+            g_hcc_flow_ctrl_cnt = 0;
+        }
+    } else {
+        g_hcc_flow_ctrl_cnt = 0;
+    }
+    hcc_flow_ctrl_set(((tx_credit_max == 0) ? true : false));
     remain_pkt_nums = (remain_pkt_nums < tx_credit_max) ? remain_pkt_nums : tx_credit_max;
     tx_credit_max -= remain_pkt_nums;
     return remain_pkt_nums;
@@ -358,4 +403,7 @@ osal_module_export(hcc_flow_ctrl_set_water_line);
 osal_module_export(hcc_flow_ctrl_get_water_line);
 osal_module_export(hcc_flow_ctrl_credit_register);
 osal_module_export(hcc_flow_ctrl_credit_unregister);
+osal_module_export(hcc_flow_ctrl_set_reduce_pkt_num);
+osal_module_export(hcc_flow_ctrl_get_reduce_pkt_num);
+
 #endif

@@ -227,7 +227,7 @@ OAL_STATIC OAL_INLINE oal_uint64 oal_get_time_stamp_from_timeval(oal_void)
 {
     osal_timeval tv;
     osal_gettimeofday(&tv);
-    return (((oal_uint64)tv.tv_sec) * 1000 + tv.tv_usec / 1000);  /* 1s=1000ms */
+    return (((oal_uint64)tv.tv_sec) * 1000 + (unsigned long)tv.tv_usec / 1000);  /* 1s=1000ms */
 }
 
 OAL_STATIC OAL_INLINE oal_void oal_wake_lock_init(oal_wakelock_stru *wakelock, char *name)

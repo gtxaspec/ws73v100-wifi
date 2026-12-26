@@ -40,12 +40,10 @@ extern osal_u8         g_uc_custom_cali_done_etc; /* 标识是否是上电第一
 extern osal_s32  wal_main_init_etc(void);
 extern void  wal_main_exit_etc(void);
 
-#ifdef _PRE_WLAN_FEATURE_WOW_OFFLOAD
 extern osal_u32 wal_ccpriv_register_inetaddr_notifier_etc(void);
 extern osal_u32 wal_ccpriv_unregister_inetaddr_notifier_etc(void);
 extern osal_u32 wal_ccpriv_register_inet6addr_notifier_etc(void);
 extern osal_u32 wal_ccpriv_unregister_inet6addr_notifier_etc(void);
-#endif
 
 #ifdef __cplusplus
 #if __cplusplus

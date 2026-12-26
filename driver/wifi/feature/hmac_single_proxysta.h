@@ -30,7 +30,6 @@ extern "C" {
 #define DHCP_FLAG_BCAST    0x8000  /* 请求DHCP服务器以广播形式回复DHCP response */
 #define MAC_VAP_BRIDGE_MAP_MAX_VALUE        4              /* BRIDGE HASH表的桶值 目前设置4个桶 */
 #define MAC_VAP_BRIDGE_MAP_UNKNOW_VALUE     4              /* BRIDGE HASH表的未知协议报文桶值 目前4个桶 */
-
 /* 哈希函数定义 */
 #define hmac_bridge_cal_ipv4_hash(_puc_ip_addr)     \
     ((_puc_ip_addr)[ETH_TARGET_IP_ADDR_LEN - 1] & (HMAC_BRIDGE_MAP_IPV4_HASHSIZE - 1))

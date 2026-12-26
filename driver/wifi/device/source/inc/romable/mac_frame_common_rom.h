@@ -194,6 +194,11 @@ typedef enum {
     MAC_AUTH_RSP2_TIMEOUT = 5201,
     MAC_AUTH_RSP4_TIMEOUT = 5202,
     MAC_ASOC_RSP_TIMEOUT = 5203,
+    /* 在AUTH状态外的AUTH超时 */
+    MAC_AUTH_RSP_TIMEOUT = 5204,
+    /* 驱动上报断连,但此断连是由STA主动触发时,状态码添加此偏移用于给上层做区分 */
+    MAC_REPORT_ACTIVE_DISCONN_OFFSET = 5205,
+    MAC_DISASOC_MISC_LINKLOSS = 5206,
 #ifdef _PRE_WLAN_FEATURE_CHBA
     /* CHBA: 添加私有code */
     MAC_CHBA_INIT_CODE = 6200,
@@ -204,6 +209,8 @@ typedef enum {
     MAC_CHBA_COEX_FAIL, /* 不满足vap共存条件 */
     MAC_CHBA_UNSUP_PARALLEL_CONNECT, /* 暂不支持并行建链 */
 #endif
+    MAC_STATUS_AUTH_MAX = 7000,
+    MAC_STATUS_ASSOC_MAX = 8000,
 } mac_status_code_enum;
 typedef osal_u16 mac_status_code_enum_uint16;
 

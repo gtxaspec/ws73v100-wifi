@@ -18,6 +18,7 @@
 #include "plat_firmware.h"
 #include "board.h"
 #include "hcc_if.h"
+#include "hcc_sdio_host.h"
 
 #ifdef __cplusplus
 #if __cplusplus
@@ -39,14 +40,431 @@ extern "C" {
 #define WAL_EXTERMAL_RECORD_FILE_PATH "external_record_file_path"
 #define WAL_EXTERMAL_RECORD_FILE_SIZE "external_record_file_size"
 
+osal_void hwifi_custom_adapt_device_ini_perf_param(osal_u8 *data, osal_u32 *data_len);
+
+#ifdef _PRE_WLAN_NO_SUPPORT_INI
+/* 默认定制功率 */
+const wlan_cust_rf_fe_power_params g_default_cust_tx_power[REGDOMAIN_COUNT] = {
+    {
+        .chip_max_power_2g = {230},
+        .target_power_2g = {
+            // 1M 2M 5.5M 11M 11b
+            0x2E, 0x2E, 0x2E, 0x2B,
+            // 6M 9M 12M 18M 24M 36M 48M 54M 11g
+            0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x28, 0x26,
+            // MCS0~MCS9 11n(MCS7)/11ax
+            0x28, 0x28, 0x28, 0x25, 0x25, 0x25, 0x25, 0x24, 0x21, 0x1E,
+            // MCS0~MCS9 11n(MCS7)/11ax MCS32 11n
+            0x28, 0x28, 0x28, 0x25, 0x25, 0x25, 0x25, 0x24, 0x21, 0x1E, 0x16},
+        .limit_power_2g = {
+            // ch1-3
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch4-6
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch7-9
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch10-12
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch13-14
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C},
+        .sar_power_2g = { 60, 60, 60},  // level 0,1,2
+        .special_cta_coef_switch = { 0 },
+        .rsv = {0}
+    },
+    {
+        .chip_max_power_2g = {230},
+        .target_power_2g = {
+            // 1M 2M 5.5M 11M 11b
+            0x2E, 0x2E, 0x2E, 0x2B,
+            // 6M 9M 12M 18M 24M 36M 48M 54M 11g
+            0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x28, 0x26,
+            // MCS0~MCS9 11n(MCS7)/11ax
+            0x28, 0x28, 0x28, 0x25, 0x25, 0x25, 0x25, 0x24, 0x21, 0x1E,
+            // MCS0~MCS9 11n(MCS7)/11ax MCS32 11n
+            0x28, 0x28, 0x28, 0x25, 0x25, 0x25, 0x25, 0x24, 0x21, 0x1E, 0x16},
+        .limit_power_2g = {
+            // ch1-3
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch4-6
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch7-9
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch10-12
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch13-14
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C},
+        .sar_power_2g = { 60, 60, 60},  // level 0,1,2
+        .special_cta_coef_switch = { 0 },
+        .rsv = {0}
+    },
+    {
+        .chip_max_power_2g = {230},
+        .target_power_2g = {
+            // 1M 2M 5.5M 11M 11b
+            0x2E, 0x2E, 0x2E, 0x2B,
+            // 6M 9M 12M 18M 24M 36M 48M 54M 11g
+            0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x28, 0x26,
+            // MCS0~MCS9 11n(MCS7)/11ax
+            0x28, 0x28, 0x28, 0x25, 0x25, 0x25, 0x25, 0x24, 0x21, 0x1E,
+            // MCS0~MCS9 11n(MCS7)/11ax MCS32 11n
+            0x28, 0x28, 0x28, 0x25, 0x25, 0x25, 0x25, 0x24, 0x21, 0x1E, 0x16},
+        .limit_power_2g = {
+            // ch1-3
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch4-6
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch7-9
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch10-12
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch13-14
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C},
+        .sar_power_2g = { 60, 60, 60},  // level 0,1,2
+        .special_cta_coef_switch = { 0 },
+        .rsv = {0}
+    },
+    {
+        .chip_max_power_2g = {230},
+        .target_power_2g = {
+            // 1M 2M 5.5M 11M 11b
+            0x2E, 0x2E, 0x2E, 0x2B,
+            // 6M 9M 12M 18M 24M 36M 48M 54M 11g
+            0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x28, 0x26,
+            // MCS0~MCS9 11n(MCS7)/11ax
+            0x28, 0x28, 0x28, 0x25, 0x25, 0x25, 0x25, 0x24, 0x21, 0x1E,
+            // MCS0~MCS9 11n(MCS7)/11ax MCS32 11n
+            0x28, 0x28, 0x28, 0x25, 0x25, 0x25, 0x25, 0x24, 0x21, 0x1E, 0x16},
+        .limit_power_2g = {
+            // ch1-3
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch4-6
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch7-9
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch10-12
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C,
+            // ch13-14
+            0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C, 0x3C},
+        .sar_power_2g = { 60, 60, 60},  // level 0,1,2
+        .special_cta_coef_switch = { 0 },
+        .rsv = {0}
+    }
+};
+
+osal_s32 g_al_host_init_params_etc[WLAN_CFG_INIT_BUTT] = {
+    45, // used_mem_for_start,
+    25, // used_mem_for_stop,
+    8,  // bus_d2h_sched_count,
+    12,  // bus_h2d_sched_count,
+    // /* 拥塞算法 */
+    0, // alg_rx_restore_thres
+
+    0x0909, // rf_rx_insertion_loss_2g_b1
+    0x0909, // rf_rx_insertion_loss_2g_b2,
+    0x0909, // rf_rx_insertion_loss_2g_b3,
+
+    /* 5G RF前端 */
+    0x1E1E, // rf_rx_insertion_loss_5g_b1
+    0x1E1E, // rf_rx_insertion_loss_5g_b2,
+    0x1E1E, // rf_rx_insertion_loss_5g_b3,
+    0x1E1E, // rf_rx_insertion_loss_5g_b4,
+    0x1E1E, // rf_rx_insertion_loss_5g_b5,
+    0x1E1E, // rf_rx_insertion_loss_5g_b6,
+    0x1E1E, // rf_rx_insertion_loss_5g_b7,
+
+    /* 用于定制化计算PWR RF值的偏差 */
+    0,          // rf_line_rf_pwr_ref_rssi_db_2g_c0_mult4,
+    0,          // rf_line_rf_pwr_ref_rssi_db_2g_c1_mult4,
+    0x0000F4F4, // rf_line_rf_pwr_ref_rssi_db_5g_c0_mult4,
+    0x0000F4F4, // rf_line_rf_pwr_ref_rssi_db_5g_c1_mult4,
+
+    0, // delta_cca_ed_high_20th_2g,
+    0, // delta_cca_ed_high_40th_2g,
+    0, // delta_cca_ed_high_20th_5g,
+    0, // delta_cca_ed_high_40th_5g,
+    /* 结温补偿 用于温度保护 */
+    5, // junction_temp_diff,
+};     /* ini定制化参数数组 */
+
+wlan_customize_private_stru g_al_priv_cust_params[WLAN_CFG_PRIV_BUTT] = {
+    {0x1FAE, 1}, /* cali_mask */
+    {0x14, 1},   /* cali_data_mask */
+    {0, 1},      /* cali_auto_cali_mask */
+    {1, 1},      /* bus_max_width */
+    {0, 0},
+    {1, 1}, /* su_bfee */
+    {0, 0},
+    {0, 0},
+    {8, 1}, /* user_num */
+    {200, 1},                         /* hmac_m x_ap_num */
+    {2, 1},                           /* scan_probe_req_send_times */
+    {30, 1},                          /* scan_default_time */
+    {2, 1},                           /* scan_default_count */
+    {1, 1},                           /* scan_probe_req_all_ie */
+    {1, 1},                           /* scan_probe_req_del_wps_para */
+    {1, 1},                           /* random_mac_addr_scan */
+    {0, 0},
+    {12, 1}, /* pcap_file_len_max */
+    {1, 1},                 /* ldpc */
+    {0, 1},                 /* ba_32bitmap */
+    {0, 1},                 /* mtid_aggr_rx */
+    {0, 1},                 /* self_healing_enable */
+    {5000, 1},              /* self_healing_period */
+    {10, 1},                /* self_healing_cnt */
+    {50, 1},                /* dbac_sta_gc_ratio */
+    {30, 1},                /* dbac_sta_go_ratio */
+    {-60, 1},               /* tpc_far_rssi */
+    {4, 1},                 /* amsdu_num */
+    {1, 1},                 /* amsdu_tx_on */
+    {1, 1},                 /* ampdu_amsdu_tx_on */
+    {14, 1},                /* ampdu_tx_max_num */
+    {32, 1},                /* ampdu_rx_max_num */
+    {32, 1},                /* ampdu_tx_baw_size */
+    {0, 1},                 /* data_sample */
+    {0, 1},                 /* er_su_disable */
+    {3, 1},                 /* dcm_constellation_tx */
+    {1, 1},                 /* bandwidth_extended_range */
+    {1, 1},                 /* apf_enable */
+    {15, 1},                /* wow_event */
+    {1, 1},                 /* smooth_phase_en */
+    {1, 1},                 /* rx_stbc */
+    {1, 1},                 /* wow_enable */
+    {0, 1},                 /* udp_hcc_fc_drop */
+    {-78, 1},               /* roam_trigger_rssi_2g */
+    {12, 1},                /* roam_delta_rssi_2g */
+    {1, 1},                 /* over_ds_en */
+    {0, 1},                 /* protocol_enable */
+    {1, 1},                 /* tcp_ack_filter_enable */
+    {2, 1},                 /* tcp_ack_max_num_start_process */
+    {0, 1},                 /* front_switch */
+    {0, 1},                 /* txdata_que_limit */
+    {1, 1},                 /* alg_cross_prot_enable */
+    {2, 1},                 /* cpu freq level */
+    {1, 1},                 /* temp_protect_level */
+    {5, 1},                 /* er_su_fail_cnt_th */
+};                            /* 私有定制化参数数组 */
+
+wlan_cust_rf_fe_params g_cust_rf_fe_params = {
+    .rf_rx_loss = {
+        .rx_insert_loss_2g = {0, 0, 0},
+        },
+
+    .rf_power_cali = {
+        .ref_power_2g = { 180, 180, 180,     /* ref_tx_power_2g_high */
+                           90, 90, 90 },     /* ref_tx_power_2g_low */
+
+        .power_cure_2g = { { 574, -31, 58,     /* curve_tx_power_2g_high_11b */
+                             335, 72, 15,      /* curve_tx_power_2g_high_ofdm20m */
+                             426, 6, 55, },       /* curve_tx_power_2g_high_ofdm40m */
+                              { 258, 120, -18,    /* curve_tx_power_2g_low_11b */
+                                95, 353, -57,     /* curve_tx_power_2g_low_ofdm20m */
+                                62, 384, -61 } },     /* curve_tx_power_2g_low_ofdm40m */
+
+        .curve_factor_2g = { 26, 12, 0,        /* factor_tx_power_2g_high */
+                             25, 13, 0 },        /* factor_tx_power_2g_low */
+    },
+
+    .rf_rssi = {
+        .rssi_comp = {0, 0, 0},     /* rf_rx_rssi_comp_2g */
+        .rssi_sel_bits = 0,
+    },
+    .rf_power = {
+        .chip_max_power_2g = { 230 },
+        .target_power_2g = { 0x2E, 0x2E, 0x2E, 0x2B, /* target_tx_power_2g_11b */
+                             0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x2A, 0x28, 0x26,              /* target_tx_power_2g_11g */
+                            /* target_tx_power_2g_20m */
+                             0x28, 0x28, 0x28, 0x25, 0x25, 0x25, 0x25, 0x24, 0x21, 0x1E,
+                            /* target_tx_power_2g_40m */
+                             0x28, 0x28, 0x28, 0x25, 0x25, 0x25, 0x25, 0x24, 0x21, 0x1E, 0x16 },
+        .limit_power_2g = { 0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch1 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch2 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch3 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch4 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch5 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch6 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch7 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch8 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch9 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch10 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch11 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch12 */
+                            0x3C, 0x3C, 0x3C, 0x3C, /* limit_tx_power_2g_ch13 */
+                            0x3C, 0x3C, 0x3C, 0x3C }, /* limit_tx_power_2g_ch14 */
+        .sar_power_2g = {0x3C, 0x3C, 0x3C }, /* sar_tx_power_2g */
+        .special_cta_coef_switch = { 0 },   /* cta_coef_switch */
+    },
+    .ini_ret = 0xf /* ini 解析状态 0xf代表均已解析 */
+};
+osal_char g_ac_country_code_etc[COUNTRY_CODE_LEN] = "CN";
+osal_s8 g_external_record_file_path[CUS_PARAMS_LEN_MAX] = "/opt/wifi_external_record.txt";
+osal_u32 g_external_record_file_size = 10; /* 对外交互日志文件最大值为10k，可自定义配置 */
+static wlan_region_table g_region_table[] = {
+    {REGDOMAIN_COMMON, INI_MODU_WIFI, "region_table_default", "CN"}, // 大区0 默认
+    {REGDOMAIN_JAPAN, INI_MODU_JP_NVRAM, "region_table_jp", "JP"},
+    {REGDOMAIN_FCC, INI_MODU_FCC_NVRAM, "region_table_fcc", "US,CA,KH"},
+    {REGDOMAIN_ETSI, INI_MODU_CE_NVRAM, "region_table_ce",
+     "RU,AU,MY,ID,TR,PL,FR,PT,IT,DE,ES,AR,ZA,MA,PH,TH,GB,CO,MX,EC,PE,CL,SA,EG,AE"},
+};
+#else
+osal_s32 g_al_host_init_params_etc[WLAN_CFG_INIT_BUTT] = {0};      /* ini定制化参数数组 */
+wlan_customize_private_stru g_al_priv_cust_params[WLAN_CFG_PRIV_BUTT] = {{0, 0}};  /* 私有定制化参数数组 */
+wlan_cust_rf_fe_params g_cust_rf_fe_params = {0};
+osal_char g_ac_country_code_etc[COUNTRY_CODE_LEN] = "00";
+/* DFX定制化 */
+osal_s8 g_external_record_file_path[CUS_PARAMS_LEN_MAX] = {0};
+osal_u32 g_external_record_file_size = 10; /* 对外交互日志文件最大值为10k，可自定义配置 */
+OAL_STATIC wlan_cfg_cmd g_wifi_config_priv[] = {
+    /* 校准开关 */
+    {"cali_mask",                   WLAN_CFG_PRIV_CALI_MASK},
+    /* #bit0:开wifi重新校准 bit1:开wifi重新上传 bit2:开机校准 bit3:动态校准调平Debug
+       #bit4:不读取NV区域的数据(1:不读取 0：读取) */
+    {"cali_data_mask",              WLAN_CFG_PRIV_CALI_DATA_MASK},
+    {"cali_auto_cali_mask",         WLAN_CFG_PRIV_CALI_AUTOCALI_MASK},
+    {"bw_max_width",                WLAN_CFG_PRIV_BW_MAX_WITH},
+    {"su_bfer",                     WLAN_CFG_PRIV_SU_BFER},
+    {"su_bfee",                     WLAN_CFG_PRIV_SU_BFEE},
+    {"mu_bfer",                     WLAN_CFG_PRIV_MU_BFER},
+    {"mu_bfee",                     WLAN_CFG_PRIV_MU_BFEE},
+    {"user_num",                    WLAN_CFG_PRIV_USER_NUM},
+    {"hmac_max_ap_num",             WLAN_CFG_PRIV_HMAC_MAX_AP_NUM},
+    {"scan_probe_req_send_times",   WLAN_CFG_PRIV_SCAN_PROBE_SEND_TIMES},
+    {"scan_default_time",           WLAN_CFG_PRIV_SCAN_DEFAULT_TIME},
+    {"scan_default_count",          WLAN_CFG_PRIV_SCAN_DEFAULT_COUNT},
+    {"scan_probe_req_all_ie",       WLAN_CFG_PRIV_SCAN_PROBE_REQ_ALL_IE},
+    {"scan_probe_req_del_wps_para", WLAN_CFG_PRIV_SCAN_PROBE_REQ_DEL_WPS_IE},
+    {"random_mac_addr_scan",        WLAN_CFG_PRIV_RANDOM_MAC_ADDR_SCAN},
+    {"random_scan_oui",             WLAN_CFG_PRIV_RANDOM_SCAN_OUI},
+    {"pcap_file_len_max",           WLAN_CFG_PRIV_PCAP_FILE_LEN_MAX},
+    {"ldpc",                        WLAN_CFG_PRIV_LDPC},
+    {"ba_32bitmap",                 WLAN_CFG_PRIV_BA_32BIT_BITMAP},
+    {"mtid_aggr_rx",                WLAN_CFG_PRIV_MTID_AGGR_RX},
+    {"self_healing_enable",         WLAN_CFG_PRIV_SELF_HEALING_ENABLE},
+    {"self_healing_period",         WLAN_CFG_PRIV_SELF_HEALING_PERIOD},
+    {"self_healing_cnt",            WLAN_CFG_PRIV_SELF_HEALING_CNT},
+    {"dbac_sta_gc_ratio",           WLAN_CFG_PRIV_DBAC_STA_GC_SLOT_RATIO},
+    {"dbac_sta_go_ratio",           WLAN_CFG_PRIV_DBAC_STA_GO_SLOT_RATIO},
+    {"tpc_far_rssi",                WLAN_CFG_PRIV_TPC_FAR_RSSI},
+    {"amsdu_num",                   WLAN_CFG_PRIV_AMSDU_NUM},
+    {"amsdu_tx_on",                 WLAN_CFG_PRIV_AMSDU_TX_ON},
+    {"ampdu_amsdu_tx_on",           WLAN_CFG_PRIV_AMPDU_AMSDU_TX_ON},
+    {"ampdu_tx_max_num",            WLAN_CFG_INIT_AMPDU_TX_MAX_NUM},
+    {"ampdu_rx_max_num",            WLAN_CFG_INIT_AMPDU_RX_MAX_NUM},
+    {"ampdu_tx_baw_size",           WLAN_CFG_INIT_AMPDU_TX_BAW_SIZE},
+    {"data_sample",                 WLAN_CFG_PRIV_DATA_SAMPLE},
+    {"er_su_disable",               WLAN_CFG_PRIV_ER_SU_DISABLE},
+    {"dcm_constellation_tx",        WLAN_CFG_PRIV_DCM_CONSTELLATION_TX},
+    {"bandwidth_extended_range",    WLAN_CFG_PRIV_BANDWIDTH_EXTENDED_RANGE},
+	{"apf_enable",                  WLAN_CFG_PRIV_APF_ENABLE},
+    {"wow_event",                   WLAN_CFG_PRIV_WOW_EVENT},
+	{"smooth_phase_en",             WLAN_CFG_PRIV_SMOOTH_PHASE_EN},
+    {"rx_stbc",                     WLAN_CFG_PRIV_RX_STBC},
+    {"wow_enable",                  WLAN_CFG_PRIV_WOW_ENABLE},
+    {"udp_hcc_fc_drop",             WLAN_CFG_PRIV_UDP_HCC_FC_DROP},
+    {"roam_trigger_rssi_2g",        WLAN_CFG_PRIV_ROAM_TRIGGER_RSSI_2G},
+    {"roam_delta_rssi_2g",          WLAN_CFG_PRIV_ROAM_DELTA_RSSI_2G},
+    {"over_ds_en",                  WLAN_CFG_PRIV_OVER_DS_EN},
+    {"protocol_enable",             WLAN_CFG_PRIV_PROTOCOL_ENABLE},
+    {"tcp_ack_filter_enable",       WLAN_CFG_PRIV_TCP_ACK_FILTER_EN},
+    {"tcp_ack_max_num_start_process", WLAN_CFG_PRIV_TCP_ACK_MAX_NUM_START_PROCESS},
+    {"front_switch",                WLAN_CFG_PRIV_FRONT_SWITCH},
+    {"txdata_que_limit",            WLAN_CFG_PRIV_TXDATA_QUE_LIMIT},
+    {"alg_cross_prot_enable",       WLAN_CFG_PRIV_CROSS_PROT_ENABLE},
+    {"cpu_freq_level",              WLAN_CFG_PRIV_CPU_FREQ_LEVEL},
+    {"temp_protect_level",          WLAN_CFG_PRIV_TEMP_PROTECT_LEVEL},
+    {"er_su_fail_cnt_th",           WLAN_CFG_PRIV_COMPATIBILITY_ER_SU_TH},
+    {OAL_PTR_NULL, 0}
+};
+
+OAL_STATIC wlan_cfg_cmd g_wifi_config_cmds[] = {
+    /* 性能 */
+    {"used_mem_for_start",              WLAN_CFG_INIT_USED_MEM_FOR_START},
+    {"used_mem_for_stop",               WLAN_CFG_INIT_USED_MEM_FOR_STOP},
+    {"bus_d2h_sched_count",             WLAN_CFG_INIT_BUS_D2H_SCHED_COUNT},
+    {"bus_h2d_sched_count",             WLAN_CFG_INIT_BUS_H2D_SCHED_COUNT},
+    /* 流控算法 */
+    {"alg_rx_restore_thres",            WLAN_CFG_INIT_RX_RESTORE_THRES},
+    /* 2G RF前端插损 */
+    {"rf_rx_insertion_loss_2g_b1",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND1},
+    {"rf_rx_insertion_loss_2g_b2",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND2},
+    {"rf_rx_insertion_loss_2g_b3",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND3},
+    /* 5G RF前端插损 */
+    {"rf_rx_insertion_loss_5g_b1",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND1},
+    {"rf_rx_insertion_loss_5g_b2",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND2},
+    {"rf_rx_insertion_loss_5g_b3",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND3},
+    {"rf_rx_insertion_loss_5g_b4",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND4},
+    {"rf_rx_insertion_loss_5g_b5",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND5},
+    {"rf_rx_insertion_loss_5g_b6",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND6},
+    {"rf_rx_insertion_loss_5g_b7",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND7},
+    /* 用于定制化计算PWR RF值的偏差 */
+    {"rf_line_rf_pwr_ref_rssi_db_2g_c0_mult4",     WLAN_CFG_INIT_RF_PWR_REF_RSSI_2G_C0_MULT4},
+    {"rf_line_rf_pwr_ref_rssi_db_2g_c1_mult4",     WLAN_CFG_INIT_RF_PWR_REF_RSSI_2G_C1_MULT4},
+    {"rf_line_rf_pwr_ref_rssi_db_5g_c0_mult4",     WLAN_CFG_INIT_RF_PWR_REF_RSSI_5G_C0_MULT4},
+    {"rf_line_rf_pwr_ref_rssi_db_5g_c1_mult4",     WLAN_CFG_INIT_RF_PWR_REF_RSSI_5G_C1_MULT4},
+
+    {"delta_cca_ed_high_20th_2g",       WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_20TH_2G},
+    {"delta_cca_ed_high_40th_2g",       WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_40TH_2G},
+    {"delta_cca_ed_high_20th_5g",       WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_20TH_5G},
+    {"delta_cca_ed_high_40th_5g",       WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_40TH_5G},
+    /* 结温温度偏差补偿 用于温度保护 */
+    {"junction_temp_diff",              WLAN_CFG_INIT_JUNCTION_TEMP_DIFF},
+};
+
+OAL_STATIC wlan_cfg_cmd g_rf_fe_param_config_ini[] = {
+    {"rf_rx_insert_loss_2g",      WLAN_CFG_INI_RF_FE_RX_INSERT_LOSS_2G}
+};
+OAL_STATIC wlan_cfg_cmd g_rf_fe_power_config_ini[] = {
+    {"rf_chip_max_power_2g",    WLAN_CFG_INI_RF_FE_POWER_CHIP_MAX_2G},
+    {"target_tx_power_2g_11b",  WLAN_CFG_INI_RF_FE_POWER_TARGET_2G_11B},
+    {"target_tx_power_2g_11g",  WLAN_CFG_INI_RF_FE_POWER_TARGET_2G_11G},
+    {"target_tx_power_2g_20m",  WLAN_CFG_INI_RF_FE_POWER_TARGET_2G_20M},
+    {"target_tx_power_2g_40m",  WLAN_CFG_INI_RF_FE_POWER_TARGET_2G_40M},
+    {"limit_tx_power_2g_ch1",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH1},
+    {"limit_tx_power_2g_ch2",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH2},
+    {"limit_tx_power_2g_ch3",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH3},
+    {"limit_tx_power_2g_ch4",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH4},
+    {"limit_tx_power_2g_ch5",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH5},
+    {"limit_tx_power_2g_ch6",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH6},
+    {"limit_tx_power_2g_ch7",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH7},
+    {"limit_tx_power_2g_ch8",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH8},
+    {"limit_tx_power_2g_ch9",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH9},
+    {"limit_tx_power_2g_ch10",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH10},
+    {"limit_tx_power_2g_ch11",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH11},
+    {"limit_tx_power_2g_ch12",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH12},
+    {"limit_tx_power_2g_ch13",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH13},
+    {"limit_tx_power_2g_ch14",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH14},
+    {"sar_tx_power_2g",         WLAN_CFG_INI_RF_FE_POWER_SAR_2G},
+    {"cta_coef_switch",         WLAN_CFG_INI_RF_FE_CTA_COEF_SWITCH}
+};
+OAL_STATIC wlan_cfg_cmd g_rf_fe_power_cali_config_ini[] = {
+    {"ref_tx_power_2g_high",            WLAN_CFG_INI_RF_FE_POWER_REF_2G_HIGH},
+    {"ref_tx_power_2g_low",             WLAN_CFG_INI_RF_FE_POWER_REF_2G_LOW},
+    {"curve_tx_power_2g_high_11b",      WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_HIGH_11B},
+    {"curve_tx_power_2g_high_ofdm20m",  WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_HIGH_OFDM20M},
+    {"curve_tx_power_2g_high_ofdm40m",  WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_HIGH_OFDM40M},
+    {"curve_tx_power_2g_low_11b",       WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_LOW_11B},
+    {"curve_tx_power_2g_low_ofdm20m",   WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_LOW_OFDM20M},
+    {"curve_tx_power_2g_low_ofdm40m",   WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_LOW_OFDM40M},
+    {"factor_tx_power_2g_high",         WLAN_CFG_INI_RF_FE_CURVE_FACTOR_2G_HIGH},
+    {"factor_tx_power_2g_low",          WLAN_CFG_INI_RF_FE_CURVE_FACTOR_2G_LOW}
+};
+
+OAL_STATIC wlan_cfg_cmd g_rf_fe_rssi_config_ini[] = {
+    {"rf_rx_rssi_comp_2g",            WLAN_CFG_INI_RF_FE_RX_RSSI_COMP_2G},
+};
+
+static wlan_region_table g_region_table[] = {
+    {REGDOMAIN_COMMON, INI_MODU_WIFI, "region_table_default"}, // 大区0 默认
+    {REGDOMAIN_JAPAN, INI_MODU_JP_NVRAM, "region_table_jp"},
+    {REGDOMAIN_FCC, INI_MODU_FCC_NVRAM, "region_table_fcc"},
+    {REGDOMAIN_ETSI, INI_MODU_CE_NVRAM, "region_table_ce"},
+};
+#endif /* _PRE_WLAN_NO_SUPPORT_INI */
+
 /*
  * 2 Global Variable Definition
  */
-osal_s32 g_al_host_init_params_etc[WLAN_CFG_INIT_BUTT] = {0};      /* ini定制化参数数组 */
-osal_char g_ac_country_code_etc[COUNTRY_CODE_LEN] = "00";
 wlan_cust_country_code_ingore_flag_stru g_st_cust_country_code_ignore_flag = {0}; /* 定制化国家码配置 */
 osal_u16 g_nvram_tag = INI_MODU_WIFI;
-wlan_customize_private_stru g_al_priv_cust_params[WLAN_CFG_PRIV_BUTT] = {{0, 0}};  /* 私有定制化参数数组 */
 osal_u8 g_uc_wlan_open_cnt = 0;
 osal_u8 g_protocol_enable = 0; /* 强制配置AP/GO为11AX模式开关 */
 osal_u16 g_hmac_max_ap_num = 0;
@@ -59,6 +477,7 @@ osal_u8 g_ampdu_amsdu_tx_active = 1; /* ampdu_amsdu_tx_on开关，默认开启 *
 osal_u8 g_ampdu_tx_max_num = 16; /* TX ampdu最大聚合个数，默认值16 */
 osal_u8 g_ampdu_rx_max_num = 32; /* RX ampdu最大聚合个数，默认值32（最大接收32聚合度的报文） */
 osal_u8 g_ampdu_tx_baw_size = 32; /* TX聚合窗口大小，默认值32（发送报文聚合度需不超过窗口1/2） */
+osal_u8 g_udp_hcc_fc_drop = 0; /* UDP丢包反压HCC_FC_DROP默认关闭，只有在过认证的时候开启 */
 osal_bool g_data_sample = 0;
 osal_bool g_apf_enable = 1;
 osal_bool g_smooth_phase_en = 0;
@@ -66,10 +485,9 @@ osal_u32 g_wow_event = 0xf;
 osal_u8 g_wow_enable = 1;
 osal_u8 g_sniffer_file_len_max = 12; /* sniffer文件大小最大值默认为12M，可根据不同芯片进行配置 */
 osal_u32 g_stbc_enable = 1;
-wlan_cust_rf_fe_params g_cust_rf_fe_params = {0};
-/* DFX定制化 */
-osal_s8 g_external_record_file_path[CUS_PARAMS_LEN_MAX] = {0};
-osal_u32 g_external_record_file_size = 10; /* 对外交互日志文件最大值为10k，可自定义配置 */
+osal_u8 g_cpu_freq_level = 2; /* 2 cpu max freq level */
+osal_u8 g_compatibility_er_su_th = 5; /* ERSU兼容性处理，使用ERSU发送失败次数阈值，默认值5 */
+
 /*
  * 定制化结构体
  * default values as follows:
@@ -103,13 +521,6 @@ wlan_customize_stru g_wlan_customize_etc = {
     0,  /* bant_status */
     0,  /* want_pri */
     0   /* want_status */
-};
-
-static wlan_region_table g_region_table[] = {
-    {REGDOMAIN_COMMON, INI_MODU_WIFI, "region_table_default"}, // 大区0 默认
-    {REGDOMAIN_JAPAN, INI_MODU_JP_NVRAM, "region_table_jp"},
-    {REGDOMAIN_FCC, INI_MODU_FCC_NVRAM, "region_table_fcc"},
-    {REGDOMAIN_ETSI, INI_MODU_CE_NVRAM, "region_table_ce"},
 };
 
 /**
@@ -261,140 +672,6 @@ OAL_STATIC countryinfo_stru g_country_info_table[] = {
     {REGDOMAIN_COUNT, {'9', '9'}}
 };
 
-OAL_STATIC wlan_cfg_cmd g_wifi_config_priv[] = {
-    /* 校准开关 */
-    {"cali_mask",                   WLAN_CFG_PRIV_CALI_MASK},
-    /* #bit0:开wifi重新校准 bit1:开wifi重新上传 bit2:开机校准 bit3:动态校准调平Debug
-       #bit4:不读取NV区域的数据(1:不读取 0：读取) */
-    {"cali_data_mask",              WLAN_CFG_PRIV_CALI_DATA_MASK},
-    {"cali_auto_cali_mask",         WLAN_CFG_PRIV_CALI_AUTOCALI_MASK},
-    {"bw_max_width",                WLAN_CFG_PRIV_BW_MAX_WITH},
-    {"su_bfer",                     WLAN_CFG_PRIV_SU_BFER},
-    {"su_bfee",                     WLAN_CFG_PRIV_SU_BFEE},
-    {"mu_bfer",                     WLAN_CFG_PRIV_MU_BFER},
-    {"mu_bfee",                     WLAN_CFG_PRIV_MU_BFEE},
-    {"user_num",                    WLAN_CFG_PRIV_USER_NUM},
-    {"hmac_max_ap_num",             WLAN_CFG_PRIV_HMAC_MAX_AP_NUM},
-    {"scan_probe_req_send_times",   WLAN_CFG_PRIV_SCAN_PROBE_SEND_TIMES},
-    {"scan_default_time",           WLAN_CFG_PRIV_SCAN_DEFAULT_TIME},
-    {"scan_default_count",          WLAN_CFG_PRIV_SCAN_DEFAULT_COUNT},
-    {"scan_probe_req_all_ie",       WLAN_CFG_PRIV_SCAN_PROBE_REQ_ALL_IE},
-    {"scan_probe_req_del_wps_para", WLAN_CFG_PRIV_SCAN_PROBE_REQ_DEL_WPS_IE},
-    {"random_mac_addr_scan",        WLAN_CFG_PRIV_RANDOM_MAC_ADDR_SCAN},
-    {"random_scan_oui",             WLAN_CFG_PRIV_RANDOM_SCAN_OUI},
-    {"pcap_file_len_max",           WLAN_CFG_PRIV_PCAP_FILE_LEN_MAX},
-    {"ldpc",                        WLAN_CFG_PRIV_LDPC},
-    {"ba_32bitmap",                 WLAN_CFG_PRIV_BA_32BIT_BITMAP},
-    {"mtid_aggr_rx",                WLAN_CFG_PRIV_MTID_AGGR_RX},
-    {"self_healing_enable",         WLAN_CFG_PRIV_SELF_HEALING_ENABLE},
-    {"self_healing_period",         WLAN_CFG_PRIV_SELF_HEALING_PERIOD},
-    {"self_healing_cnt",            WLAN_CFG_PRIV_SELF_HEALING_CNT},
-    {"dbac_sta_gc_ratio",           WLAN_CFG_PRIV_DBAC_STA_GC_SLOT_RATIO},
-    {"dbac_sta_go_ratio",           WLAN_CFG_PRIV_DBAC_STA_GO_SLOT_RATIO},
-    {"tpc_far_rssi",                WLAN_CFG_PRIV_TPC_FAR_RSSI},
-    {"amsdu_num",                   WLAN_CFG_PRIV_AMSDU_NUM},
-    {"amsdu_tx_on",                 WLAN_CFG_PRIV_AMSDU_TX_ON},
-    {"ampdu_amsdu_tx_on",           WLAN_CFG_PRIV_AMPDU_AMSDU_TX_ON},
-    {"ampdu_tx_max_num",            WLAN_CFG_INIT_AMPDU_TX_MAX_NUM},
-    {"ampdu_rx_max_num",            WLAN_CFG_INIT_AMPDU_RX_MAX_NUM},
-    {"ampdu_tx_baw_size",           WLAN_CFG_INIT_AMPDU_TX_BAW_SIZE},
-    {"data_sample",                 WLAN_CFG_PRIV_DATA_SAMPLE},
-    {"er_su_disable",               WLAN_CFG_PRIV_ER_SU_DISABLE},
-    {"dcm_constellation_tx",        WLAN_CFG_PRIV_DCM_CONSTELLATION_TX},
-    {"bandwidth_extended_range",    WLAN_CFG_PRIV_BANDWIDTH_EXTENDED_RANGE},
-	{"apf_enable",                  WLAN_CFG_PRIV_APF_ENABLE},
-    {"wow_event",                   WLAN_CFG_PRIV_WOW_EVENT},
-	{"smooth_phase_en",             WLAN_CFG_PRIV_SMOOTH_PHASE_EN},
-    {"rx_stbc",                     WLAN_CFG_PRIV_RX_STBC},
-    {"wow_enable",                  WLAN_CFG_PRIV_WOW_ENABLE},
-    {"roam_trigger_rssi_2g",        WLAN_CFG_PRIV_ROAM_TRIGGER_RSSI_2G},
-    {"roam_delta_rssi_2g",          WLAN_CFG_PRIV_ROAM_DELTA_RSSI_2G},
-    {"over_ds_en",                  WLAN_CFG_PRIV_OVER_DS_EN},
-    {"protocol_enable",             WLAN_CFG_PRIV_PROTOCOL_ENABLE},
-    {"tcp_ack_filter_enable",       WLAN_CFG_PRIV_TCP_ACK_FILTER_EN},
-    {"tcp_ack_max_num_start_process", WLAN_CFG_PRIV_TCP_ACK_MAX_NUM_START_PROCESS},
-    {"front_switch",                WLAN_CFG_PRIV_FRONT_SWITCH},
-    {"txdata_que_limit",            WLAN_CFG_PRIV_TXDATA_QUE_LIMIT},
-    {OAL_PTR_NULL, 0}
-};
-
-OAL_STATIC wlan_cfg_cmd g_wifi_config_cmds[] = {
-    /* 性能 */
-    {"used_mem_for_start",              WLAN_CFG_INIT_USED_MEM_FOR_START},
-    {"used_mem_for_stop",               WLAN_CFG_INIT_USED_MEM_FOR_STOP},
-    {OAL_PTR_NULL, 0}, // WLAN_CFG_INIT_BUS_D2H_SCHED_COUNT
-    {OAL_PTR_NULL, 0}, // WLAN_CFG_INIT_BUS_H2D_SCHED_COUNT
-    /* 流控算法 */
-    {"alg_rx_restore_thres",            WLAN_CFG_INIT_RX_RESTORE_THRES},
-    /* 2G RF前端插损 */
-    {"rf_rx_insertion_loss_2g_b1",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND1},
-    {"rf_rx_insertion_loss_2g_b2",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND2},
-    {"rf_rx_insertion_loss_2g_b3",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND3},
-    /* 5G RF前端插损 */
-    {"rf_rx_insertion_loss_5g_b1",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND1},
-    {"rf_rx_insertion_loss_5g_b2",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND2},
-    {"rf_rx_insertion_loss_5g_b3",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND3},
-    {"rf_rx_insertion_loss_5g_b4",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND4},
-    {"rf_rx_insertion_loss_5g_b5",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND5},
-    {"rf_rx_insertion_loss_5g_b6",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND6},
-    {"rf_rx_insertion_loss_5g_b7",     WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND7},
-    /* 用于定制化计算PWR RF值的偏差 */
-    {"rf_line_rf_pwr_ref_rssi_db_2g_c0_mult4",     WLAN_CFG_INIT_RF_PWR_REF_RSSI_2G_C0_MULT4},
-    {"rf_line_rf_pwr_ref_rssi_db_2g_c1_mult4",     WLAN_CFG_INIT_RF_PWR_REF_RSSI_2G_C1_MULT4},
-    {"rf_line_rf_pwr_ref_rssi_db_5g_c0_mult4",     WLAN_CFG_INIT_RF_PWR_REF_RSSI_5G_C0_MULT4},
-    {"rf_line_rf_pwr_ref_rssi_db_5g_c1_mult4",     WLAN_CFG_INIT_RF_PWR_REF_RSSI_5G_C1_MULT4},
-
-    {"delta_cca_ed_high_20th_2g",       WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_20TH_2G},
-    {"delta_cca_ed_high_40th_2g",       WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_40TH_2G},
-    {"delta_cca_ed_high_20th_5g",       WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_20TH_5G},
-    {"delta_cca_ed_high_40th_5g",       WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_40TH_5G},
-    /* 结温温度偏差补偿 用于温度保护 */
-    {"junction_temp_diff",              WLAN_CFG_INIT_JUNCTION_TEMP_DIFF},
-};
-
-OAL_STATIC wlan_cfg_cmd g_rf_fe_param_config_ini[] = {
-    {"rf_rx_insert_loss_2g",      WLAN_CFG_INI_RF_FE_RX_INSERT_LOSS_2G}
-};
-OAL_STATIC wlan_cfg_cmd g_rf_fe_power_config_ini[] = {
-    {"rf_chip_max_power_2g",    WLAN_CFG_INI_RF_FE_POWER_CHIP_MAX_2G},
-    {"target_tx_power_2g_11b",  WLAN_CFG_INI_RF_FE_POWER_TARGET_2G_11B},
-    {"target_tx_power_2g_11g",  WLAN_CFG_INI_RF_FE_POWER_TARGET_2G_11G},
-    {"target_tx_power_2g_20m",  WLAN_CFG_INI_RF_FE_POWER_TARGET_2G_20M},
-    {"target_tx_power_2g_40m",  WLAN_CFG_INI_RF_FE_POWER_TARGET_2G_40M},
-    {"limit_tx_power_2g_ch1",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH1},
-    {"limit_tx_power_2g_ch2",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH2},
-    {"limit_tx_power_2g_ch3",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH3},
-    {"limit_tx_power_2g_ch4",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH4},
-    {"limit_tx_power_2g_ch5",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH5},
-    {"limit_tx_power_2g_ch6",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH6},
-    {"limit_tx_power_2g_ch7",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH7},
-    {"limit_tx_power_2g_ch8",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH8},
-    {"limit_tx_power_2g_ch9",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH9},
-    {"limit_tx_power_2g_ch10",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH10},
-    {"limit_tx_power_2g_ch11",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH11},
-    {"limit_tx_power_2g_ch12",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH12},
-    {"limit_tx_power_2g_ch13",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH13},
-    {"limit_tx_power_2g_ch14",  WLAN_CFG_INI_RF_FE_POWER_LIMIT_2G_CH14},
-    {"sar_tx_power_2g",         WLAN_CFG_INI_RF_FE_POWER_SAR_2G},
-    {"cta_coef_switch",         WLAN_CFG_INI_RF_FE_CTA_COEF_SWITCH}
-};
-OAL_STATIC wlan_cfg_cmd g_rf_fe_power_cali_config_ini[] = {
-    {"ref_tx_power_2g_high",            WLAN_CFG_INI_RF_FE_POWER_REF_2G_HIGH},
-    {"ref_tx_power_2g_low",             WLAN_CFG_INI_RF_FE_POWER_REF_2G_LOW},
-    {"curve_tx_power_2g_high_11b",      WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_HIGH_11B},
-    {"curve_tx_power_2g_high_ofdm20m",  WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_HIGH_OFDM20M},
-    {"curve_tx_power_2g_high_ofdm40m",  WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_HIGH_OFDM40M},
-    {"curve_tx_power_2g_low_11b",       WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_LOW_11B},
-    {"curve_tx_power_2g_low_ofdm20m",   WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_LOW_OFDM20M},
-    {"curve_tx_power_2g_low_ofdm40m",   WLAN_CFG_INI_RF_FE_POWER_CURVE_2G_LOW_OFDM40M},
-    {"factor_tx_power_2g_high",         WLAN_CFG_INI_RF_FE_CURVE_FACTOR_2G_HIGH},
-    {"factor_tx_power_2g_low",          WLAN_CFG_INI_RF_FE_CURVE_FACTOR_2G_LOW}
-};
-
-OAL_STATIC wlan_cfg_cmd g_rf_fe_rssi_config_ini[] = {
-    {"rf_rx_rssi_comp_2g",            WLAN_CFG_INI_RF_FE_RX_RSSI_COMP_2G},
-};
-
 OAL_STATIC wlan_cust_adapt_priv_params  g_cust_adapt_priv_params_ini[] = {
     {"max_bw", WLAN_CFG_PRIV_BW_MAX_WITH, CUSTOM_CFGID_PRIV_INI_BW_MAX_WITH_ID},
     {"su bfer", WLAN_CFG_PRIV_SU_BFER, CUSTOM_CFGID_PRIV_INI_SU_BFER_ID},
@@ -406,45 +683,6 @@ OAL_STATIC wlan_cust_adapt_priv_params  g_cust_adapt_priv_params_ini[] = {
     {"priv_cali_data_up_down", WLAN_CFG_PRIV_CALI_DATA_MASK, CUSTOM_CFGID_PRIV_CALI_DATA_MASK_ID},
     {"auto_cali_mask", WLAN_CFG_PRIV_CALI_AUTOCALI_MASK, CUSTOM_CFGID_PRIV_INI_AUTOCALI_MASK_ID}
 };
-
-/*****************************************************************************
- 功能描述  : 给定制化参数全局数组 g_al_host_init_params_etc 附初值
-             ini文件读取失败时用初值
-*****************************************************************************/
-OAL_STATIC osal_void host_params_init_first(osal_void)
-{
-    /* 性能 */
-    g_al_host_init_params_etc[WLAN_CFG_INIT_USED_MEM_FOR_START]                = 45; /* used mem for start set to 45 */
-    g_al_host_init_params_etc[WLAN_CFG_INIT_USED_MEM_FOR_STOP]                 = 25; /* used mem for stop set to 25 */
-
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RX_RESTORE_THRES] = 0;
-
-    /* 2G RF前端 */
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND1]    = 0xF4F4;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND2]    = 0xF4F4;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND3]    = 0xF4F4;
-    /* 5G RF前端 */
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND1]    = 0xF8F8;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND2]    = 0xF8F8;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND3]    = 0xF8F8;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND4]    = 0xF8F8;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND5]    = 0xF8F8;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND6]    = 0xF8F8;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND7]    = 0xF8F8;
-
-    /* 用于定制化计算PWR RF值的偏差 */
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_PWR_REF_RSSI_2G_C0_MULT4]    = 0;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_PWR_REF_RSSI_2G_C1_MULT4]    = 0;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_PWR_REF_RSSI_5G_C0_MULT4]    = 0;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_PWR_REF_RSSI_5G_C1_MULT4]    = 0;
-
-    g_al_host_init_params_etc[WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_20TH_2G]         = 0;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_40TH_2G]         = 0;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_20TH_5G]         = 0;
-    g_al_host_init_params_etc[WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_40TH_5G]         = 0;
-
-    g_al_host_init_params_etc[WLAN_CFG_INIT_JUNCTION_TEMP_DIFF] = 0;
-}
 
 /*****************************************************************************
  功能描述  : 根据国家码找到对应的regdomain
@@ -678,7 +916,7 @@ osal_s32 hwifi_hcc_custom_ini_data_buf(osal_u16 syn_id)
     osal_u8 *data_buf;
     hcc_transfer_param hcc_transfer_param = {0};
 
-    tx_buf = kzalloc(WLAN_LARGE_NETBUF_SIZE, GFP_KERNEL);
+    tx_buf = osal_kzalloc(WLAN_LARGE_NETBUF_SIZE, OSAL_GFP_KERNEL);
     if (tx_buf == NULL) {
         oam_error_log0(0, OAM_SF_CFG, "hwifi_hcc_custom_ini_data_buf::alloc tx_buf fail.");
         return OAL_ERR_CODE_ALLOC_MEM_FAIL;
@@ -719,55 +957,22 @@ osal_s32 hwifi_hcc_custom_ini_data_buf(osal_u16 syn_id)
 }
 
 /*****************************************************************************
- 功能描述  : 包括读取nvram中的dpint和校准系数值
-*****************************************************************************/
-osal_s32 hwifi_custom_host_read_dyn_cali_nvram(osal_void)
-{
-    return INI_FILE_TIMESPEC_UNRECONFIG;
-}
-
-/*****************************************************************************
- 功能描述  : 首次读取定制化配置文件总入口
-*****************************************************************************/
-osal_s32 hwifi_custom_host_read_cfg_init(void)
-{
-    osal_s32      nv_read_ret;
-    osal_s32      ini_read_ret;
-    static osal_s32 ini_read_check = 0;
-    /* 先获取私有定制化项 */
-    hwifi_config_init_etc(CUS_TAG_PRIV_INI);
-    /* 读取nvram参数是否修改 */
-    nv_read_ret  = hwifi_custom_host_read_dyn_cali_nvram();
-    /* 检查定制化文件中的产线配置是否修改 */
-    ini_read_ret =  ini_file_check_conf_update();
-    if (ini_read_ret == INI_FILE_TIMESPEC_UNRECONFIG && ini_read_check == 1) {
-        oam_warning_log0(0, OAM_SF_CFG, "hwifi_custom_host_read_cfg_init file is not updated");
-        return OAL_ERR_CODE_INVALID_CONFIG;
-    }
-    ini_read_check = 1;
-    hwifi_config_init_etc(CUS_TAG_INI);
-    /* 射频前端定制化项解析 */
-    hwifi_config_init_etc(CUS_TAG_RF_FE);
-    /* 射频前端定制化项解析 功率部分 */
-    hwifi_config_init_etc(CUS_TAG_RF_FE_TX_POWER);
-    /* 启动完成后，输出打印 */
-    wifi_printf("hwifi_custom_host_read_cfg_init finish!\r\n");
-
-    return OAL_SUCC;
-}
-
-/*****************************************************************************
  功能描述  : 协议栈初始化前定制化配置入口
 *****************************************************************************/
 osal_s32 hwifi_hcc_customize_h2d_data_cfg(void)
 {
     osal_s32                              ret;
 
+#ifdef _PRE_WLAN_NO_SUPPORT_INI
+    // 根据国家码配置大区&大区功率
+    hwifi_config_init_rf_fe_tx_power();
+#else
     /* wifi上电时重读定制化配置 */
     ret = hwifi_custom_host_read_cfg_init();
     if (ret != OAL_SUCC) {
         oam_warning_log1(0, OAM_SF_CFG, "hwifi_hcc_customize_h2d_data_cfg data ret[%d]", ret);
     }
+#endif
 
     ret = hwifi_hcc_custom_ini_data_buf(CUSTOM_CFGID_PRIV_INI_ID);
     if (OAL_UNLIKELY(ret != OAL_SUCC)) {
@@ -782,6 +987,83 @@ osal_s32 hwifi_hcc_customize_h2d_data_cfg(void)
 
     return INI_SUCC;
 }
+
+#ifdef _PRE_WLAN_NO_SUPPORT_INI
+osal_void hwifi_config_init_rf_fe_tx_power(osal_void)
+{
+    // 根据默认的国家码，设置默认大区
+    osal_u8 region_idx = hwifi_get_region(hwifi_get_country_code_etc());
+    if (region_idx == INI_FAILED) {
+        region_idx = REGDOMAIN_COMMON;
+    }
+    hwifi_set_nvram_tag_by_region_index(region_idx);
+    // 设置大区功率
+    memcpy_s(&g_cust_rf_fe_params.rf_power, sizeof(wlan_cust_rf_fe_power_params),
+        &g_default_cust_tx_power[region_idx], sizeof(wlan_cust_rf_fe_power_params));
+}
+
+osal_void hwifi_config_refresh_rf_fe_tx_power(osal_void)
+{
+    osal_u8 region_idx = REGDOMAIN_COMMON;
+    osal_u8 index;
+
+    // 根据大区功率tag查找大区index
+    for (index = 0; index < osal_array_size(g_region_table); index++) {
+        if (g_nvram_tag == g_region_table[index].region_tag) {
+            region_idx = g_region_table[index].region_idx;
+            break;
+        }
+    }
+
+    if (region_idx >= REGDOMAIN_COUNT) {
+        region_idx = REGDOMAIN_COMMON;
+    }
+
+    // 设置大区功率
+    memcpy_s(&g_cust_rf_fe_params.rf_power, sizeof(wlan_cust_rf_fe_power_params),
+        &g_default_cust_tx_power[region_idx], sizeof(wlan_cust_rf_fe_power_params));
+}
+
+osal_char *hwifi_get_country_code_etc(void)
+{
+    return g_ac_country_code_etc;
+}
+
+/* 根据大区index设置当前大区功率tag */
+osal_void hwifi_set_nvram_tag_by_region_index(osal_s8 region_idx)
+{
+    osal_u8 index;
+    // 先设置为默认, 找到则刷新
+    g_nvram_tag = INI_MODU_WIFI;
+    for (index = 0; index < sizeof(g_region_table) / sizeof(wlan_region_table); index++) {
+        if (g_region_table[index].region_idx == region_idx) {
+            g_nvram_tag = g_region_table[index].region_tag;
+            break;
+        }
+    }
+}
+
+/*
+    读取国家码所在大区index, 查询失败, 返回-1
+*/
+#define REGION_BUF_LEN 256
+osal_s8 hwifi_get_region(const osal_s8 *country_code)
+{
+    osal_u8 index;
+    osal_s8 region_buf[REGION_BUF_LEN];
+
+    (osal_void)memset_s(region_buf, REGION_BUF_LEN, 0, REGION_BUF_LEN);
+    /* 在配置文件中依次查询四个大区的内容 */
+    for (index = 0; index < sizeof(g_region_table) / sizeof(wlan_region_table); index++) {
+        if (strstr(g_region_table[index].contry_code, country_code) != OSAL_NULL) {
+            wifi_printf("hwifi_get_region find %s in %s\r\n", country_code, g_region_table[index].region_str);
+            return g_region_table[index].region_idx;
+        }
+    }
+    wifi_printf("hwifi_get_region %s: region not found\r\n", country_code);
+    return INI_FAILED;
+}
+#else
 /*****************************************************************************
  功能描述  : 初始化私有定制全局变量数组
 *****************************************************************************/
@@ -891,7 +1173,6 @@ OAL_STATIC osal_s32 hwifi_config_rf_fe_custom_common(osal_s32 tag_index, osal_u8
     return ret;
 }
 
-
 OAL_STATIC osal_u32 hwifi_config_rf_fe_rx_insert_loss_custom(osal_void)
 {
     osal_u8 *rf_rx_loss_addr = (osal_u8 *)&g_cust_rf_fe_params.rf_rx_loss;
@@ -967,9 +1248,46 @@ OAL_STATIC osal_s32 hwifi_config_rf_fe_custom_tx_power(osal_void)
     hwifi_config_rf_fe_power_custom();
     return INI_SUCC;
 }
-wlan_cust_rf_fe_params *hwifi_get_rf_fe_custom_ini(osal_void)
+
+/*****************************************************************************
+ 功能描述  : 给定制化参数全局数组 g_al_host_init_params_etc 附初值
+             ini文件读取失败时用初值
+*****************************************************************************/
+OAL_STATIC osal_void host_params_init_first(osal_void)
 {
-    return &g_cust_rf_fe_params;
+    /* 性能 */
+    g_al_host_init_params_etc[WLAN_CFG_INIT_USED_MEM_FOR_START]                = 45; /* used mem for start set to 45 */
+    g_al_host_init_params_etc[WLAN_CFG_INIT_USED_MEM_FOR_STOP]                 = 25; /* used mem for stop set to 25 */
+    g_al_host_init_params_etc[WLAN_CFG_INIT_BUS_D2H_SCHED_COUNT]               = 8; /* used bus_d2h_sched_count to 8 */
+    g_al_host_init_params_etc[WLAN_CFG_INIT_BUS_H2D_SCHED_COUNT]              = 12; /* used bus_h2d_sched_count to 12 */
+
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RX_RESTORE_THRES] = 0;
+
+    /* 2G RF前端 */
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND1]    = 0xF4F4;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND2]    = 0xF4F4;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_2G_BAND3]    = 0xF4F4;
+    /* 5G RF前端 */
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND1]    = 0xF8F8;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND2]    = 0xF8F8;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND3]    = 0xF8F8;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND4]    = 0xF8F8;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND5]    = 0xF8F8;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND6]    = 0xF8F8;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_RX_INSERTION_LOSS_5G_BAND7]    = 0xF8F8;
+
+    /* 用于定制化计算PWR RF值的偏差 */
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_PWR_REF_RSSI_2G_C0_MULT4]    = 0;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_PWR_REF_RSSI_2G_C1_MULT4]    = 0;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_PWR_REF_RSSI_5G_C0_MULT4]    = 0;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_RF_PWR_REF_RSSI_5G_C1_MULT4]    = 0;
+
+    g_al_host_init_params_etc[WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_20TH_2G]         = 0;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_40TH_2G]         = 0;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_20TH_5G]         = 0;
+    g_al_host_init_params_etc[WLAN_CFG_INIT_DELTA_CCA_ED_HIGH_40TH_5G]         = 0;
+
+    g_al_host_init_params_etc[WLAN_CFG_INIT_JUNCTION_TEMP_DIFF] = 0;
 }
 
 /* ****************************************************************************
@@ -1020,13 +1338,146 @@ osal_s32 hwifi_config_init_etc(osal_s32 cus_tag)
 }
 
 /*****************************************************************************
+ 功能描述  : 包括读取nvram中的dpint和校准系数值
+*****************************************************************************/
+osal_s32 hwifi_custom_host_read_dyn_cali_nvram(osal_void)
+{
+    return INI_FILE_TIMESPEC_UNRECONFIG;
+}
+
+/*****************************************************************************
+ 功能描述  : 首次读取定制化配置文件总入口
+*****************************************************************************/
+osal_s32 hwifi_custom_host_read_cfg_init(void)
+{
+    osal_s32      nv_read_ret;
+    osal_s32      ini_read_ret;
+    static osal_s32 ini_read_check = 0;
+    /* 先获取私有定制化项 */
+    hwifi_config_init_etc(CUS_TAG_PRIV_INI);
+    /* 读取nvram参数是否修改 */
+    nv_read_ret  = hwifi_custom_host_read_dyn_cali_nvram();
+    /* 检查定制化文件中的产线配置是否修改 */
+    ini_read_ret =  ini_file_check_conf_update();
+    if (ini_read_ret == INI_FILE_TIMESPEC_UNRECONFIG && ini_read_check == 1) {
+        oam_warning_log0(0, OAM_SF_CFG, "hwifi_custom_host_read_cfg_init file is not updated");
+        return OAL_ERR_CODE_INVALID_CONFIG;
+    }
+    ini_read_check = 1;
+    hwifi_config_init_etc(CUS_TAG_INI);
+    /* 射频前端定制化项解析 */
+    hwifi_config_init_etc(CUS_TAG_RF_FE);
+    /* 射频前端定制化项解析 功率部分 */
+    hwifi_config_init_etc(CUS_TAG_RF_FE_TX_POWER);
+    /* 启动完成后，输出打印 */
+    wifi_printf("hwifi_custom_host_read_cfg_init finish!\r\n");
+
+    return OAL_SUCC;
+}
+
+osal_char *hwifi_get_country_code_etc(void)
+{
+    osal_s32 ret;
+    if (g_ac_country_code_etc[0] != '0' && g_ac_country_code_etc[1] != '0') {
+        wifi_printf("hwifi_get_country_code_etc already set country:%s\r\n", g_ac_country_code_etc);
+        return g_ac_country_code_etc;
+    }
+    // INI_MODU_WIFI -> INI_MODU_FCC_NVRAM
+    ret = get_cust_conf_string_etc(INI_MODU_WIFI, STR_COUNTRY_CODE, g_ac_country_code_etc, COUNTRY_CODE_LEN);
+    if (ret == INI_FAILED) {
+        wifi_printf("hwifi_get_country_code_etc failed: code:%s\r\n", g_ac_country_code_etc);
+        return OSAL_NULL;
+    }
+    g_ac_country_code_etc[COUNTRY_CODE_LEN - 1] = '\0'; /* 最后1个赋结束符 */
+    wifi_printf("hwifi_get_country_code_etc suc: code:%s\r\n", g_ac_country_code_etc);
+    return g_ac_country_code_etc;
+}
+
+/* 根据大区index设置当前大区功率tag */
+osal_void hwifi_set_nvram_tag_by_region_index(osal_s8 region_idx)
+{
+    osal_u8 index;
+    osal_s32 value;
+    // 先设置为默认, 找到则刷新
+    g_nvram_tag = INI_MODU_WIFI;
+    for (index = 0; index < sizeof(g_region_table) / sizeof(wlan_region_table); index++) {
+        if (g_region_table[index].region_idx == region_idx) {
+            g_nvram_tag = g_region_table[index].region_tag;
+            break;
+        }
+    }
+    // 设置后尝试读取一项配置, 如果读取失败, 则认为此TAG无效, 重置为默认tag
+    if (get_cust_conf_int32_etc(g_nvram_tag, g_rf_fe_power_config_ini[0].name, &value) == INI_FAILED) {
+        g_nvram_tag = INI_MODU_WIFI;
+        wifi_printf("hwifi_set_nvram_tag_by_region_index tag not exist:%x, set default\r\n", g_nvram_tag);
+    }
+}
+
+/*****************************************************************************
+ 功能描述      : 从ini文件读取对外交互操作日志目录
+****************************************************************************/
+osal_void hwifi_get_external_record_file_name(osal_void)
+{
+    osal_s32 ret;
+    osal_s32 size;
+
+    ret = get_cust_conf_string_etc(INI_MODU_WIFI, WAL_EXTERMAL_RECORD_FILE_PATH, g_external_record_file_path,
+        CUS_PARAMS_LEN_MAX - 1);
+    if (ret != INI_SUCC) {
+        oam_warning_log0(0, OAM_SF_DFT, "{hwifi_get_external_record_file_name:find file_path fail.}");
+        return;
+    }
+    ret = get_cust_conf_int32_etc(INI_MODU_WIFI, WAL_EXTERMAL_RECORD_FILE_SIZE, &size);
+    if (ret == INI_FAILED || size < 0) {
+        oam_warning_log0(0, OAM_SF_DFT, "{hwifi_get_external_record_file_name:find file_size fail or invalid.}");
+        return;
+    }
+
+    g_external_record_file_size = (osal_u32)size;
+}
+
+/*
+    读取国家码所在大区index, 查询失败, 返回-1
+*/
+#define REGION_BUF_LEN 256
+osal_s8 hwifi_get_region(const osal_s8 *country_code)
+{
+    osal_u8 index;
+    osal_u32 ret;
+    osal_s8 region_buf[REGION_BUF_LEN];
+    (osal_void)memset_s(region_buf, REGION_BUF_LEN, 0, REGION_BUF_LEN);
+    /* 在配置文件中依次查询四个大区的内容 */
+    for (index = 0; index < sizeof(g_region_table) / sizeof(wlan_region_table); index++) {
+        ret = get_cust_conf_string_etc(INI_MODU_WIFI, g_region_table[index].region_str, region_buf, REGION_BUF_LEN);
+        if (ret == INI_FAILED) {
+            wifi_printf("hwifi_get_region load region failed: region:%s\r\n", g_region_table[index].region_str);
+            continue;
+        }
+        if (strstr(region_buf, country_code) != OSAL_NULL) {
+            wifi_printf("hwifi_get_region find %s in %s\r\n", country_code, g_region_table[index].region_str);
+            return g_region_table[index].region_idx;
+        }
+    }
+    wifi_printf("hwifi_get_region %s: region not found\r\n", country_code);
+    return INI_FAILED;
+}
+
+#endif
+
+wlan_cust_rf_fe_params *hwifi_get_rf_fe_custom_ini(osal_void)
+{
+    return &g_cust_rf_fe_params;
+}
+
+/*****************************************************************************
  功能描述  : 从nvram中获取mac地址
              如果获取失败，则随机一个mac地址
 *****************************************************************************/
 osal_s32 hwifi_get_mac_addr_etc(osal_u8 *buf)
 {
     // byshichongfu set random mac addr
-    random_ether_addr(buf);
+    oal_random_ether_addr(buf, OAL_MAC_ADDR_LEN);
+
     buf[1] = 0x11; /* mac_addr[1]固定为0x11 */
     buf[2] = 0x03; /* mac_addr[2]固定为0x03 */
 
@@ -1072,24 +1523,6 @@ osal_s32 hwifi_get_init_priv_value(osal_s32 cfg_id, osal_s32 *priv_value)
     return OAL_SUCC;
 }
 
-osal_char *hwifi_get_country_code_etc(void)
-{
-    osal_s32 ret;
-    if (g_ac_country_code_etc[0] != '0' && g_ac_country_code_etc[1] != '0') {
-        wifi_printf("hwifi_get_country_code_etc already set country:%s\r\n", g_ac_country_code_etc);
-        return g_ac_country_code_etc;
-    }
-    // INI_MODU_WIFI -> INI_MODU_FCC_NVRAM
-    ret = get_cust_conf_string_etc(INI_MODU_WIFI, STR_COUNTRY_CODE, g_ac_country_code_etc, COUNTRY_CODE_LEN);
-    if (ret == INI_FAILED) {
-        wifi_printf("hwifi_get_country_code_etc failed: code:%s\r\n", g_ac_country_code_etc);
-        return OSAL_NULL;
-    }
-    g_ac_country_code_etc[COUNTRY_CODE_LEN - 1] = '\0'; /* 最后1个赋结束符 */
-    wifi_printf("hwifi_get_country_code_etc suc: code:%s\r\n", g_ac_country_code_etc);
-    return g_ac_country_code_etc;
-}
-
 void hwifi_set_country_code_etc(osal_char *country_code, const osal_u32 len)
 {
     if (country_code == OAL_PTR_NULL || len != COUNTRY_CODE_LEN) {
@@ -1112,6 +1545,16 @@ osal_void hwifi_scan_set_random_mac_addr_scan(osal_u8 random_scan)
 void *hwifi_wlan_customize_etc(void)
 {
     return &g_wlan_customize_etc;
+}
+
+osal_void hwifi_set_udp_hcc_fc_drop(osal_u8 active)
+{
+    g_udp_hcc_fc_drop = active;
+}
+
+osal_u8 hwifi_get_udp_hcc_fc_drop(osal_void)
+{
+    return g_udp_hcc_fc_drop;
 }
 
 /*****************************************************************************
@@ -1175,51 +1618,6 @@ osal_u32 hwifi_get_self_healing_cnt_etc(osal_void)
 osal_void hwifi_set_self_healing_cnt_etc(osal_u32 self_healing_cnt)
 {
     g_self_healing_cnt = self_healing_cnt;
-}
-/*
-    读取国家码所在大区index, 查询失败, 返回-1
-*/
-#define REGION_BUF_LEN 256
-osal_s8 hwifi_get_region(const osal_s8 *country_code)
-{
-    osal_u8 index;
-    osal_u32 ret;
-    osal_s8 region_buf[REGION_BUF_LEN];
-    (osal_void)memset_s(region_buf, REGION_BUF_LEN, 0, REGION_BUF_LEN);
-    /* 在配置文件中依次查询四个大区的内容 */
-    for (index = 0; index < sizeof(g_region_table) / sizeof(wlan_region_table); index++) {
-        ret = get_cust_conf_string_etc(INI_MODU_WIFI, g_region_table[index].region_str, region_buf, REGION_BUF_LEN);
-        if (ret == INI_FAILED) {
-            wifi_printf("hwifi_get_region load region failed: region:%s\r\n", g_region_table[index].region_str);
-            continue;
-        }
-        if (strstr(region_buf, country_code) != OSAL_NULL) {
-            wifi_printf("hwifi_get_region find %s in %s\r\n", country_code, g_region_table[index].region_str);
-            return g_region_table[index].region_idx;
-        }
-    }
-    wifi_printf("hwifi_get_region %s: region not found\r\n", country_code);
-    return INI_FAILED;
-}
-
-/* 根据大区index设置当前大区功率tag */
-osal_void hwifi_set_nvram_tag_by_region_index(osal_s8 region_idx)
-{
-    osal_u8 index;
-    osal_s32 value;
-    // 先设置为默认, 找到则刷新
-    g_nvram_tag = INI_MODU_WIFI;
-    for (index = 0; index < sizeof(g_region_table) / sizeof(wlan_region_table); index++) {
-        if (g_region_table[index].region_idx == region_idx) {
-            g_nvram_tag = g_region_table[index].region_tag;
-            break;
-        }
-    }
-    // 设置后尝试读取一项配置, 如果读取失败, 则认为此TAG无效, 重置为默认tag
-    if (get_cust_conf_int32_etc(g_nvram_tag, g_rf_fe_power_config_ini[0].name, &value) == INI_FAILED) {
-        g_nvram_tag = INI_MODU_WIFI;
-        wifi_printf("hwifi_set_nvram_tag_by_region_index tag not exist:%x, set default\r\n", g_nvram_tag);
-    }
 }
 
 osal_void hwifi_set_amsdu_num(osal_u8 amsdu_num)
@@ -1395,6 +1793,22 @@ osal_void hwifi_set_smooth_phase_en(osal_bool smooth_phase_en)
 }
 
 /*****************************************************************************
+ 功能描述  : 获取ini中设置的er_su_fail_cnt_th
+****************************************************************************/
+uint8_t hwifi_get_compatibility_er_su_th(void)
+{
+    return g_compatibility_er_su_th;
+}
+
+/*****************************************************************************
+ 功能描述  : 从ini文件读取er_su_fail_cnt_th，并设置
+****************************************************************************/
+void hwifi_set_compatibility_er_su_th(uint8_t er_su_th)
+{
+    g_compatibility_er_su_th = er_su_th;
+}
+
+/*****************************************************************************
  功能描述  : 获取ini中设置的stbc 唤醒源
 ****************************************************************************/
 osal_u32 hwifi_get_rx_stbc(osal_void)
@@ -1410,6 +1824,22 @@ osal_void hwifi_set_rx_stbc(osal_u32 stbc_enable)
     g_stbc_enable = stbc_enable;
 }
 
+/*****************************************************************************
+ 功能描述  : 获取ini中设置的cpu_freq_level
+****************************************************************************/
+osal_u8 hwifi_get_cpu_freq_level(osal_void)
+{
+    return g_cpu_freq_level;
+}
+
+/*****************************************************************************
+ 功能描述      : 从ini文件读取cpu_freq_level，并设置
+****************************************************************************/
+osal_void hwifi_set_cpu_freq_level(osal_u8 cpu_freq_level)
+{
+    g_cpu_freq_level = cpu_freq_level;
+}
+
 #ifdef _PRE_WLAN_FEATURE_BTCOEX
 /*****************************************************************************
  功能描述  : 获取ini中设置的外部共存使能
@@ -1420,28 +1850,6 @@ osal_u32 hwifi_get_ext_coex_en(osal_void)
 }
 #endif
 
-/*****************************************************************************
- 功能描述      : 从ini文件读取对外交互操作日志目录
-****************************************************************************/
-osal_void hwifi_get_external_record_file_name(osal_void)
-{
-    osal_s32 ret;
-    osal_s32 size;
-
-    ret = get_cust_conf_string_etc(INI_MODU_WIFI, WAL_EXTERMAL_RECORD_FILE_PATH, g_external_record_file_path,
-        CUS_PARAMS_LEN_MAX - 1);
-    if (ret != INI_SUCC) {
-        oam_warning_log0(0, OAM_SF_DFT, "{hwifi_get_external_record_file_name:find file_path fail.}");
-        return;
-    }
-    ret = get_cust_conf_int32_etc(INI_MODU_WIFI, WAL_EXTERMAL_RECORD_FILE_SIZE, &size);
-    if (ret == INI_FAILED || size < 0) {
-        oam_warning_log0(0, OAM_SF_DFT, "{hwifi_get_external_record_file_name:find file_size fail or invalid.}");
-        return;
-    }
-
-    g_external_record_file_size = (osal_u32)size;
-}
 osal_u16 hwifi_get_low_current_boot_mode_cali_data_mask(osal_u16 cali_data_mask, osal_u8 first_cali_done_flag)
 {
     osal_u16 mask_bit2 = 0x4;  // cali data mask:cali
@@ -1451,6 +1859,54 @@ osal_u16 hwifi_get_low_current_boot_mode_cali_data_mask(osal_u16 cali_data_mask,
     } else {
         return cali_data_mask;
     }
+}
+
+osal_void hwifi_custom_adapt_device_ini_perf_param(osal_u8 *data, osal_u32 *data_len)
+{
+    osal_u32 ret;
+    hmac_to_dmac_cfg_custom_data_stru sync_msg = {0};
+    bus_cus_config_stru cus_config = {0};
+
+    if (data == OSAL_NULL) {
+        return;
+    }
+
+    sync_msg.syn_id = CUSTOM_CFGID_INI_PERF_ID;
+
+    cus_config.bus_d2h_sched_count = hwifi_get_init_value_etc(CUS_TAG_INI, WLAN_CFG_INIT_BUS_D2H_SCHED_COUNT);
+    cus_config.bus_h2d_sched_count = hwifi_get_init_value_etc(CUS_TAG_INI, WLAN_CFG_INIT_BUS_H2D_SCHED_COUNT);
+
+    if (cus_config.bus_h2d_sched_count < 1 || cus_config.bus_h2d_sched_count > HCC_SDIO_HOST2DEV_SCATT_MAX) {
+        oam_error_log2(0, OAM_SF_ANY,
+            "{hwifi_custom_adapt_device_ini_perf_param::bus_h2d_sched_count[%d] out of range(0,%d]}",
+            cus_config.bus_h2d_sched_count, HCC_SDIO_HOST2DEV_SCATT_MAX);
+    } else {
+        hcc_set_tx_sched_count(HCC_CHANNEL_AP, cus_config.bus_h2d_sched_count);
+    }
+
+    if (cus_config.bus_d2h_sched_count < 1 || cus_config.bus_d2h_sched_count > HCC_SDIO_DEV2HOST_SCATT_MAX) {
+        oam_error_log2(0, OAM_SF_ANY,
+            "{hwifi_custom_adapt_device_ini_perf_param::sdio_assem_d2h[%d] out of range(0,%d]}",
+            cus_config.bus_d2h_sched_count, HCC_SDIO_DEV2HOST_SCATT_MAX);
+    }
+
+    sync_msg.len = (osal_u32)sizeof(cus_config);
+
+    ret = memcpy_s(data, CUSTOM_MSG_DATA_HDR_LEN, &sync_msg, CUSTOM_MSG_DATA_HDR_LEN);
+    if (ret != EOK) {
+        oam_warning_log0(0, "memcpy_s failed ret[%d]. \r\n", ret);
+        return;
+    }
+
+    ret = memcpy_s(data + CUSTOM_MSG_DATA_HDR_LEN, sizeof(cus_config), &cus_config, sizeof(cus_config));
+    if (ret != EOK) {
+        oam_warning_log0(0, "memcpy_s failed ret[%d]. \r\n", ret);
+        return;
+    }
+
+    *data_len += ((osal_u32)sizeof(cus_config) + CUSTOM_MSG_DATA_HDR_LEN);
+
+    oam_warning_log1(0, OAM_SF_CFG, "{hwifi_custom_adapt_device_ini_perf_param::da_len[%d].}", *data_len);
 }
 #endif /* #ifdef _PRE_PLAT_FEATURE_CUSTOMIZE */
 

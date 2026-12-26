@@ -17,11 +17,19 @@
 #include "hcc_queue.h"
 #include "hcc_cfg_comm.h"
 
+#ifdef CONFIG_HCC_SUPPORT_FLOW_CONTRL
+#include "hcc_flow_ctrl.h"
+#endif
+
 #include "hcc_sdio_host.h"
 #include "oal_hcc_bus_os_adapt.h"
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 #include "oal_sdio_linux_adapt.h"
+#if defined(CONFIG_HCC_SDIO_SUPPORT_SCATTER) && (CONFIG_HCC_SDIO_SUPPORT_SCATTER != 0)
 #define PRE_SDIO_FEATURE_SCATTER
+#else
+#define PRE_SDIO_FEATURE_FLAT_MEMORY
+#endif
 #endif
 
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
@@ -66,6 +74,9 @@ extern "C" {
 #define HCC_SDIO_EXTEND_BASE_ADDR                   0x30
 #define HCC_SDIO_SCATT_MEMBUFFER_ALIGN              4
 #define HCC_SDIO_COMM_REG_OFFSET                    24
+
+#define HCC_SDIO_RESET_TIMES                        40
+#define HCC_SDIO_RESET_DELEY_MS                     50
 
 static td_u32 sdio_align_4_or_blk(td_u32 len)
 {
@@ -154,6 +165,8 @@ static struct completion g_sdio_driver_complete;
 static char *g_sdio_read_fn0_txbuf = TD_NULL;
 #endif
 
+static td_bool g_sdio_rx_forbidden_flag = TD_FALSE;
+
 static struct sdio_device_id TD_CONST sdio_ids[] = {
     { SDIO_DEVICE(0xFFFF, 0x3733) },
     { SDIO_DEVICE(HCC_SDIO_VENDOR_ID_WS73, HCC_SDIO_PRODUCT_ID_WS73) },
@@ -175,7 +188,7 @@ static td_s32 oal_sdio_writesb(struct sdio_func *func, td_u32 addr, td_void *src
 {
     if (!dma) {
         errno_t mem_res;
-        td_u8 *buf = osal_kmalloc(count, GFP_KERNEL);
+        td_u8 *buf = osal_kmalloc(count, OSAL_GFP_KERNEL);
         if (buf == TD_NULL) {
             return EXT_ERR_FAILURE;
         }
@@ -204,7 +217,7 @@ static td_s32 oal_sdio_readsb(struct sdio_func *func, td_void *dst, td_u32 addr,
 {
     if (!dma) {
         td_s32 ret;
-        td_u8 *buf = osal_kmalloc(count, GFP_KERNEL);
+        td_u8 *buf = osal_kmalloc(count, OSAL_GFP_KERNEL);
         if (buf == TD_NULL) {
             return EXT_ERR_FAILURE;
         }
@@ -239,7 +252,7 @@ static td_s32 oal_sdio_memcpy_fromio(struct sdio_func *func, td_void *dst,
 {
     if (!dma) {
         td_s32 ret;
-        td_u8 *buf = osal_kmalloc(count, GFP_KERNEL);
+        td_u8 *buf = osal_kmalloc(count, OSAL_GFP_KERNEL);
         if (buf == TD_NULL) {
             return EXT_ERR_FAILURE;
         }
@@ -268,7 +281,13 @@ static hcc_bus *sdio_get_bus_handler(td_void)
 }
 
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 1))
+#ifdef CONFIG_SDIO_RX_OPTIMIZE
+static void sdio_release_host_keep_order(struct sdio_func *func)
+{
+    sdio_release_host(func);
+}
+#else
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0))
 static void sdio_release_host_keep_order(struct sdio_func *func)
 {
     unsigned long flags;
@@ -283,7 +302,6 @@ static void sdio_release_host_keep_order(struct sdio_func *func)
     } else {
         host->claimed = 0;
         host->claimer->task = NULL;
-        host->claimer = NULL;
 
         if (!list_empty(&host->wq.head)) {
             next_task_list = host->wq.head.prev;
@@ -298,10 +316,14 @@ static void sdio_release_host_keep_order(struct sdio_func *func)
         spin_unlock_irqrestore(&host->lock, flags);
         wake_up(&host->wq);
         pm_runtime_mark_last_busy(mmc_dev(host));
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 0, 0))
         if (host->caps & MMC_CAP_SYNC_RUNTIME_PM)
             pm_runtime_put_sync_suspend(mmc_dev(host));
         else
             pm_runtime_put_autosuspend(mmc_dev(host));
+#else
+        pm_runtime_put_autosuspend(mmc_dev(host));
+#endif
     }
 }
 #else
@@ -341,6 +363,7 @@ static void sdio_release_host_keep_order(struct sdio_func *func)
         pm_runtime_put_autosuspend(mmc_dev(host));
     }
 }
+#endif
 #endif
 #endif
 
@@ -442,21 +465,14 @@ static td_s32 sdio_get_state(hcc_bus *pst_bus, td_u32 mask)
 
 static td_s32 hcc_sdio_power_action(hcc_bus *pst_bus, td_u32 action)
 {
-#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-    struct oal_sdio *sdio_priv = TD_NULL;
-    if (OAL_WARN_ON(pst_bus == TD_NULL)) {
-        return EXT_ERR_FAILURE;
+    if (action == HCC_BUS_POWER_PATCH_LOAD_PREPARE) {
+        /* 固件下载过程中关闭SDIO RX */
+        g_sdio_rx_forbidden_flag = TD_TRUE;
+    } else {
+        /* 固件下载失败或成功后, 恢复SDIO RX */
+        g_sdio_rx_forbidden_flag = TD_FALSE;
     }
-    sdio_priv = (struct oal_sdio *)pst_bus->data;
-    if (OAL_WARN_ON(sdio_priv == TD_NULL)) {
-        return EXT_ERR_FAILURE;
-    }
-    if (action == HCC_BUS_POWER_DOWN) {
-#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE < KERNEL_VERSION(4,19,0))
-        mmc_power_save_host(sdio_priv->func->card->host);
-#endif
-    }
-#endif
+
     return EXT_ERR_SUCCESS;
 }
 
@@ -548,30 +564,60 @@ td_s32 sdio_rescan_device(hcc_bus *pst_bus)
 }
 #endif
 
-static td_s32 hcc_sdio_reinit(hcc_bus *pst_bus)
+static td_void sdio_reinit_assemble(td_void)
 {
-    td_s32 ret = 0;
-    struct oal_sdio *sdio_priv = (struct oal_sdio *)pst_bus->data;
-    sdio_interrupt_unregister(sdio_priv);
-    sdio_disable_state(pst_bus, HCC_BUS_STATE_ALL);
-    oal_sdio_log(BUS_LOG_DBG, "sdio_reinit start !");
+    hcc_data_queue *hcc_queue = &g_sdio_handler->tx_assemble_info.assembled_head;
+    hcc_list_free(g_sdio_handler->pst_bus->hcc, hcc_queue);
+    hcc_queue = &g_sdio_handler->rx_assemble_head;
+    hcc_list_free(g_sdio_handler->pst_bus->hcc, hcc_queue);
+    g_sdio_handler->tx_assemble_info.assemble_num = 0;
+}
 
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+static td_s32 hcc_sdio_reset_card(struct oal_sdio *sdio_priv)
+{
+    td_s32 ret = 0;
     sdio_claim_host(sdio_priv->func);
 #if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE < KERNEL_VERSION(4,19,0))
     ret = mmc_power_save_host(sdio_priv->func->card->host);
     sdio_priv->func->card->host->pm_flags &= ~MMC_PM_KEEP_POWER;
     ret = mmc_power_restore_host(sdio_priv->func->card->host);
     sdio_priv->func->card->host->pm_flags |= MMC_PM_KEEP_POWER;
+#elif defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE < KERNEL_VERSION(5,18,0))
+    ret = mmc_hw_reset(sdio_priv->func->card->host);
+#else
+    ret = mmc_hw_reset(sdio_priv->func->card);
+#endif
     if (ret < 0) {
-        oal_sdio_log(BUS_LOG_ERR, "mmc_power_restore_host ret=%d", ret);
+        oal_sdio_log(BUS_LOG_ERR, "mmc sdio hw reset ret=%d", ret);
         sdio_release_host_keep_order(sdio_priv->func);
         return EXT_ERR_FAILURE;
     }
-#else
-    mmc_hw_reset(sdio_priv->func->card->host);
-#endif
+
     sdio_release_host_keep_order(sdio_priv->func);
+    return EXT_ERR_SUCCESS;
+}
+#endif
+
+static td_s32 hcc_sdio_reinit(hcc_bus *pst_bus)
+{
+    td_s32 ret = 0;
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    td_u32 i;
+#endif
+    struct oal_sdio *sdio_priv = (struct oal_sdio *)pst_bus->data;
+    sdio_interrupt_unregister(sdio_priv);
+    sdio_disable_state(pst_bus, HCC_BUS_STATE_ALL);
+    sdio_reinit_assemble();
+    oal_sdio_log(BUS_LOG_DBG, "sdio_reinit start !");
+
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    for (i = 0; i < HCC_SDIO_RESET_TIMES; i++) {
+        if (hcc_sdio_reset_card(sdio_priv) == EXT_ERR_SUCCESS) {
+            break;
+        }
+        osal_msleep(HCC_SDIO_RESET_DELEY_MS);
+    }
 #endif
 
     ret = sdio_dev_init(sdio_priv);
@@ -585,7 +631,6 @@ static td_s32 hcc_sdio_reinit(hcc_bus *pst_bus)
     /* For sdio mem pg,
       sd clk 7 cycles mem pwrup cost */
     sdio_wakeup_dev(sdio_priv);
-
     sdio_enable_state(pst_bus, HCC_BUS_STATE_ALL);
     oal_sdio_log(BUS_LOG_DBG, "sdio_reinit over !");
 
@@ -789,11 +834,14 @@ static td_s32 sdio_do_isr(struct oal_sdio *sdio_priv)
         oal_sdio_log(BUS_LOG_ERR, "sdio_extend_buf_get ret=%d", ret);
         return EXT_ERR_FAILURE;
     }
-    sdio_release_host_keep_order(sdio_priv->func);
+
     ret = sdio_get_func1_int_status(sdio_priv, &int_mask);
     if (OAL_UNLIKELY(ret)) {
+        sdio_release_host_keep_order(sdio_priv->func);
         return ret;
     }
+
+    sdio_release_host_keep_order(sdio_priv->func);
 
     if (OAL_UNLIKELY((int_mask & HCC_SDIO_FUNC1_INT_MASK) == 0)) {
         oal_sdio_log(BUS_LOG_VERBOSE, "no sdio interrupt[0x%x]", int_mask);
@@ -954,7 +1002,7 @@ static td_s32 sdio_patch_read_ver_info(struct sdio_func *func, td_u8 *buf, td_u3
     td_u8 *ver_info = TD_NULL;
     td_s32 ret = 0;
     td_u32 xfer_count;
-    td_s32 i;
+    td_u32 i;
 
     ret = oal_sdio_memcpy_fromio(func, &xfer_count, HCC_SDIO_REG_FUNC1_XFER_COUNT, sizeof(xfer_count), TD_FALSE);
     if (ret < 0) {
@@ -967,7 +1015,7 @@ static td_s32 sdio_patch_read_ver_info(struct sdio_func *func, td_u8 *buf, td_u3
     }
 
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
-    ver_info = kzalloc((xfer_count + 1), GFP_KERNEL);
+    ver_info = osal_kzalloc((xfer_count + 1), OSAL_GFP_KERNEL);
 #endif
 #if defined(_PRE_OS_VERSION_LITEOS) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LITEOS == _PRE_OS_VERSION)
     ver_info = (td_u8 *)memalign(CACHE_ALIGNED_SIZE, ALIGN(xfer_count + 1, CACHE_ALIGNED_SIZE));
@@ -1118,6 +1166,11 @@ static td_u32 sdio_rx_netbuf(struct oal_sdio *pst_sdio, hcc_data_queue *pst_head
         return EXT_ERR_FAILURE;
     };
 
+    /* 固件下载过程中不进行rx处理 */
+    if (g_sdio_rx_forbidden_flag != TD_FALSE) {
+        return EXT_ERR_FAILURE;
+    }
+
     ret = sdio_build_rx_list(pst_sdio, pst_head);
     if (ret != EXT_ERR_SUCCESS) {
         return ret;
@@ -1140,6 +1193,28 @@ static td_u32 sdio_rx_netbuf(struct oal_sdio *pst_sdio, hcc_data_queue *pst_head
     return ret;
 }
 
+#ifdef CONFIG_HCC_ASSEMBLE_OPTIMIZE
+static td_void hcc_sdio_tx_recover_assem(hcc_bus *bus, struct oal_sdio *sdio_priv)
+{
+    sdio_host_assem_info *tx_assemble_info;
+    hcc_handler *hcc = (hcc_handler *)bus->hcc;
+    hcc_trans_queue *queue;
+
+    if (sdio_priv->current_queue >= HCC_QUEUE_COUNT) {
+        return;
+    }
+
+    tx_assemble_info = &((struct oal_sdio *)bus->data)->tx_assemble_info;
+    if (hcc_is_list_empty(&tx_assemble_info->assembled_head)) {
+        return;
+    }
+
+    queue = &hcc->hcc_resource.hcc_queues[HCC_DIR_TX][sdio_priv->current_queue];
+    hcc_list_splice_init(&tx_assemble_info->assembled_head, &queue->queue_info);
+    queue->last_assemble = TD_FALSE;
+}
+#endif
+
 static td_s32 hcc_sdio_send_ctrl_data(struct oal_sdio *sdio_priv, hcc_trans_queue *queue)
 {
     td_s32 ret = EXT_ERR_SUCCESS;
@@ -1150,8 +1225,14 @@ static td_s32 hcc_sdio_send_ctrl_data(struct oal_sdio *sdio_priv, hcc_trans_queu
     if (queue->queue_id == sdio_priv->current_queue && bus->force_update_queue_id == 0) {
         return ret;
     }
+
+#ifdef CONFIG_HCC_ASSEMBLE_OPTIMIZE
+    hcc_sdio_tx_recover_assem(bus, sdio_priv);
+#endif
+
     sdio_priv->current_queue = queue->queue_id;
     *((td_u32 *)(descr_buf->buf)) = queue->queue_id;
+    bus->force_update_queue_id = 0;
     hcc_print_hex_dump(descr_buf->buf, descr_buf->length, "ctrl data content:");
     hcc_list_add_head(send_head, descr_buf);
 #ifdef PRE_SDIO_FEATURE_FLAT_MEMORY
@@ -1216,13 +1297,13 @@ static td_s32 hcc_sdio_bus_assemble_pkg_prepare(sdio_host_assem_info *assemble_i
 
 static td_void hcc_sdio_bus_build_next_assemble_descr(hcc_bus *bus, hcc_trans_queue *queue, td_u16 remain_pkt_nums)
 {
-    td_s32 i;
+    td_u32 i;
     hcc_unc_struc *unc_buf = TD_NULL;
-    td_s32 len = ((struct oal_sdio *)bus->data)->descript_unc.length;
+    td_u32 len = ((struct oal_sdio *)bus->data)->descript_unc.length;
     td_u8 *buf = ((struct oal_sdio *)bus->data)->descript_unc.buf;
     sdio_host_assem_info *assem_info = &((struct oal_sdio *)bus->data)->tx_assemble_info;
-    td_u16 assemble_max_count = osal_min((td_u32)bus->tx_sched_count, (td_u32)(bus->max_assemble_cnt));
-    td_u16 current_trans_len = osal_min(assemble_max_count, remain_pkt_nums);
+    td_u16 assemble_max_count = (td_u16)osal_min((td_u32)bus->tx_sched_count, (td_u32)(bus->max_assemble_cnt));
+    td_u16 current_trans_len = (td_u16)osal_min(assemble_max_count, remain_pkt_nums);
 
     assem_info->assemble_num = 0;
     for (i = 0; i < len && current_trans_len > 0;) {
@@ -1245,27 +1326,68 @@ static td_void hcc_sdio_bus_build_next_assemble_descr(hcc_bus *bus, hcc_trans_qu
     }
 }
 
-static td_u32 hcc_sdio_tx_proc(hcc_bus *bus, hcc_trans_queue *queue, td_u16 *remain_pkt_nums)
+static td_u32 hcc_sdio_tx_inner(struct oal_sdio *sdio_priv, hcc_trans_queue *queue,
+    td_u16 *remain_pkt_nums, td_u16 *total_send)
 {
     td_s32 ret = EXT_ERR_FAILURE;
-    td_u16 total_send = 0;
     td_u16 tmp_remain = 0;
+
+    if (queue->queue_ctrl->transfer_mode == HCC_SINGLE_MODE) {
+        ret = hcc_sdio_single_pkg_prepare(queue, total_send);
+        *((td_u32 *)(sdio_priv->descript_unc.buf)) = 0;
+    } else if (queue->queue_ctrl->transfer_mode == HCC_ASSEMBLE_MODE) {
+        sdio_host_assem_info *assemble_info = &(sdio_priv->tx_assemble_info);
+#ifdef CONFIG_HCC_ASSEMBLE_OPTIMIZE
+        td_u32 assembled_len;
+        assembled_len = hcc_list_len(&assemble_info->assembled_head);
+        if (assembled_len > *remain_pkt_nums) {
+            *remain_pkt_nums = assembled_len;
+            return EXT_ERR_SUCCESS;
+        }
+#endif
+
+        ret = hcc_sdio_bus_assemble_pkg_prepare(assemble_info, queue, total_send);
+#ifdef CONFIG_HCC_ASSEMBLE_OPTIMIZE
+        tmp_remain = hcc_list_len(&queue->queue_info);
+        hcc_sdio_bus_build_next_assemble_descr(sdio_priv->pst_bus, queue, tmp_remain);
+        queue->last_assemble = (tmp_remain != 0) ? TD_TRUE : TD_FALSE;
+#else
+        tmp_remain = (*remain_pkt_nums > *total_send) ? (*remain_pkt_nums - *total_send) : 0;
+        hcc_sdio_bus_build_next_assemble_descr(sdio_priv->pst_bus, queue, tmp_remain);
+#endif
+    }
+
+    if (ret != EXT_ERR_SUCCESS) {
+        oal_sdio_log(BUS_LOG_ERR, "sdio_bus_tx mode:%d fail", queue->queue_ctrl->transfer_mode);
+        return (td_u32)ret;
+    }
+    return EXT_ERR_CONTINUE;
+}
+
+static td_u32 hcc_sdio_tx_proc(hcc_bus *bus, hcc_trans_queue *queue, td_u16 *remain_pkt_nums)
+{
+    td_u32 ret = EXT_ERR_FAILURE;
+    td_u16 total_send = 0;
     hcc_unc_struc *descr_buf;
     hcc_data_queue *send_head = &queue->send_head;
     hcc_handler *hcc = (hcc_handler *)(bus->hcc);
+    struct oal_sdio *sdio_priv;
+
     if (hcc == TD_NULL || bus->data == TD_NULL) {
         return EXT_ERR_FAILURE;
     }
+    sdio_priv = (struct oal_sdio *)bus->data;
+
     if (OAL_UNLIKELY(osal_atomic_read(&hcc->hcc_state) != HCC_ON)) {
         oal_sdio_log(BUS_LOG_ERR, "drop sdio netbuflist %u", hcc_list_len(send_head));
         return EXT_ERR_FAILURE;
     }
-    descr_buf = &((struct oal_sdio *)bus->data)->descript_unc;
+    descr_buf = &sdio_priv->descript_unc;
 
     /* step1:
      * SDIO-Host: 发送数据前先发送控制报文，传递队列信息给sdio
      */
-    if (hcc_sdio_send_ctrl_data((struct oal_sdio *)bus->data, queue) != EXT_ERR_SUCCESS) {
+    if (hcc_sdio_send_ctrl_data(sdio_priv, queue) != EXT_ERR_SUCCESS) {
         oal_sdio_log(BUS_LOG_ERR, "hcc_sdio_send_ctrl_data");
         return EXT_ERR_FAILURE;
     }
@@ -1273,17 +1395,8 @@ static td_u32 hcc_sdio_tx_proc(hcc_bus *bus, hcc_trans_queue *queue, td_u16 *rem
     /* step2:
      * SDIO-Host: 单包或聚合发送
      */
-    if (queue->queue_ctrl->transfer_mode == HCC_SINGLE_MODE) {
-        ret = hcc_sdio_single_pkg_prepare(queue, &total_send);
-        *((td_u32 *)(descr_buf->buf)) = 0;
-    } else if (queue->queue_ctrl->transfer_mode == HCC_ASSEMBLE_MODE) {
-        ret = hcc_sdio_bus_assemble_pkg_prepare(&((struct oal_sdio *)bus->data)->tx_assemble_info, queue, &total_send);
-        tmp_remain = (*remain_pkt_nums > total_send) ? (*remain_pkt_nums - total_send) : 0;
-        hcc_sdio_bus_build_next_assemble_descr(bus, queue, tmp_remain);
-    }
-
-    if (ret != EXT_ERR_SUCCESS) {
-        oal_sdio_log(BUS_LOG_ERR, "sdio_bus_tx mode:%d fail", queue->queue_ctrl->transfer_mode);
+    ret = hcc_sdio_tx_inner(sdio_priv, queue, remain_pkt_nums, &total_send);
+    if (ret != EXT_ERR_CONTINUE) {
         return (td_u32)ret;
     }
 
@@ -1298,11 +1411,11 @@ static td_u32 hcc_sdio_tx_proc(hcc_bus *bus, hcc_trans_queue *queue, td_u16 *rem
      * SDIO-Host: 驱动发送
      */
 #ifdef PRE_SDIO_FEATURE_FLAT_MEMORY
-     ret = sdio_transfer_flat_memory((struct oal_sdio *)bus->data, send_head, SDIO_WRITE);
+     ret = (td_u32)sdio_transfer_flat_memory((struct oal_sdio *)bus->data, send_head, SDIO_WRITE);
 #endif
 
 #ifdef PRE_SDIO_FEATURE_SCATTER
-     ret = sdio_transfer_netbuf_list((struct oal_sdio *)bus->data, send_head, SDIO_WRITE);
+     ret = (td_u32)sdio_transfer_netbuf_list((struct oal_sdio *)bus->data, send_head, SDIO_WRITE);
 #endif
 
     /* step5:
@@ -1316,17 +1429,17 @@ static td_u32 hcc_sdio_tx_proc(hcc_bus *bus, hcc_trans_queue *queue, td_u16 *rem
         *remain_pkt_nums = (*remain_pkt_nums > total_send) ? (*remain_pkt_nums - total_send) : 0;
         /* 发送成功全部释放 */
         hcc_list_free(hcc, send_head);
+#ifdef CONFIG_SDIO_RX_OPTIMIZE
+        if (*remain_pkt_nums == 0) {
+            yield();
+        }
+#endif
     } else {
         /* 发送失败全部插回原队列 */
         hcc_list_restore(&queue->queue_info, send_head);
     }
 
-    /* 主动收包防止速度较快时device侧积攒buffer过多, 比如UDP轰包场景 */
-    if ((total_send == queue->queue_ctrl->low_waterline) || (total_send >= bus->tx_sched_count - 1)) {
-        sdio_do_isr(g_sdio_handler);
-    }
-
-    return (td_u32)ret;
+    return ret;
 }
 
 static td_void sdio_probe_complete(struct oal_sdio *sdio_priv, hcc_bus *pst_bus)
@@ -1359,6 +1472,9 @@ static td_s32 sdio_probe(struct sdio_func *func, TD_CONST struct sdio_device_id 
         return EXT_ERR_FAILURE;
     }
     sdio_priv->func = func;
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+    func->card->host->caps |= MMC_CAP_NONREMOVABLE;
+#endif
     /* func keep a pointer to oal_sdio */
     sdio_set_drvdata(func, sdio_priv);
     if (sdio_dev_init(sdio_priv) != EXT_ERR_SUCCESS) {
@@ -1410,6 +1526,36 @@ static td_void sdio_check_sg_format(struct scatterlist *sg, td_u32 sg_len)
         }
     }
 }
+#endif
+
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+#if defined(LINUX_VERSION_CODE) && defined(KERNEL_VERSION) && (LINUX_VERSION_CODE >= KERNEL_VERSION(5,8,10))
+static void sdio_pre_req(struct mmc_host *host, struct mmc_request *mrq)
+{
+    if (host->ops->pre_req != TD_NULL) {
+        host->ops->pre_req(host, mrq);
+    }
+}
+
+static void sdio_post_req(struct mmc_host *host, struct mmc_request *mrq)
+{
+    if (host->ops->post_req != TD_NULL) {
+        host->ops->post_req(host, mrq, 0);
+    }
+}
+#else
+static void sdio_pre_req(struct mmc_host *host, struct mmc_request *mrq)
+{
+    uapi_unused(host);
+    uapi_unused(mrq);
+}
+
+static void sdio_post_req(struct mmc_host *host, struct mmc_request *mrq)
+{
+    uapi_unused(host);
+    uapi_unused(mrq);
+}
+#endif
 #endif
 
 #ifdef CONFIG_HCC_SUPPORT_REG_OPT
@@ -1467,13 +1613,13 @@ static td_s32 hcc_sdio_write_fn0_reg(hcc_bus *pst_bus, td_u32 reg_addr, td_u32 v
     if (sdio_priv == TD_NULL) {
         return EXT_ERR_FAILURE;
     }
-    txbuf = kmalloc(SIZE_OF_SDIO_READ_TXBUF, GFP_KERNEL);
+    txbuf = osal_kmalloc(SIZE_OF_SDIO_READ_TXBUF, OSAL_GFP_KERNEL);
     if (txbuf == TD_NULL) {
         return EXT_ERR_FAILURE;
     }
     mem_res = memset_s(txbuf, SIZE_OF_SDIO_READ_TXBUF, 0, SIZE_OF_SDIO_READ_TXBUF);
     if (mem_res != EOK) {
-        kfree(txbuf);
+        osal_kfree(txbuf);
         return EXT_ERR_FAILURE;
     }
 
@@ -1486,16 +1632,19 @@ static td_s32 hcc_sdio_write_fn0_reg(hcc_bus *pst_bus, td_u32 reg_addr, td_u32 v
     if (sdio_fn0_reg_fill(&mrq, &data, &cmd, reg_addr, txbuf, SIZE_OF_SDIO_READ_TXBUF, &sgtable,
         TD_TRUE) != EXT_ERR_SUCCESS) {
         sdio_release_host_keep_order(sdio_priv->func);
-        kfree(txbuf);
+        osal_kfree(txbuf);
         return EXT_ERR_FAILURE;
     }
 
     card = sdio_priv->func->card;
     mmc_set_data_timeout(&data, card);
+    sdio_pre_req(card->host, &mrq);
     mmc_wait_for_req(card->host, &mrq);
+    sdio_post_req(card->host, &mrq);
+
     sg_free_table(&sgtable);
     sdio_release_host_keep_order(sdio_priv->func);
-    kfree(txbuf);
+    osal_kfree(txbuf);
     if (cmd.error || data.error) {
         return EXT_ERR_FAILURE;
     } else {
@@ -1526,7 +1675,10 @@ static td_s32 hcc_sdio_read_fn0_reg(hcc_bus *pst_bus, td_u32 reg_addr, td_u32 *v
 
     card = sdio_priv->func->card;
     mmc_set_data_timeout(&data, card);
+    sdio_pre_req(card->host, &mrq);
     mmc_wait_for_req(card->host, &mrq);
+    sdio_post_req(card->host, &mrq);
+
     if (cmd.error) {
         oal_sdio_log(BUS_LOG_ERR, "addr:0x%08x cmd.err:%d.\n", reg_addr_org, cmd.error);
         sdio_release_host_keep_order(sdio_priv->func);
@@ -1769,6 +1921,21 @@ static td_s32 sdio_drv_err_return(struct mmc_data *data, struct mmc_command *cmd
     return EXT_ERR_SUCCESS;
 }
 
+#if defined(CONFIG_HCC_ASSEMBLE_OPTIMIZE) && defined(CONFIG_HCC_SUPPORT_FLOW_CONTRL)
+static td_void hcc_wakeup_tx_flowctrl(struct oal_sdio *sdio_priv, td_s32 write_flag, td_u32 sg_len)
+{
+    hcc_handler *hcc = (hcc_handler *)sdio_priv->pst_bus->hcc;
+    hcc_trans_queue *hcc_queue;
+
+    if ((sg_len <= 1) || (write_flag == SDIO_READ) || (sdio_priv->current_queue >= hcc->que_max_cnt)) {
+        return;
+    }
+
+    hcc_queue = &hcc->hcc_resource.hcc_queues[HCC_DIR_TX][sdio_priv->current_queue];
+    hcc_adapt_tx_start_subq(hcc, hcc_queue);
+}
+#endif
+
 static td_s32 sdio_mmc_io_rw_scat_extended(struct oal_sdio *sdio_priv, td_s32 write_flag, td_u32 fn, td_u32 addr,
     td_s32 incr_addr, struct scatterlist *sg, td_u32 sg_len, td_u32 block_cnt, td_u32 blk_size)
 {
@@ -1817,7 +1984,13 @@ static td_s32 sdio_mmc_io_rw_scat_extended(struct oal_sdio *sdio_priv, td_s32 wr
     data.sg_len = sg_len;
 
     mmc_set_data_timeout(&data, card);
+    sdio_pre_req(card->host, &mrq);
+#if defined(CONFIG_HCC_ASSEMBLE_OPTIMIZE) && defined(CONFIG_HCC_SUPPORT_FLOW_CONTRL)
+    hcc_wakeup_tx_flowctrl(sdio_priv, write_flag, sg_len);
+#endif
     mmc_wait_for_req(card->host, &mrq);
+    sdio_post_req(card->host, &mrq);
+
     return sdio_drv_err_return(&data, &cmd);
 }
 
@@ -2185,10 +2358,8 @@ static struct sdio_driver g_sdio_driver = {
 #if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
 static td_s32 sdio_detectcard_change(td_void)
 {
-#ifdef _PRE_WLAN_FEATURE_MFG_TEST
 #ifdef CONFIG_SDIO_RESCAN
     hisi_sdio_rescan(1);
-#endif
 #endif
     return EXT_ERR_SUCCESS;
 }
@@ -2474,7 +2645,7 @@ td_u32 sdio_func_max_req_size(struct oal_sdio *pst_hi_sdio)
 static td_s32 hcc_sdio_get_credit(hcc_bus *bus, td_u32 *free_cnt)
 {
     struct oal_sdio *sdio_priv = (struct oal_sdio *)bus->data;
-    td_u32 ret;
+    td_s32 ret;
     if (sdio_priv == TD_NULL) {
         oal_sdio_log(BUS_LOG_ERR, "%s", g_sdio_priv_log);
         return EXT_ERR_FAILURE;
@@ -2531,7 +2702,7 @@ static hcc_bus *sdio_bus_init(struct oal_sdio *sdio_priv)
     pst_bus->descr_align_bit = HCC_SDIO_H2D_SCATT_BUFFLEN_ALIGN_BITS;
     pst_bus->tx_sched_count = HCC_SDIO_HOST2DEV_SCATT_MAX;
     pst_bus->cap_max_trans_size = sdio_func_max_req_size(sdio_priv);
-    pst_bus->state = 1;
+    pst_bus->state = HCC_ENABLE;
 
     pst_bus->data = (td_void *)sdio_priv;
     sdio_priv->pst_bus = pst_bus;
@@ -2568,6 +2739,9 @@ td_void hcc_adapt_sdio_unload(td_void)
 {
     if (g_sdio_handler) {
         sdio_disable_state(g_sdio_handler->pst_bus, HCC_BUS_STATE_ALL);
+#if defined(_PRE_OS_VERSION_LINUX) && defined(_PRE_OS_VERSION) && (_PRE_OS_VERSION_LINUX == _PRE_OS_VERSION)
+        g_sdio_handler->func->card->host->caps &= ~(MMC_CAP_NONREMOVABLE);
+#endif
         sdio_func_remove(g_sdio_handler);
     }
 }

@@ -46,7 +46,7 @@ extern "C" {
 #define THIS_FILE_ID DIAG_FILE_ID_WIFI_HMAC_RX_DATA_FEATURE_C
 
 #undef THIS_MOD_ID
-#define THIS_MOD_ID DIAG_MOD_ID_WIFI_DEVICE
+#define THIS_MOD_ID DIAG_MOD_ID_WIFI_HOST
 
 #define DNS_GET_QR_FROM_FLAG(flag)        ((osal_u8)((((flag) & 0x8000U) > 0) ? 1 : 0))
 
@@ -872,7 +872,7 @@ WIFI_HMAC_TCM_TEXT osal_void hmac_parse_special_ipv4_packet(const hmac_vap_stru 
     } else if (((src_port == DHCP_SERVER_PORT) && (dst_port == DHCP_CLIENT_PORT)) ||
                ((dst_port == DHCP_SERVER_PORT) && (src_port == DHCP_CLIENT_PORT))) {
         hmac_parse_special_dhcp_packet(uplayer_data, udp_len, pktdata + ETH_ALEN, &dhcp_type);
-        oam_warning_log3(0, 0, "dhcp:dir[%d][0:tx 1:rx] type[%d][1:discovery 2:offer 3:request 5:ack 6:nack] vap[%d]",
+        oam_notice_log3(0, 0, "dhcp:dir[%d][0:tx 1:rx] type[%d][1:discovery 2:offer 3:request 5:ack 6:nack] vap[%d]",
             pkt_direction, dhcp_type, hmac_vap->vap_id);
     }
 }

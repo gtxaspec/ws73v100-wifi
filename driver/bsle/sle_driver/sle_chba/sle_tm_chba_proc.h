@@ -18,7 +18,6 @@ typedef enum tm_kernel_type {
 } tm_kernel_type_t;
 
 uint32_t sle_tm_send_to_chba(uint8_t *data, uint16_t data_len);
-uint32_t sle_tm_recv_from_chba(uint8_t *data, uint16_t data_len);
 void sle_tm_register_chba_recv_interface(int (*recv)(uint8_t *, uint16_t));
 
 #endif /* SLE_TM_CHBA_PROC_H */
