@@ -28,7 +28,7 @@ def refresh_ini(config_path, ini_map_file, ini_file):
     # csv对照表
     ini_re_mapping = {}
     if os.path.isfile(ini_map_file):
-        with open(ini_map_file, newline="", encoding="gb2312") as f:
+        with open(ini_map_file, newline="", encoding="latin-1") as f:
             reader = csv.reader(f)
             for row in reader:
                 if reader.line_num == 1:
