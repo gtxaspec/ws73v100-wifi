@@ -6337,6 +6337,8 @@ static osal_void wal_cfg_80211_init_p2p_wiphy(oal_wiphy_stru *wiphy, osal_u8 dev
     /* WIPHY_FLAG_HAS_REMAIN_ON_CHANNEL | WIPHY_FLAG_OFFCHAN_TX: 使能驱动监听,使能offchannel发送防止发错信道
        WIPHY_FLAG_HAVE_AP_SME 解决GO Beacon register失败问题 */
     wiphy->flags |= WIPHY_FLAG_HAS_REMAIN_ON_CHANNEL | WIPHY_FLAG_OFFCHAN_TX | WIPHY_FLAG_HAVE_AP_SME;
+#else
+    wiphy->flags |= WIPHY_FLAG_HAVE_AP_SME;
 #endif
 #if defined(_PRE_PRODUCT_ID_HOST)
     /* 注册支持pno调度扫描能力相关信息 */
